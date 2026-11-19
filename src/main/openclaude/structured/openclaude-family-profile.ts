@@ -8,6 +8,7 @@ import type { ClaudeFamilyProfile } from '../../claude/structured/claude-family-
 import { CLAUDE_STRUCTURED_HANDLE_NAMESPACE } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import { OPENCLAUDE_CONFIG_DIR_ENV, openClaudeConfigHome } from '../openclaude-config-home'
 import { OPENCLAUDE_STRUCTURED_AGENT } from './openclaude-structured-agent-definition'
+import { createOpenClaudeTaskFrameNormalizer } from './openclaude-task-frames'
 
 /** Claude's account wiring, which OpenClaude never reads and a chat must not carry. */
 export const OPENCLAUDE_CHILD_ENV_TO_DELETE = [
@@ -49,5 +50,6 @@ export const OPENCLAUDE_FAMILY_PROFILE: ClaudeFamilyProfile = {
   finalizeChildEnv: (env) => Promise.resolve(env),
   childEnvToDelete: OPENCLAUDE_CHILD_ENV_TO_DELETE,
   // Its models are the user's provider's, which only its own initialize names.
-  liveModelsFromInitialize: true
+  liveModelsFromInitialize: true,
+  frameNormalizer: createOpenClaudeTaskFrameNormalizer
 }
