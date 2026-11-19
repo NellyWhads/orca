@@ -10,6 +10,7 @@ import { ompProfileSessionsDirs, resolveOmpSessionsDir } from '../scanners/omp/o
 /** Where each transcript agent's session tree sits under a home dir (host or WSL guest). */
 export const AGENT_SESSION_HOME_SEGMENTS = {
   claude: [['.claude', 'projects']],
+  openclaude: [['.openclaude', 'projects']],
   // Orca's retired WSL CODEX_HOME first: Orca-launched sessions were filed there.
   codex: [
     [...WSL_CODEX_RUNTIME_HOME_SEGMENTS, 'sessions'],
@@ -26,6 +27,15 @@ export function claudeProjectsHostDirs(): string[] {
   const defaultHome = join(homedir(), '.claude')
   return uniqueDirs([
     join(resolveAbsoluteDirOverride(process.env.CLAUDE_CONFIG_DIR, defaultHome), 'projects'),
+    join(defaultHome, 'projects')
+  ])
+}
+
+/** OpenClaude reads only OPENCLAUDE_CONFIG_DIR or ~/.openclaude, never Claude's config home. */
+export function openClaudeProjectsHostDirs(): string[] {
+  const defaultHome = join(homedir(), '.openclaude')
+  return uniqueDirs([
+    join(resolveAbsoluteDirOverride(process.env.OPENCLAUDE_CONFIG_DIR, defaultHome), 'projects'),
     join(defaultHome, 'projects')
   ])
 }
