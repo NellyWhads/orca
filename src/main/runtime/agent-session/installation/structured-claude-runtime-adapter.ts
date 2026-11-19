@@ -2,7 +2,10 @@ import {
   agentSessionProviderHandleChainHead,
   agentSessionProviderHandlesEqual
 } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
-import { claudeProviderHandle } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
+import {
+  claudeFamilyProfileOf,
+  type ClaudeFamilyProfile
+} from '../../../claude/structured/claude-family-profile'
 import type { ClaudeEnvDeps } from '../../../claude/structured/launch/claude-structured-child-env'
 import { ClaudeStructuredSessionAdapter } from '../../../claude/structured/claude-structured-session-adapter'
 import type { ClaudeStructuredSessionAdapterDeps } from '../../../claude/structured/claude-structured-session-state'
@@ -30,6 +33,8 @@ import {
 } from '../../../claude/structured/launch/claude-structured-launch-flags'
 
 export type StructuredClaudeRuntimeAdapterDeps = {
+  /** The CLI this adapter drives; absent drives Claude. */
+  profile?: ClaudeFamilyProfile
   store: AgentSessionRecordStore
   resolveWorkspacePath: (workspaceId: string) => Promise<string>
   resolveAccountHome?: ClaudeAtRestCommandsDeps['resolveAccountHome']
@@ -93,6 +98,7 @@ export function createStructuredClaudeRuntimeAdapter(
   deps: StructuredClaudeRuntimeAdapterDeps
 ): ClaudeStructuredSessionAdapter {
   const { store } = deps
+  const profile = claudeFamilyProfileOf(deps)
   if (deps.claudeCliFlags) {
     // Before any chat launches, so the first one rarely waits on the version check.
     void prewarmClaudeCliFlags({
@@ -106,6 +112,7 @@ export function createStructuredClaudeRuntimeAdapter(
     })
   }
   return new ClaudeStructuredSessionAdapter({
+    ...(deps.profile ? { profile: deps.profile } : {}),
     atRestCommands: new ClaudeAtRestCommandCatalog({
       resolveWorkspacePath: deps.resolveWorkspacePath,
       ...(deps.resolveAccountHome ? { resolveAccountHome: deps.resolveAccountHome } : {}),
@@ -132,7 +139,7 @@ export function createStructuredClaudeRuntimeAdapter(
       if (
         agentSessionProviderHandlesEqual(
           head.handle,
-          claudeProviderHandle(providerSessionId, leafUuid)
+          profile.providerHandle(providerSessionId, leafUuid)
         ) &&
         (head.mintedAtFence === currentFence || record?.lease.provenHandleLinkId === head.linkId)
       ) {
@@ -148,7 +155,8 @@ export function createStructuredClaudeRuntimeAdapter(
             leafUuid,
             resumed: true,
             fence: currentFence,
-            observedAt
+            observedAt,
+            providerHandle: profile.providerHandle
           }),
           now: observedAt
         }
@@ -159,7 +167,7 @@ export function createStructuredClaudeRuntimeAdapter(
         kind: 'resume-point',
         args: {
           fence,
-          handle: claudeProviderHandle(providerSessionId, leafUuid),
+          handle: profile.providerHandle(providerSessionId, leafUuid),
           now: Date.now()
         }
       })

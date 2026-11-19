@@ -1,0 +1,66 @@
+// What differs between CLIs that speak Claude Code's stream-json through the Claude Agent SDK.
+// The adapter asks its profile instead of branching on the agent.
+import type { DirectoryAccountAgentDefinition } from '../../native-chat/agent-session-wire/providers/structured-agent-definition'
+import type { AgentSessionProviderHandle } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import { claudeProviderHandle } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
+import type { ClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-router'
+import { getClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
+import { claudeInChromeDefaultArgs } from '../configuration/claude-in-chrome-default'
+import { withoutRejectedClaudeApiKey } from '../configuration/claude-rejected-api-key'
+import { CLAUDE_STRUCTURED_AGENT } from './claude-structured-agent-definition'
+import { claudeConfigDirEnvPatch } from './launch/claude-config-dir-pin'
+
+export type ClaudeFamilyProfile = {
+  readonly definition: DirectoryAccountAgentDefinition
+  /** A provider handle in this agent's namespace; the leaf is Claude's resume cursor. */
+  providerHandle(sessionId: string, leafUuid: string | null): AgentSessionProviderHandle
+  /** The account selection launches follow; absent keeps the record's home. */
+  launchRouter(): ClaudeProfileRouter | undefined
+  /** Env that pins the CLI to `home`; empty when `home` is the CLI's own default. */
+  configHomeEnvPatch(
+    home: string,
+    options?: { env?: NodeJS.ProcessEnv; platform?: NodeJS.Platform }
+  ): Record<string, string>
+  /** Flags the CLI's own config asks every launch to carry. */
+  configuredDefaultArgs(
+    env: Record<string, string>,
+    args: readonly string[]
+  ): Promise<Record<string, null>>
+  /** The last change to a child's environment before it spawns. */
+  finalizeChildEnv(env: Record<string, string>): Promise<Record<string, string>>
+}
+
+export const CLAUDE_FAMILY_PROFILE: ClaudeFamilyProfile = {
+  definition: CLAUDE_STRUCTURED_AGENT,
+  // Arrows keep live bindings, so module mocks and spies still reach these.
+  providerHandle: (sessionId, leafUuid) => claudeProviderHandle(sessionId, leafUuid),
+  launchRouter: () => getClaudeProfileRouter(),
+  configHomeEnvPatch: (home, options) => claudeConfigDirEnvPatch(home, options),
+  configuredDefaultArgs: (env, args) => claudeInChromeDefaultArgs(env, args),
+  finalizeChildEnv: (env) => withoutRejectedClaudeApiKey(env)
+}
+
+/** Adapters built before profiles existed drive Claude. */
+export function claudeFamilyProfileOf(deps: {
+  profile?: ClaudeFamilyProfile
+}): ClaudeFamilyProfile {
+  return deps.profile ?? CLAUDE_FAMILY_PROFILE
+}
+
+/** The env a launch's child connection starts from, pinned to the launch's config home. */
+export function claudeFamilyConnectionEnv(
+  profile: ClaudeFamilyProfile,
+  launch: { env?: Record<string, string>; claudeConfigDir: string }
+): {
+  env: Record<string, string>
+  finalizeEnv: ClaudeFamilyProfile['finalizeChildEnv']
+} {
+  return {
+    env: {
+      ...launch.env,
+      // The saved account directory must override a conflicting environment overlay.
+      ...profile.configHomeEnvPatch(launch.claudeConfigDir, { env: launch.env })
+    },
+    finalizeEnv: profile.finalizeChildEnv
+  }
+}

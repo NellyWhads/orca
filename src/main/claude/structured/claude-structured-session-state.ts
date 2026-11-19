@@ -1,3 +1,4 @@
+import type { ClaudeFamilyProfile } from './claude-family-profile'
 import type { ClaudeStatusLineRateLimits } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import type { StructuredAgentSessionChildWorkProducer } from '../../native-chat/agent-session-wire/observations/structured-agent-session-subagent-rows'
 import type { ClaudeStartupOutcome } from './startup/claude-structured-startup-outcome'
@@ -52,6 +53,8 @@ export type ClaudeAutoUnsettled =
   | { kind: 'model'; model: string | undefined }
   | { kind: 'fast-mode'; fastMode: string | undefined }
 export type ClaudeStructuredSessionAdapterDeps = CommandOutput.ClaudeCommandOutputDeps & {
+  /** The CLI this adapter drives; absent drives Claude. */
+  profile?: ClaudeFamilyProfile
   namingInputs?: (record: AgentSessionRecord) => Promise<ClaudeNamingInputs>
   namingRecord?: (sessionId: string) => AgentSessionRecord | null | undefined
   atRestCommands?: ClaudeAtRestCommandCatalog

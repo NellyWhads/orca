@@ -12,10 +12,13 @@ import { lazyModelCatalogProbe } from './lazy-model-catalog-probe'
 
 /** Claude's overlay, laid over its base env minus an inherited config dir; absent when none. */
 export function claudeLaunchEnvOverlay(
-  deps: Pick<StructuredAgentSessionRuntimeDeps, 'resolveAgentLaunchEnv'>
+  deps: Pick<StructuredAgentSessionRuntimeDeps, 'resolveAgentLaunchEnv'>,
+  agent: Parameters<
+    NonNullable<StructuredAgentSessionRuntimeDeps['resolveAgentLaunchEnv']>
+  >[0] = 'claude'
 ): { resolveEnv?: () => Record<string, string> } {
   const resolve = deps.resolveAgentLaunchEnv
-  return resolve ? { resolveEnv: () => resolve('claude') } : {}
+  return resolve ? { resolveEnv: () => resolve(agent) } : {}
 }
 
 export function codexModelCatalogDiscovery({

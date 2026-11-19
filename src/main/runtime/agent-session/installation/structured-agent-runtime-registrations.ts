@@ -10,7 +10,10 @@ import { createClaudeCommandCatalogProbe } from '../../../claude/command-catalog
 import { CodexStructuredSessionAdapter } from '../../../codex/structured/session-lifecycle/codex-structured-session-adapter'
 import { createCodexAtRestSkillCatalog } from '../../../codex/structured/catalog/codex-at-rest-skills-probe'
 import { CODEX_STRUCTURED_AGENT } from '../../../codex/structured/launch/codex-structured-agent-definition'
-import { CLAUDE_STRUCTURED_AGENT } from '../../../claude/structured/claude-structured-agent-definition'
+import {
+  CLAUDE_FAMILY_PROFILE,
+  type ClaudeFamilyProfile
+} from '../../../claude/structured/claude-family-profile'
 import { agentModelCatalogStore } from '../../../native-chat/agent-model-catalog/agent-model-catalog-store'
 import { agentSessionAttachmentStoreRoot } from '../../../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { journalSqlReads } from '../../../native-chat/agent-session-journal/journal-sql-reads'
@@ -139,30 +142,36 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
 }
 
 function createClaudeAdapter(
-  context: StructuredAgentAdapterContext
+  context: StructuredAgentAdapterContext,
+  profile: ClaudeFamilyProfile
 ): StructuredAgentRuntimeAdapter {
   const { deps, store, followUps, host } = context
-  const overlay = claudeLaunchEnvOverlay(deps).resolveEnv
+  const { definition } = profile
+  const agent = definition.agent
+  const overlay = claudeLaunchEnvOverlay(deps, agent).resolveEnv
   const resolveAccountHome = deps.resolveAgentAccountHome
   return createStructuredClaudeRuntimeAdapter({
+    profile,
     store,
     ...(deps.bindClaudeRateLimits ? { bindAccountRateLimits: deps.bindClaudeRateLimits } : {}),
     namingInputs: claudeNamingInvocation(
       structuredAgentLaunchSources(context),
-      () => deps.resolveLaunchArgs('claude'),
+      () => deps.resolveLaunchArgs(agent),
       deps.resolveClaudeCommand
     ),
     resolveWorkspacePath: deps.resolveWorkspacePath,
-    ...(resolveAccountHome ? { resolveAccountHome: () => resolveAccountHome('claude') } : {}),
+    ...(resolveAccountHome ? { resolveAccountHome: () => resolveAccountHome(agent) } : {}),
     resolveLaunch: composeStructuredLaunch(
-      CLAUDE_STRUCTURED_AGENT,
+      definition,
       structuredAgentLaunchSources(context),
       withClaudeWorkspaceTrust(
         claudeStructuredLaunchPart({
-          resolveLaunchArgs: () => deps.resolveLaunchArgs('claude'),
+          profile,
+          resolveLaunchArgs: () => deps.resolveLaunchArgs(agent),
           ...(deps.resolveClaudeCommand ? { resolveCommand: deps.resolveClaudeCommand } : {}),
           resolveAuthPolicy: deps.resolveClaudeAuthPolicy,
-          ...(deps.nativeChatClaudeArtifactTool
+          // Orca's artifact tool and workspace trust write Claude's own config; other CLIs skip them.
+          ...(agent === 'claude' && deps.nativeChatClaudeArtifactTool
             ? { artifactTool: deps.nativeChatClaudeArtifactTool }
             : {}),
           attachmentDirectory: agentSessionAttachmentStoreRoot(deps.stateDirectory),
@@ -172,7 +181,7 @@ function createClaudeAdapter(
             : {}),
           ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction)
         }),
-        deps.workspaceTrust
+        agent === 'claude' ? deps.workspaceTrust : undefined
       )
     ),
     ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction),
@@ -292,7 +301,10 @@ function registrationWithAdapter(
     case 'codex':
       return Object.assign(entry.metadata, { createAdapter: createCodexAdapter })
     case 'claude':
-      return Object.assign(entry.metadata, { createAdapter: createClaudeAdapter })
+      return Object.assign(entry.metadata, {
+        createAdapter: (context: StructuredAgentAdapterContext) =>
+          createClaudeAdapter(context, CLAUDE_FAMILY_PROFILE)
+      })
     case 'acp':
       return Object.assign(entry.metadata, { createAdapter: createAcpAdapter(entry.spec) })
   }
