@@ -280,7 +280,7 @@ async function reuseCachedSession(
   // Zero-turn parents may never change again; recount late subagent transcripts outside the cached file signature.
   if (session && session.messageCount === 0 && !isJournal) {
     const subagentTranscriptCount =
-      session.agent === 'claude'
+      session.agent === 'claude' || session.agent === 'openclaude'
         ? await countSubagentTranscripts(candidate.file.path, signal)
         : session.agent === 'omp'
           ? await countOmpSubagentTranscripts(candidate.file.path, signal)
