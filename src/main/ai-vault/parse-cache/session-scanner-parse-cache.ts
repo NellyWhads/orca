@@ -3,6 +3,7 @@ import {
   waitForAiVaultScan
 } from '../scan-lifecycle/ai-vault-scan-cancellation'
 import { createQoderSessionResumeState } from '../scanners/qoder/session-scanner-qoder-parser'
+import { createOpenClaudeSessionResumeState } from '../scanners/openclaude/session-scanner-openclaude-parser'
 import type { AiVaultSession } from '../../../shared/ai-vault/contracts/ai-vault-types'
 import { inSessionParseFileLane } from './session-parse-file-lane'
 import { createAntigravitySessionResumeState } from '../scanners/antigravity/session-scanner-antigravity-parser'
@@ -56,6 +57,8 @@ function resumableStateFactoryFor(
   switch (candidate.agent) {
     case 'claude':
       return (messages) => createClaudeSessionResumeState(candidate.file, messages)
+    case 'openclaude':
+      return (messages) => createOpenClaudeSessionResumeState(candidate.file, messages)
     case 'qoder':
       return (messages) => createQoderSessionResumeState(candidate.file, messages)
     case 'codebuddy':

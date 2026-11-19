@@ -3,6 +3,7 @@ import {
   waitForAiVaultScan
 } from '../scan-lifecycle/ai-vault-scan-cancellation'
 import { parseQoderSessionFile } from '../scanners/qoder/session-scanner-qoder-parser'
+import { parseOpenClaudeSessionFile } from '../scanners/openclaude/session-scanner-openclaude-parser'
 import { parseCodebuddySessionFile } from '../scanners/codebuddy/session-scanner-codebuddy-parser'
 import type { AiVaultSession } from '../../../shared/ai-vault/contracts/ai-vault-types'
 import { parseDevinSessionFile } from '../scanners/devin/session-scanner-devin-parser'
@@ -94,6 +95,8 @@ export async function parseAgentSessionFile(
       return parseCodebuddySessionFile(candidate.file, platform, messages)
     case 'claude':
       return parseClaudeSessionFile(candidate.file, platform, messages)
+    case 'openclaude':
+      return parseOpenClaudeSessionFile(candidate.file, platform, messages)
     case 'codex':
       return parseCodexSessionFile(
         candidate.file,

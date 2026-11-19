@@ -54,6 +54,7 @@ export function isolatedScanRoots(root: string) {
     claudeProjectsDir: join(root, 'claude-projects'),
     codebuddyProjectsDir: join(root, 'codebuddy-projects'),
     qoderProjectsDir: join(root, 'qoder-projects'),
+    openClaudeProjectsDir: join(root, 'openclaude-projects'),
     codexSessionsDir: join(root, 'codex-sessions'),
     antigravityBrainDir: join(root, 'antigravity-brain'),
     copilotSessionsDir: join(root, 'copilot-sessions'),
