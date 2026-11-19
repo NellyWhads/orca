@@ -1,7 +1,7 @@
-// OpenClaude runs through the structured Claude adapter: its chat must reach the openclaude program
-// with OpenClaude's own config home and none of Claude's account wiring.
+// OpenClaude runs through the structured Claude adapter. Only the whole chain shows its first turn's journal
+// binding; the child's environment is covered by openclaude-structured-launch-env.test.ts.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect } from '@stablyai/playwright-test'
@@ -39,36 +39,14 @@ const test = base.extend<{ openClaudeStub: OpenClaudeStub }>({
   }
 })
 
-function ranOutputs(stub: ClaudeStub): string[] {
-  return readFileSync(stub.launchLog, 'utf8')
-    .split('\n')
-    .filter(Boolean)
-    .map((line): unknown => JSON.parse(line))
-    .flatMap((entry) =>
-      typeof entry === 'object' && entry !== null && 'ran' in entry
-        ? [String('output' in entry ? entry.output : '')]
-        : []
-    )
-}
-
 test.describe('structured OpenClaude chat', () => {
   test.skip(!SUPPORTED, 'the stub wrapper is POSIX-only')
 
-  test('runs openclaude with its own config home and no Claude account', async ({
-    orcaPage: page,
-    openClaudeStub
-  }) => {
+  test('replies to its first message', async ({ orcaPage: page, openClaudeStub }) => {
     const { send, reply } = await openStubChat(page, openClaudeStub.command, 'openclaude')
-    // The stub runs `run:` lines in the environment the chat's provider process was given.
-    await page.keyboard.type(
-      "run: env | grep -E '^(OPENCLAUDE_CONFIG_DIR|CLAUDE_CONFIG_DIR|ORCA_CLAUDE_)' || true"
-    )
+    await page.keyboard.type('hello')
     await send.click()
     // An OpenClaude chat whose journal never bound held every frame, so this reply never came.
     await expect(reply).toBeVisible({ timeout: 30_000 })
-
-    const [env] = ranOutputs(openClaudeStub)
-    expect(env).toContain(`OPENCLAUDE_CONFIG_DIR=${openClaudeStub.configHome}`)
-    expect(env).not.toMatch(/^(CLAUDE_CONFIG_DIR|ORCA_CLAUDE_)/m)
   })
 })
