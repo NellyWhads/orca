@@ -38,9 +38,8 @@ export function loadClaudeAgentSdk(): Promise<typeof ClaudeAgentSdk> {
   return claudeAgentSdk
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
 
 export type ClaudeStreamJsonLaunch = {
   /** Orca's resolved user CLI; the SDK falls back to a bundled binary that is not installed. */
@@ -53,6 +52,8 @@ export type ClaudeStreamJsonLaunch = {
   envToDelete?: readonly string[]
   /** The chat whose agent runs under the terminal daemon where it can, so it outlives a restart. */
   relayChatKey?: string
+  /** The last change to the merged env; absent drops an API key Claude was told to reject. */
+  finalizeEnv?: (env: Record<string, string>) => Promise<Record<string, string>>
 }
 
 export type ClaudeStreamJsonConnectionHandlers = {
@@ -109,7 +110,7 @@ export async function openClaudeStreamJsonConnection(
   const startup = claudeStartupAnswerObservation(handlers.onStdout)
   const spawner = createClaudeCodeProcessSpawn(spawnImpl, process.platform, launch, startup.feed)
   // Always supply scrubbed env to prevent ambient auth leaks; only launch.env may pin CLAUDE_CONFIG_DIR.
-  const env = await withoutRejectedClaudeApiKey(
+  const env = await (launch.finalizeEnv ?? withoutRejectedClaudeApiKey)(
     buildClaudeChildProcessEnv(launch.env, {
       inheritedEnv: withoutInheritedClaudeConfigDir(process.env),
       envToDelete: launch.envToDelete

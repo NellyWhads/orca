@@ -7,7 +7,7 @@ import { claudeFrameSendFacts } from '../turns/claude-command-lifecycle'
 import { claudeSessionStateEndsTurn } from '../turns/claude-session-state-turn-over'
 import { settleClaudeTurnEndWaiters } from '../turns/claude-request-end-wait'
 import * as proof from '../startup/claude-structured-init-proof'
-import { claudeConfigDirEnvPatch } from '../launch/claude-config-dir-pin'
+import { claudeFamilyConnectionEnv, claudeFamilyProfileOf } from '../claude-family-profile'
 import { claudeProcessIdentity } from './claude-structured-owner-identity'
 import { ClaudePromptRegistry } from '../permissions/claude-prompt-registry'
 import { adoptClaudeStructuredSpawnOptions } from '../launch/claude-structured-spawn-options'
@@ -195,11 +195,7 @@ export async function acquireClaudeSession({
           prefixArgs: launch.prefixArgs,
           options: launch.options,
           cwd: launch.cwd,
-          env: {
-            ...launch.env,
-            // The saved account directory must override a conflicting environment overlay.
-            ...claudeConfigDirEnvPatch(launch.claudeConfigDir, { env: launch.env })
-          },
+          ...claudeFamilyConnectionEnv(claudeFamilyProfileOf(deps), launch),
           ...(launch.envToDelete ? { envToDelete: launch.envToDelete } : {})
         },
         {
