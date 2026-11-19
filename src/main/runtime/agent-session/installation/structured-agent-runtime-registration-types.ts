@@ -83,6 +83,7 @@ export type StructuredAgentModelCatalogDeps = Pick<
   | 'resolveLaunchArgs'
   | 'resolveClaudeAuthPolicy'
   | 'resolveClaudeCommand'
+  | 'resolveOpenClaudeCommand'
   | 'resolveCodexCommand'
   | 'resolveCodexAccountKind'
   | 'runCodexCatalogSession'

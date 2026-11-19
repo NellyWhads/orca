@@ -18,7 +18,7 @@ import { readClaudeCatalogObservation } from './claude-model-catalog-observation
 import { readClaudeControlResponses } from '../sdk-transport/claude-control-responses'
 import { claudeStructuredLaunchArgs } from '../structured/launch/claude-structured-launch-args'
 import { AgentModelCatalogUnavailableError } from '../../native-chat/agent-model-catalog/agent-model-catalog-unavailable'
-import { claudeConfigDirEnvPatch } from '../structured/launch/claude-config-dir-pin'
+import { claudeFamilyListingEnv, claudeFamilyProfileOf } from '../structured/claude-family-profile'
 import {
   envWithPathRelativeTo,
   catalogListingDirectory
@@ -45,7 +45,7 @@ import {
 } from '../../native-chat/agent-model-catalog/agent-model-catalog-probe-runner'
 
 export type ClaudeModelCatalogProbeDeps = ClaudeEnvDeps &
-  Pick<ClaudeStructuredLaunchPartDeps, 'resolveAuthPolicy'> & {
+  Pick<ClaudeStructuredLaunchPartDeps, 'resolveAuthPolicy' | 'profile'> & {
     /** Existing captured environment only: saved preference reads never recover a missing CLI. */
     resolveSavedEnvironment?: () => Promise<Record<string, string>>
     resolveLaunchArgs?: () => Promise<string[]> | string[]
@@ -69,10 +69,9 @@ export async function runClaudeListing(
 ): Promise<string> {
   // Explicitly pinning the default directory changes the CLI's Keychain identity.
   const { command, prefixArgs, env } = await waitForPromiseWithSignal(
-    resolveClaudeStructuredInvocation({ ...deps, signal: request.signal }, (base) => ({
-      ...base,
-      ...claudeConfigDirEnvPatch(request.accountHomePath, { env: base })
-    })),
+    resolveClaudeStructuredInvocation({ ...deps, signal: request.signal }, (base) =>
+      claudeFamilyListingEnv(claudeFamilyProfileOf(deps), base, request.accountHomePath)
+    ),
     request.signal
   )
   const discoveryArgs = request.discovery
@@ -163,7 +162,7 @@ export function createClaudeModelCatalogProbe(
     const configDir = requireLegacyAgentSessionAccountHome(accountHome).path
     const { command, prefixArgs, env, account } = await resolveClaudeStructuredInvocation(
       launchDeps,
-      (base) => ({ ...base, ...claudeConfigDirEnvPatch(configDir, { env: base }) }),
+      (base) => claudeFamilyListingEnv(claudeFamilyProfileOf(deps), base, configDir),
       sources
     )
     assertStructuredAgentResolutionCurrent(operation)
