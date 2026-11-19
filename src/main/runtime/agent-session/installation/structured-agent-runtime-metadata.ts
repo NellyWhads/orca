@@ -33,6 +33,15 @@ import {
   isManagedAgentCli,
   managedAgentCli
 } from '../../../managed-agent-cli/managed-agent-cli-registry'
+import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
+import { OPENCLAUDE_STRUCTURED_AGENT } from '../../../openclaude/structured/openclaude-structured-agent-definition'
+import { openClaudeConfigHome } from '../../../openclaude/openclaude-config-home'
+import { claudeFamilyCliConversations } from '../../../claude/claude-cli-conversations'
+import {
+  CLAUDE_FAMILY_RUNTIME,
+  OPENCLAUDE_FAMILY_RUNTIME,
+  type ClaudeFamilyRuntime
+} from './structured-claude-family-runtime'
 import type {
   StructuredAgentAccountHomeRequest,
   StructuredAgentChatProgram,
@@ -41,7 +50,8 @@ import type {
 } from './structured-agent-runtime-registration-types'
 
 export type StructuredAgentRuntimeCatalogEntry =
-  | { kind: 'pi' | 'codex' | 'claude'; metadata: StructuredAgentRuntimeMetadata }
+  | { kind: 'pi' | 'codex'; metadata: StructuredAgentRuntimeMetadata }
+  | { kind: 'claude'; metadata: StructuredAgentRuntimeMetadata; family: ClaudeFamilyRuntime }
   | { kind: 'acp'; metadata: StructuredAgentRuntimeMetadata; spec: AcpLaunchSpec }
 
 // Why the host's data folder: a start runs Orca's installed release before PATH.
@@ -66,7 +76,7 @@ function acpChatProgram(spec: AcpLaunchSpec): StructuredAgentChatProgram {
   }
 }
 
-function cliChatProgram(agent: 'claude' | 'codex'): StructuredAgentChatProgram {
+function cliChatProgram(agent: TuiAgent): StructuredAgentChatProgram {
   return {
     resolve: async (env, commandSettings) => {
       const homePath = env.HOME ?? env.USERPROFILE
@@ -75,7 +85,7 @@ function cliChatProgram(agent: 'claude' | 'codex'): StructuredAgentChatProgram {
       return { ...(await resolveStructuredAgentCommandAsync(agent, commandSettings, options)), env }
     },
     // Hosts without the user's own install can install Orca's copy.
-    installable: () => managedAgentCli(agent).available()
+    ...(isManagedAgentCli(agent) ? { installable: () => managedAgentCli(agent).available() } : {})
   }
 }
 
@@ -158,6 +168,18 @@ async function resolveCodexAccountHomePath(
   return codexHome
 }
 
+// OpenClaude has no accounts: its config home is whatever its launch env names.
+const OPENCLAUDE_RUNTIME_METADATA: StructuredAgentRuntimeMetadata = {
+  definition: OPENCLAUDE_STRUCTURED_AGENT,
+  chatProgram: cliChatProgram('openclaude'),
+  modelCatalog: (context) => claudeModelCatalogDiscovery(context, OPENCLAUDE_FAMILY_RUNTIME),
+  ...claudeFamilyCliConversations({ agent: 'openclaude', otherHomes: () => [] }),
+  supportsLocation: supportsClaudeStructuredLocation,
+  launchFollowsSelection: () => false,
+  resolveAccountHome: async ({ launchEnv }) =>
+    agentSessionAccountHome(OPENCLAUDE_STRUCTURED_AGENT, openClaudeConfigHome(launchEnv))
+}
+
 // One roster supplies both metadata readers and the host's synchronous adapter factories.
 export const STRUCTURED_AGENT_RUNTIME_CATALOG: readonly StructuredAgentRuntimeCatalogEntry[] = [
   { kind: 'pi', metadata: PI_RPC_RUNTIME_METADATA },
@@ -179,6 +201,7 @@ export const STRUCTURED_AGENT_RUNTIME_CATALOG: readonly StructuredAgentRuntimeCa
   },
   {
     kind: 'claude',
+    family: CLAUDE_FAMILY_RUNTIME,
     metadata: {
       definition: CLAUDE_STRUCTURED_AGENT,
       chatProgram: cliChatProgram('claude'),
@@ -199,6 +222,7 @@ export const STRUCTURED_AGENT_RUNTIME_CATALOG: readonly StructuredAgentRuntimeCa
         )
     }
   },
+  { kind: 'claude', family: OPENCLAUDE_FAMILY_RUNTIME, metadata: OPENCLAUDE_RUNTIME_METADATA },
   ...ACP_LAUNCH_SPECS.map((spec): StructuredAgentRuntimeCatalogEntry => ({
     kind: 'acp',
     metadata: acpMetadata(spec),

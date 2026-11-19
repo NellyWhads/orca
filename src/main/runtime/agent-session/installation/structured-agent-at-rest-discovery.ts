@@ -4,7 +4,10 @@ import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecy
 import { agentSessionAttachmentStoreRoot } from '../../../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
 import { enabledNativeChatVisualsSkill } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
-import type { ClaudeCliLaunch } from '../../../claude/cli-capabilities/claude-cli-flag-support'
+import type {
+  ClaudeCliFlagSupport,
+  ClaudeCliLaunch
+} from '../../../claude/cli-capabilities/claude-cli-flag-support'
 import {
   claudeDiscoveryArgs,
   claudeDiscoveryOptions
@@ -36,14 +39,22 @@ async function visualsSkill(deps: AtRestDiscoveryDeps, record: AgentSessionRecor
 }
 
 /** Claude's discovery flags for a resting chat, minus its own scratch folder (output, not skills). */
-export function claudeAtRestDiscovery(deps: AtRestDiscoveryDeps) {
+export function claudeAtRestDiscovery(
+  deps: AtRestDiscoveryDeps,
+  /** A Claude-family CLI other than Claude, with its own flag support. */
+  cli: { agent: string; cliFlags?: ClaudeCliFlagSupport } = {
+    agent: 'claude',
+    ...(deps.claudeCliFlags ? { cliFlags: deps.claudeCliFlags } : {})
+  }
+) {
+  const { cliFlags } = cli
   return async (record: AgentSessionRecord, launch: ClaudeCliLaunch): Promise<string[]> => {
     const [linked, visuals, configuredArgs] = await Promise.all([
       linkedSkills(deps, record),
       visualsSkill(deps, record),
-      deps.resolveLaunchArgs('claude')
+      deps.resolveLaunchArgs(cli.agent)
     ])
-    const plugins = visuals && (await claudeTakesPluginDirs(deps.claudeCliFlags, launch))
+    const plugins = visuals && (await claudeTakesPluginDirs(cliFlags, launch))
     return claudeDiscoveryArgs(
       claudeDiscoveryOptions({
         configuredArgs,
