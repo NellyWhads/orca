@@ -1,3 +1,4 @@
+import { isClaudeFamilyAgent } from '../../../../shared/agent-session/lifecycle/claude-family-agents'
 import { readAttachTelemetryCaller } from './structured-agent-session-attach-telemetry'
 import {
   keptProviderRelaySpawnToken,
@@ -185,7 +186,7 @@ async function runAttachUnderAbort(
         if (barrier && !barrier.ok) {
           throw barrier.error
         }
-        if (params.agent === 'claude') {
+        if (isClaudeFamilyAgent(params.agent)) {
           // The translator classifies against the reserved conversation's actual saved facts.
           await lock.commit(async () => {
             const conversation = await context.openConversation(sessionId, { acquisition: true })

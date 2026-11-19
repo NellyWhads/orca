@@ -1,5 +1,6 @@
 // @protected-copy scope=file
 // A permission's name and description: a language pack must never make Full access read as Ask.
+import { isClaudeFamilyAgent } from '../../../../../../../shared/agent-session/lifecycle/claude-family-agents'
 import type { LucideIcon } from 'lucide-react'
 import { FilePenLine, Hand, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
@@ -48,7 +49,7 @@ export function nativeChatPermissionModeDescription(
 ): string {
   switch (mode) {
     case 'ask':
-      if (agent !== 'claude') {
+      if (!isClaudeFamilyAgent(agent)) {
         return t(
           'components.native-chat.composer.permissionAskSharedDescription',
           "Asks before edits or commands it isn't already allowed to make"
@@ -81,7 +82,7 @@ export function nativeChatPermissionModeDescription(
           'Never asks; can edit any file and use the network'
         )
       }
-      if (agent !== 'claude') {
+      if (!isClaudeFamilyAgent(agent)) {
         return t(
           'components.native-chat.composer.permissionFullAccessSharedDescription',
           'Never asks before edits or commands'

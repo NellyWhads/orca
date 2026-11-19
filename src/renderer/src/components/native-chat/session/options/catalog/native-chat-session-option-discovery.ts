@@ -1,3 +1,4 @@
+import { isClaudeFamilyAgent } from '../../../../../../../shared/agent-session/lifecycle/claude-family-agents'
 import { createClaudeCatalogOptions } from '../../../../../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-claude-codex'
 import { catalogModelsFromModelDiscovery } from '../../../../../../../shared/native-chat/input/session-options/native-chat-discovered-catalog-models'
 import {
@@ -101,15 +102,14 @@ function catalogModelsFromHostCatalog(
     ...(model.description ? { description: model.description } : {}),
     ...(model.resolvedModel ? { resolvedModel: model.resolvedModel } : {}),
     ...(model.isDefault ? { isDefault: true as const } : {}),
-    options:
-      agent === 'claude'
-        ? createClaudeCatalogOptions({
-            effortLevelIds: model.efforts.map((effort) => effort.value),
-            ...(model.supportsFastMode !== undefined
-              ? { supportsFastMode: model.supportsFastMode }
-              : {})
-          })
-        : []
+    options: isClaudeFamilyAgent(agent)
+      ? createClaudeCatalogOptions({
+          effortLevelIds: model.efforts.map((effort) => effort.value),
+          ...(model.supportsFastMode !== undefined
+            ? { supportsFastMode: model.supportsFastMode }
+            : {})
+        })
+      : []
   }))
 }
 

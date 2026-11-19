@@ -1,4 +1,5 @@
 // Saved choices describe requested policy; runtime observations never replace that intent.
+import { isClaudeFamilyAgent } from '../../lifecycle/claude-family-agents'
 import type { AgentChatPermissionMode } from '../../../agent-launch/permissions/agent-chat-permission-mode'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../agent-launch/permissions/agent-chat-permission-mode-option-id'
 import { agentChatPermissionModes } from '../../../agent-launch/permissions/agent-chat-permission-support'
@@ -93,7 +94,7 @@ export function structuredAgentSessionPermissionDescriptor(state: {
   // without a running report only prove Claude's, which applies a pick by restarting.
   const running =
     state.runningPermissionMode ??
-    (state.record.agent === 'claude' ? state.launchPermissionMode : undefined)
+    (isClaudeFamilyAgent(state.record.agent) ? state.launchPermissionMode : undefined)
   const activeValue = running !== undefined && running !== current ? running : undefined
   return {
     description: label,
