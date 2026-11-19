@@ -32,54 +32,66 @@ export function buildPrimaryCommitMessageAgentSpecs({
   parsePiModels,
   withOpenAiThinking
 }: PrimaryAgentSpecDeps): Partial<Record<TuiAgent, CommitMessageAgentSpec>> {
-  return {
-    claude: {
-      id: 'claude',
-      modelFlag: [{ aliases: ['--model'] }],
-      effortFlag: [{ aliases: ['--effort'] }],
-      label: 'Claude',
+  const claude: CommitMessageAgentSpec = {
+    id: 'claude',
+    modelFlag: [{ aliases: ['--model'] }],
+    effortFlag: [{ aliases: ['--effort'] }],
+    label: 'Claude',
+    binary: 'claude',
+    // Claude -p accepts large prompts on stdin when no positional prompt is supplied.
+    promptDelivery: 'stdin',
+    buildArgs: ({ model, thinkingLevel, strictMcp, legacyToolPolicy, toolFree, userArgs }) => [
+      '-p',
+      '--output-format',
+      'text',
+      '--model',
+      model,
+      ...claudeTextGenerationToolArgs({ strictMcp, legacyToolPolicy, toolFree }),
+      ...(thinkingLevel ? ['--effort', thinkingLevel] : []),
+      ...claudeBackgroundArgs(strictMcp, userArgs)
+    ],
+    singletonOptions: [['--model']],
+    modelSource: 'dynamic',
+    // list_models reads the picker without a listing subcommand; older CLIs exit 0 with control errors, retaining fallback models.
+    modelDiscovery: {
       binary: 'claude',
-      // Claude -p accepts large prompts on stdin when no positional prompt is supplied.
-      promptDelivery: 'stdin',
-      buildArgs: ({ model, thinkingLevel, strictMcp, legacyToolPolicy, toolFree, userArgs }) => [
-        '-p',
-        '--output-format',
-        'text',
-        '--model',
-        model,
-        ...claudeTextGenerationToolArgs({ strictMcp, legacyToolPolicy, toolFree }),
-        ...(thinkingLevel ? ['--effort', thinkingLevel] : []),
-        ...claudeBackgroundArgs(strictMcp, userArgs)
-      ],
-      singletonOptions: [['--model']],
-      modelSource: 'dynamic',
-      // list_models reads the picker without a listing subcommand; older CLIs exit 0 with control errors, retaining fallback models.
-      modelDiscovery: {
-        binary: 'claude',
-        args: [...CLAUDE_MODEL_LIST_ARGS],
-        stdinPayload: CLAUDE_MODEL_LIST_STDIN,
-        parse: parseClaudeModels
+      args: [...CLAUDE_MODEL_LIST_ARGS],
+      stdinPayload: CLAUDE_MODEL_LIST_STDIN,
+      parse: parseClaudeModels
+    },
+    models: [
+      {
+        // Use provider/account aliases; Bedrock/Vertex may reject hardcoded version IDs.
+        id: 'haiku',
+        label: 'Haiku'
       },
-      models: [
-        {
-          // Use provider/account aliases; Bedrock/Vertex may reject hardcoded version IDs.
-          id: 'haiku',
-          label: 'Haiku'
-        },
-        {
-          id: 'sonnet',
-          label: 'Sonnet',
-          thinkingLevels: CLAUDE_THINKING_LEVELS,
-          defaultThinkingLevel: 'low'
-        },
-        {
-          id: 'opus',
-          label: 'Opus',
-          thinkingLevels: CLAUDE_THINKING_LEVELS,
-          defaultThinkingLevel: 'low'
-        }
-      ],
-      defaultModelId: 'sonnet'
+      {
+        id: 'sonnet',
+        label: 'Sonnet',
+        thinkingLevels: CLAUDE_THINKING_LEVELS,
+        defaultThinkingLevel: 'low'
+      },
+      {
+        id: 'opus',
+        label: 'Opus',
+        thinkingLevels: CLAUDE_THINKING_LEVELS,
+        defaultThinkingLevel: 'low'
+      }
+    ],
+    defaultModelId: 'sonnet'
+  }
+  return {
+    claude,
+    // OpenClaude takes Claude Code's flags; its models are the user's provider's, so it runs the default.
+    openclaude: {
+      ...claude,
+      id: 'openclaude',
+      label: 'OpenClaude',
+      binary: 'openclaude',
+      modelSource: 'static',
+      modelDiscovery: undefined,
+      models: [{ id: 'default', label: 'Config default' }],
+      defaultModelId: 'default'
     },
     codex: {
       id: 'codex',
