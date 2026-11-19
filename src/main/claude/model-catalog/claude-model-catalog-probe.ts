@@ -19,7 +19,11 @@ import { claudeStructuredLaunchArgs } from '../structured/launch/claude-structur
 import { AgentModelCatalogUnavailableError } from '../../native-chat/agent-model-catalog/agent-model-catalog-unavailable'
 import { AgentModelCatalogListingDeferredError } from '../../native-chat/agent-model-catalog/agent-model-catalog-failures'
 import { claudeLoginRenewalDue } from '../../claude-accounts/runtime-auth/claude-login-renewal-due'
-import { claudeFamilyListingEnv, claudeFamilyProfileOf } from '../structured/claude-family-profile'
+import {
+  claudeFamilyListingEnv,
+  claudeFamilyProfileOf,
+  type ClaudeFamilyDeps
+} from '../structured/claude-family-profile'
 import {
   envWithPathRelativeTo,
   catalogListingDirectory
@@ -46,7 +50,8 @@ import {
 } from '../../native-chat/agent-model-catalog/agent-model-catalog-probe-runner'
 
 export type ClaudeModelCatalogProbeDeps = ClaudeEnvDeps &
-  Pick<ClaudeStructuredLaunchPartDeps, 'resolveAuthPolicy' | 'profile'> & {
+  Pick<ClaudeStructuredLaunchPartDeps, 'resolveAuthPolicy'> &
+  ClaudeFamilyDeps & {
     /** Existing captured environment only: saved preference reads never recover a missing CLI. */
     resolveSavedEnvironment?: () => Promise<Record<string, string>>
     resolveLaunchArgs?: () => Promise<string[]> | string[]

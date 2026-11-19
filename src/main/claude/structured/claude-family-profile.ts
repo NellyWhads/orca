@@ -6,8 +6,6 @@ import type { AgentSessionProviderHandle } from '../../../shared/agent-session/l
 import { claudeProviderHandle } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import type { ClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-router'
 import { getClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
-import { claudeInChromeDefaultArgs } from '../configuration/claude-in-chrome-default'
-import { withoutRejectedClaudeApiKey } from '../configuration/claude-rejected-api-key'
 import { CLAUDE_STRUCTURED_AGENT } from './claude-structured-agent-definition'
 import { claudeConfigDirEnvPatch } from './launch/claude-config-dir-pin'
 
@@ -24,13 +22,13 @@ export type ClaudeFamilyProfile = {
     home: string,
     options?: { env?: NodeJS.ProcessEnv; platform?: NodeJS.Platform }
   ): Record<string, string>
-  /** Flags the CLI's own config asks every launch to carry. */
-  configuredDefaultArgs(
+  /** Flags the CLI's own config asks every launch to carry; absent reads Claude's in-Chrome default. */
+  configuredDefaultArgs?(
     env: Record<string, string>,
     args: readonly string[]
   ): Promise<Record<string, null>>
-  /** The last change to a child's environment before it spawns. */
-  finalizeChildEnv(env: Record<string, string>): Promise<Record<string, string>>
+  /** The last change to a child's environment; absent drops an API key Claude was told to reject. */
+  finalizeChildEnv?(env: Record<string, string>): Promise<Record<string, string>>
   /** Keys a child must never see, deleted after its inherited and launch env merge. */
   readonly childEnvToDelete: readonly string[]
   /** A running chat lists the models its initialize names, not Claude's aliases. */
@@ -46,11 +44,12 @@ export const CLAUDE_FAMILY_PROFILE: ClaudeFamilyProfile = {
   providerHandle: (sessionId, leafUuid) => claudeProviderHandle(sessionId, leafUuid),
   launchRouter: () => getClaudeProfileRouter(),
   configHomeEnvPatch: (home, options) => claudeConfigDirEnvPatch(home, options),
-  configuredDefaultArgs: (env, args) => claudeInChromeDefaultArgs(env, args),
-  finalizeChildEnv: (env) => withoutRejectedClaudeApiKey(env),
   childEnvToDelete: [],
   liveModelsFromInitialize: false
 }
+
+/** Deps that name the CLI they drive; absent drives Claude. */
+export type ClaudeFamilyDeps = { profile?: ClaudeFamilyProfile }
 
 /** Adapters built before profiles existed drive Claude. */
 export function claudeFamilyProfileOf(deps: {
@@ -65,7 +64,7 @@ export function claudeFamilyConnectionEnv(
   launch: { env?: Record<string, string>; claudeConfigDir: string }
 ): {
   env: Record<string, string>
-  finalizeEnv: ClaudeFamilyProfile['finalizeChildEnv']
+  finalizeEnv?: ClaudeFamilyProfile['finalizeChildEnv']
 } {
   return {
     env: {
@@ -73,7 +72,7 @@ export function claudeFamilyConnectionEnv(
       // The saved account directory must override a conflicting environment overlay.
       ...profile.configHomeEnvPatch(launch.claudeConfigDir, { env: launch.env })
     },
-    finalizeEnv: profile.finalizeChildEnv
+    ...(profile.finalizeChildEnv ? { finalizeEnv: profile.finalizeChildEnv } : {})
   }
 }
 

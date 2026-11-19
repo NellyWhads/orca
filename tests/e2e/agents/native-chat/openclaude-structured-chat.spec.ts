@@ -4,7 +4,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import '../../desktop/electron-fixtures/orca-app'
 import { expect } from '@stablyai/playwright-test'
 import { test as base } from '../../desktop/electron-fixtures/orca-app'
 import {
@@ -44,8 +43,12 @@ function ranOutputs(stub: ClaudeStub): string[] {
   return readFileSync(stub.launchLog, 'utf8')
     .split('\n')
     .filter(Boolean)
-    .map((line) => JSON.parse(line) as { ran?: string; output?: string })
-    .flatMap((entry) => (entry.ran ? [entry.output ?? ''] : []))
+    .map((line): unknown => JSON.parse(line))
+    .flatMap((entry) =>
+      typeof entry === 'object' && entry !== null && 'ran' in entry
+        ? [String('output' in entry ? entry.output : '')]
+        : []
+    )
 }
 
 test.describe('structured OpenClaude chat', () => {
