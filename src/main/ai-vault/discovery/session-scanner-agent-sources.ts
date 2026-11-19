@@ -21,6 +21,7 @@ import { isOmpConversationDirectory } from '../scanners/omp/session-scanner-omp-
 import {
   claudeProjectsRootDirs,
   codexHomeSessionsDir,
+  openClaudeProjectsRootDirs,
   ompSessionsRootDirs,
   sessionRootDirs,
   wslHomeSessionDirs
@@ -90,6 +91,15 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
     directoryPredicate: isClaudeProjectBucketDirectory,
     // Account homes link their projects folder to the user's shared one.
     dedupeRealRootDirs: true
+  },
+  openclaude: {
+    rootDirs: (options, wslHomeDirs) =>
+      openClaudeProjectsRootDirs({
+        openClaudeProjectsDir: options.openClaudeProjectsDir,
+        wslHomeDirs
+      }),
+    extensions: ['.jsonl'],
+    directoryPredicate: isClaudeProjectBucketDirectory
   },
   qoder: {
     rootDirs: (options, wslHomeDirs) =>

@@ -61,6 +61,16 @@ export function claudeProjectsRootDirs(args: {
   ])
 }
 
+export function openClaudeProjectsRootDirs(args: {
+  openClaudeProjectsDir?: string
+  wslHomeDirs?: readonly string[]
+}): string[] {
+  return uniqueDirs([
+    ...(args.openClaudeProjectsDir ? [args.openClaudeProjectsDir] : openClaudeProjectsHostDirs()),
+    ...wslHomeSessionDirs('openclaude', args.wslHomeDirs ?? [])
+  ])
+}
+
 export function wslHomeSessionDirs(
   agent: SessionHomeAgent,
   wslHomeDirs: readonly string[],

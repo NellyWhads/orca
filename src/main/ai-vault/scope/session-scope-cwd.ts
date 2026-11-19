@@ -123,6 +123,8 @@ export const AI_VAULT_SCOPE_CWD_SOURCES: Record<AiVaultAgent, SessionScopeCwdSou
     64 * 1024
   ),
   qoder: head((record) => record.cwd),
+  // Claude-format records carry cwd; bucket layouts are tagged with their own agent.
+  openclaude: head((record) => record.cwd),
   omp: SESSION_HEADER,
   'prime-agent': SESSION_HEADER,
   openclaw: SESSION_HEADER,
