@@ -92,6 +92,8 @@ export async function catchUpClaudeTranscript(input: {
   validateTail?: (tail: ClaudeTranscriptTail) => boolean
   /** Called only when catch-up declines deterministically (not on transient/stale/abort skips). */
   onDeterministicDecline?: () => void
+  /** The agent its notices name; Claude when absent. */
+  agentName?: string
 }): Promise<boolean> {
   if (input.leafUuid === '' && input.fromFirstPrompt && (await firstTurnSettled(input.sessionId))) {
     return false
@@ -100,7 +102,7 @@ export async function catchUpClaudeTranscript(input: {
   let runningTurnEnd: ClaudeTranscriptTurnEnd | null = null
   let settle: (() => void) | undefined
   const outcome = await runHistoryCatchUp({
-    agentName: 'Claude',
+    agentName: input.agentName ?? 'Claude',
     scope: 'claude-transcript-catch-up',
     sessionId: input.sessionId,
     sink: input.sink,

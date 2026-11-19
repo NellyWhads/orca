@@ -122,6 +122,7 @@ export function createClaudeJournalTranslator(
   const flush = (): void => streams.forEach((stream) => stream.flush())
   const unbind = checkpoints.bindClaudeUnsavedText(deps.sink, streams)
 
+  const voice = { agentName: deps.agentName ?? 'Claude', provider: 'claude' } as const
   const messageContext: ClaudeMessageJournalContext = {
     sink: deps.sink,
     tools,
@@ -135,9 +136,15 @@ export function createClaudeJournalTranslator(
     providerFallback,
     corrections,
     turn,
-    assistantFailures: new ClaudeAssistantFailures(deps.account, deps.model, deps.externalAuth),
-    usageLimits: new ClaudeUsageLimits(),
+    assistantFailures: new ClaudeAssistantFailures(
+      deps.account,
+      deps.model,
+      deps.externalAuth,
+      voice
+    ),
+    usageLimits: new ClaudeUsageLimits(voice),
     threadGoal: new ClaudeThreadGoal(() => deps.sink.journalSnapshot?.()?.threadGoal),
+    voice,
     ...(deps.mcpApps ? { mcpApps: deps.mcpApps } : {})
   }
   const resultContext: ClaudeResultJournalContext = {
@@ -163,7 +170,7 @@ export function createClaudeJournalTranslator(
   }
   const handle = withClaudeConversationContent((event) => {
     if (event.type === 'retiring') {
-      pluginInput.journalClaudePluginInputFailure({ event, turn, sink: deps.sink, finish })
+      pluginInput.journalClaudePluginInputFailure({ event, turn, sink: deps.sink, finish, voice })
       return
     }
     if (event.type === 'ended') {

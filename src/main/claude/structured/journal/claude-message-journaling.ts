@@ -48,6 +48,7 @@ import { journalClaudeCompaction } from './claude-journal-compactions'
 import type { ClaudeMcpAppCapture } from '../mcp-apps/claude-mcp-apps'
 import { writeMcpAppRow } from '../../../native-chat/mcp-apps/mcp-app-row-write'
 import { writeClaudeUnseenToolResult } from './claude-unseen-tool-result'
+import type { ClaudeFailureVoice } from './claude-terminal-failure'
 
 export type ClaudeMessageJournalContext = {
   sink: StructuredAgentSessionEventSink
@@ -68,6 +69,7 @@ export type ClaudeMessageJournalContext = {
   usageLimits: ClaudeUsageLimits
   threadGoal: ClaudeThreadGoal
   mcpApps?: ClaudeMcpAppCapture
+  voice: ClaudeFailureVoice
 }
 
 export function journalClaudeStream(
@@ -130,7 +132,7 @@ export function journalClaudeMessage(
           tone: 'error' as const,
           ...agentSessionFailureWords(
             { kind: 'providerRejected' },
-            { agentName: 'Claude', provider: 'claude', surface: 'row' }
+            { ...ctx.voice, surface: 'row' }
           )
         }
       : null
@@ -169,7 +171,7 @@ export function journalClaudeMessage(
     // Open before appending so backward scans include the turn's first output.
     ctx.turn.ensureOpen(message, source, observedAt)
     if (terminalIdentity) {
-      writeClaudeTerminalFailure(ctx.sink, terminalIdentity, body)
+      writeClaudeTerminalFailure(ctx.sink, terminalIdentity, body, null, ctx.voice)
     } else {
       ctx.sink.appendItem(identity, body, { ...stamp(identity, body), lifecycle: true })
       if (producerRef === null) {

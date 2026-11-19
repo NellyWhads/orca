@@ -10,6 +10,7 @@ import type { AgentJournalItemIdentity } from '../../../../shared/agent-session/
 import type { AgentJournalItemBody } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import { BoundedMap } from '../../../../shared/collections/bounded-map'
 import { claudeText } from './claude-structured-item-translation'
+import { CLAUDE_FAILURE_VOICE, type ClaudeFailureVoice } from './claude-terminal-failure'
 import type { AgentSessionAccountKind } from '../../../../shared/agent-session/failures/agent-session-availability'
 import { isRootClaudeFrame } from '../turns/claude-turn-opening'
 import {
@@ -71,7 +72,8 @@ export class ClaudeAssistantFailures {
   constructor(
     private readonly account?: () => AgentSessionAccountKind | undefined,
     private readonly model?: () => string | undefined,
-    private readonly externalAuth?: () => boolean
+    private readonly externalAuth?: () => boolean,
+    private readonly voice: ClaudeFailureVoice = CLAUDE_FAILURE_VOICE
   ) {}
 
   private isExternalAuth(): boolean {
@@ -300,8 +302,7 @@ export class ClaudeAssistantFailures {
   ): ClaudeFailureRow {
     const fact = agentSessionFailureFact(kind, { account: this.account?.(), detail })
     const words = agentSessionFailureWords(fact, {
-      agentName: 'Claude',
-      provider: 'claude',
+      ...this.voice,
       surface: 'row'
     })
     return { kind: 'status', tone: 'error', ...words }

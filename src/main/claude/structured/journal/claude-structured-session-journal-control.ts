@@ -24,7 +24,8 @@ export function createClaudeSessionJournalTranslator(
   fallbackIdPrefix: string,
   failure: Parameters<typeof createClaudeJournalFailureHandler>[0],
   currentSession: () => ClaudeSession | null,
-  acceptStartupFailure: (message: Record<string, unknown>) => boolean
+  acceptStartupFailure: (message: Record<string, unknown>) => boolean,
+  agentName: string
 ): ClaudeJournalTranslator | null {
   const { attempt } = failure
   attempt.delivery.onFailure = createClaudeJournalFailureHandler(failure)
@@ -56,6 +57,7 @@ export function createClaudeSessionJournalTranslator(
           const session = currentSession()
           return session ? claimClaudeFullAccessRefusalNotice(session) : null
         },
+        agentName,
         steerAwaitingEcho: () =>
           currentSession()?.dispatchWaiters.some((waiter) => waiter.steers) ?? false,
         mcpApps: new ClaudeMcpAppCapture(() => {

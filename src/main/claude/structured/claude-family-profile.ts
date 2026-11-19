@@ -1,6 +1,7 @@
 // What differs between CLIs that speak Claude Code's stream-json through the Claude Agent SDK.
 // The adapter asks its profile instead of branching on the agent.
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
+import { TUI_AGENT_DISPLAY_NAMES } from '../../../shared/agent-launch/catalog/tui-agent-display-names'
 import type { DirectoryAccountAgentDefinition } from '../../native-chat/agent-session-wire/providers/structured-agent-definition'
 import type { AgentSessionProviderHandle } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { claudeProviderHandle } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
@@ -56,6 +57,11 @@ export function claudeFamilyProfileOf(deps: {
   profile?: ClaudeFamilyProfile
 }): ClaudeFamilyProfile {
   return deps.profile ?? CLAUDE_FAMILY_PROFILE
+}
+
+/** The name a chat's notices give its agent. */
+export function claudeFamilyAgentName(deps: ClaudeFamilyDeps): string {
+  return TUI_AGENT_DISPLAY_NAMES[claudeFamilyProfileOf(deps).agent]
 }
 
 /** The env a launch's child connection starts from, pinned to the launch's config home. */

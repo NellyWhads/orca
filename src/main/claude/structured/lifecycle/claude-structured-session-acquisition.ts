@@ -47,6 +47,7 @@ export async function acquireClaudeSession({
   'previous' | 'attempt'
 >): Promise<AgentSessionAcquisition> {
   const sessionId = input.identity.sessionId
+  const profile = family.claudeFamilyProfileOf(deps)
   const prompts = new ClaudePromptRegistry()
   const { previous, attempt } = acquisitions.start(sessionId, prompts)
   let unbindReadingControl: (() => void) | undefined
@@ -72,7 +73,8 @@ export async function acquireClaudeSession({
     String(input.fence),
     delivery,
     () => (liveSession && sessions.get(sessionId) === liveSession ? liveSession : null),
-    (message) => startup.accept(claudeStartupResultError(message))
+    (message) => startup.accept(claudeStartupResultError(message)),
+    family.claudeFamilyAgentName(deps)
   )
   const contextActivity = translator?.contextActivity ?? 0
   const recordTurnEnd = claudeTurnResumePointWriter(sessionId, sessions, deps)
@@ -196,15 +198,12 @@ export async function acquireClaudeSession({
           prefixArgs: launch.prefixArgs,
           options: launch.options,
           cwd: launch.cwd,
-          ...family.claudeFamilyConnectionEnv(family.claudeFamilyProfileOf(deps), launch),
+          ...family.claudeFamilyConnectionEnv(profile, launch),
           ...(launch.beforeSpawn ? { beforeSpawn: launch.beforeSpawn } : {}),
           ...(launch.envToDelete ? { envToDelete: launch.envToDelete } : {})
         },
         {
-          onMessage: family.claudeFamilyMessageHandler(
-            family.claudeFamilyProfileOf(deps),
-            onMessage
-          ),
+          onMessage: family.claudeFamilyMessageHandler(profile, onMessage),
           ...withoutKeptClaudeUsage(permissions.handlers, launched),
           onFault: childFailed,
           onExit: permissions.closeThen((error, exit) => {
