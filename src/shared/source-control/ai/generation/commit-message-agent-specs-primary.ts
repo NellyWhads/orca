@@ -88,6 +88,12 @@ export function buildPrimaryCommitMessageAgentSpecs({
       id: 'openclaude',
       label: 'OpenClaude',
       binary: 'openclaude',
+      // OpenClaude sends `--model default` to the provider as a model name; no flag runs the configured one.
+      buildArgs: (params) => {
+        const args = claude.buildArgs(params)
+        const at = params.model === 'default' ? args.indexOf('--model') : -1
+        return at < 0 ? args : [...args.slice(0, at), ...args.slice(at + 2)]
+      },
       modelSource: 'static',
       modelDiscovery: undefined,
       models: [{ id: 'default', label: 'Config default' }],
