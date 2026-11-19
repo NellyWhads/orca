@@ -7,7 +7,7 @@ import { claudeFrameSendFacts } from '../turns/claude-command-lifecycle'
 import { claudeSessionStateEndsTurn } from '../turns/claude-session-state-turn-over'
 import { settleClaudeTurnEndWaiters } from '../turns/claude-request-end-wait'
 import * as proof from '../startup/claude-structured-init-proof'
-import { claudeFamilyConnectionEnv, claudeFamilyProfileOf } from '../claude-family-profile'
+import * as family from '../claude-family-profile'
 import { claudeProcessIdentity } from './claude-structured-owner-identity'
 import { ClaudePromptRegistry } from '../permissions/claude-prompt-registry'
 import { adoptClaudeStructuredSpawnOptions } from '../launch/claude-structured-spawn-options'
@@ -196,12 +196,15 @@ export async function acquireClaudeSession({
           prefixArgs: launch.prefixArgs,
           options: launch.options,
           cwd: launch.cwd,
-          ...claudeFamilyConnectionEnv(claudeFamilyProfileOf(deps), launch),
+          ...family.claudeFamilyConnectionEnv(family.claudeFamilyProfileOf(deps), launch),
           ...(launch.beforeSpawn ? { beforeSpawn: launch.beforeSpawn } : {}),
           ...(launch.envToDelete ? { envToDelete: launch.envToDelete } : {})
         },
         {
-          onMessage,
+          onMessage: family.claudeFamilyMessageHandler(
+            family.claudeFamilyProfileOf(deps),
+            onMessage
+          ),
           ...withoutKeptClaudeUsage(permissions.handlers, launched),
           onFault: childFailed,
           onExit: permissions.closeThen((error, exit) => {
