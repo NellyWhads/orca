@@ -1,5 +1,6 @@
 // What differs between CLIs that speak Claude Code's stream-json through the Claude Agent SDK.
 // The adapter asks its profile instead of branching on the agent.
+import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 import type { DirectoryAccountAgentDefinition } from '../../native-chat/agent-session-wire/providers/structured-agent-definition'
 import type { AgentSessionProviderHandle } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { claudeProviderHandle } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
@@ -11,6 +12,8 @@ import { CLAUDE_STRUCTURED_AGENT } from './claude-structured-agent-definition'
 import { claudeConfigDirEnvPatch } from './launch/claude-config-dir-pin'
 
 export type ClaudeFamilyProfile = {
+  /** The CLI's own agent id, which its definition, settings and launch env share. */
+  readonly agent: TuiAgent
   readonly definition: DirectoryAccountAgentDefinition
   /** A provider handle in this agent's namespace; the leaf is Claude's resume cursor. */
   providerHandle(sessionId: string, leafUuid: string | null): AgentSessionProviderHandle
@@ -28,16 +31,20 @@ export type ClaudeFamilyProfile = {
   ): Promise<Record<string, null>>
   /** The last change to a child's environment before it spawns. */
   finalizeChildEnv(env: Record<string, string>): Promise<Record<string, string>>
+  /** Keys a child must never see, deleted after its inherited and launch env merge. */
+  readonly childEnvToDelete: readonly string[]
 }
 
 export const CLAUDE_FAMILY_PROFILE: ClaudeFamilyProfile = {
+  agent: 'claude',
   definition: CLAUDE_STRUCTURED_AGENT,
   // Arrows keep live bindings, so module mocks and spies still reach these.
   providerHandle: (sessionId, leafUuid) => claudeProviderHandle(sessionId, leafUuid),
   launchRouter: () => getClaudeProfileRouter(),
   configHomeEnvPatch: (home, options) => claudeConfigDirEnvPatch(home, options),
   configuredDefaultArgs: (env, args) => claudeInChromeDefaultArgs(env, args),
-  finalizeChildEnv: (env) => withoutRejectedClaudeApiKey(env)
+  finalizeChildEnv: (env) => withoutRejectedClaudeApiKey(env),
+  childEnvToDelete: []
 }
 
 /** Adapters built before profiles existed drive Claude. */
@@ -63,4 +70,17 @@ export function claudeFamilyConnectionEnv(
     },
     finalizeEnv: profile.finalizeChildEnv
   }
+}
+
+/** A sessionless listing's env: pinned to `home`, without keys the CLI's children must not see. */
+export function claudeFamilyListingEnv(
+  profile: ClaudeFamilyProfile,
+  base: Record<string, string>,
+  home: string
+): Record<string, string> {
+  const env = { ...base, ...profile.configHomeEnvPatch(home, { env: base }) }
+  for (const key of profile.childEnvToDelete) {
+    delete env[key]
+  }
+  return env
 }

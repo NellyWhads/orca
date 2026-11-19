@@ -10,31 +10,43 @@ import {
   type StructuredAgentSessionHistory
 } from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
 
-const CLAUDE_TRANSCRIPT_IMPORT = directoryTranscriptImport({
-  conversationStore: ({ accountHomePath }) => join(accountHomePath, 'projects'),
-  accountHomeCandidates: ({ selectedAccountHomePath }) => [
-    selectedAccountHomePath,
-    join(homedir(), '.claude'),
-    ...(getClaudeProfileRouter()?.accountHomes() ?? [])
-  ],
-  findTranscript: ({ providerSessionId, store, workspaceCwd, strictErrors }) =>
-    resolveSessionFilePath('claude', providerSessionId, {
-      claudeProjectsDir: store,
-      cwd: workspaceCwd,
-      strictErrors
-    })
-})
-
-const CLAUDE_SESSION_HISTORY: StructuredAgentSessionHistory = {
-  rowAgents: ['claude'],
-  rowSessionId: (link) => link.handle.nativeId,
-  parseResumeArgs: parseClaudeResumeArgs
+/** A Claude-format CLI's conversations: `projects` transcripts under each of its config homes. */
+export function claudeFamilyCliConversations(cli: {
+  agent: 'claude' | 'openclaude'
+  /** Config homes beyond the selected one, most likely first. */
+  otherHomes: () => readonly string[]
+}): StructuredAgentCliConversations {
+  const sessionHistory: StructuredAgentSessionHistory = {
+    rowAgents: [cli.agent],
+    rowSessionId: (link) => link.handle.nativeId,
+    parseResumeArgs: parseClaudeResumeArgs
+  }
+  return {
+    transcriptImport: directoryTranscriptImport({
+      conversationStore: ({ accountHomePath }) => join(accountHomePath, 'projects'),
+      accountHomeCandidates: ({ selectedAccountHomePath }) => [
+        selectedAccountHomePath,
+        ...cli.otherHomes()
+      ],
+      findTranscript: ({ providerSessionId, store, workspaceCwd, strictErrors }) =>
+        resolveSessionFilePath(cli.agent, providerSessionId, {
+          claudeProjectsDir: store,
+          cwd: workspaceCwd,
+          strictErrors
+        })
+    }),
+    sessionHistory
+  }
 }
 
-export const CLAUDE_CLI_CONVERSATIONS: StructuredAgentCliConversations = {
-  transcriptImport: CLAUDE_TRANSCRIPT_IMPORT,
-  sessionHistory: CLAUDE_SESSION_HISTORY
-}
+export const CLAUDE_CLI_CONVERSATIONS: StructuredAgentCliConversations =
+  claudeFamilyCliConversations({
+    agent: 'claude',
+    otherHomes: () => [
+      join(homedir(), '.claude'),
+      ...(getClaudeProfileRouter()?.accountHomes() ?? [])
+    ]
+  })
 
 export function parseClaudeResumeArgs(
   args: readonly string[]
