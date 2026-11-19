@@ -1,3 +1,4 @@
+import { isClaudeFamilyAgent } from '../../../../shared/agent-session/lifecycle/claude-family-agents'
 import { readAttachTelemetryCaller } from './structured-agent-session-attach-telemetry'
 import {
   keptProviderRelaySpawnToken,
@@ -148,7 +149,6 @@ async function runAttachUnderAbort(
   lock: StructuredAgentSessionAttachLock
 ): Promise<AgentSessionMutationResult<AgentSessionAttachResult>> {
   const sessionId = params.envelope.sessionId
-  const recordPhase = options.recordPhase
   const telemetryCaller = await readAttachTelemetryCaller(context, sessionId, options, lock)
   const prepared = await prepareStructuredAgentSessionAttach(context, params, options, lock)
   if (!prepared.ok) {
@@ -184,7 +184,7 @@ async function runAttachUnderAbort(
         if (barrier && !barrier.ok) {
           throw barrier.error
         }
-        if (params.agent === 'claude') {
+        if (isClaudeFamilyAgent(params.agent)) {
           // The translator classifies against the reserved conversation's actual saved facts.
           await lock.commit(async () => {
             const conversation = await context.openConversation(sessionId, { acquisition: true })
@@ -212,7 +212,7 @@ async function runAttachUnderAbort(
       telemetryCaller: () => telemetryCaller,
       params,
       now: () => context.now(),
-      recordPhase,
+      recordPhase: options.recordPhase,
       acquireSignal: lock.signal,
       lock,
       ...(options.startupAttemptId ? { startupAttemptId: options.startupAttemptId } : {}),

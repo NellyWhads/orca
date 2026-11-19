@@ -213,7 +213,9 @@ function projectedAccountHome(ownership: StructuredProviderSessionOwnership) {
       ? '.claude'
       : ownership.provider === 'codex' && home.variable === 'CODEX_HOME'
         ? '.codex'
-        : null
+        : ownership.provider === 'openclaude' && home.variable === 'OPENCLAUDE_CONFIG_DIR'
+          ? '.openclaude'
+          : null
   // Only a known native default proves identity; custom and legacy shared homes do not.
   return !ownership.wslDistro &&
     directory &&

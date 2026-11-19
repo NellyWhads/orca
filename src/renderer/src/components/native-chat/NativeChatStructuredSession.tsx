@@ -1,3 +1,4 @@
+import { isClaudeFamilyAgent } from '../../../../shared/agent-session/lifecycle/claude-family-agents'
 import { useNativeChatStructuredSessionController } from './use-native-chat-structured-session-controller'
 import { useBotLinkPrompt } from '@/lib/agent-session/open/bot-link-item-target'
 import { NativeChatUsageLimitActionsProvider } from './usage/NativeChatUsageLimitActions'
@@ -110,7 +111,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     )
   const startFailures = useStructuredAgentSessionStartFailureFacts(
     controller.journalItems,
-    needsFailureFacts || activeAgent === 'claude' || activeAgent === 'antigravity',
+    needsFailureFacts || isClaudeFamilyAgent(activeAgent) || activeAgent === 'antigravity',
     controller.submissions
   )
   const deliveryNotices = useStructuredAgentSessionDeliveryNotices({

@@ -1,3 +1,4 @@
+import { isClaudeFamilyAgent } from '../../../../shared/agent-session/lifecycle/claude-family-agents'
 import { createReadStream } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import {
@@ -114,7 +115,7 @@ export function adoptedTranscriptSourceObserver(input: {
   signal?: AbortSignal
 }) {
   let sessionId: string | null =
-    input.agent === 'claude' || input.agent === 'codex'
+    isClaudeFamilyAgent(input.agent) || input.agent === 'codex'
       ? sessionIdFromFileName(input.filePath)
       : null
   let cwd: string | null = null
@@ -149,7 +150,7 @@ export function adoptedTranscriptSourceObserver(input: {
     if (!record) {
       return cwd !== null
     }
-    if (input.agent === 'claude') {
+    if (isClaudeFamilyAgent(input.agent)) {
       sessionId = extractString(record.sessionId) ?? sessionId
       cwd ??= extractString(record.cwd)
     } else if (input.agent === 'codex' && record.type === 'session_meta' && !sawCodexMetadata) {
@@ -194,7 +195,7 @@ function isWorkspaceCwdBucket(agent: AgentType, filePath: string, cwd: string): 
     return encoded !== null && fold(basename(dirname(dirname(filePath)))) === fold(encoded)
   }
   return (
-    agent === 'claude' &&
+    isClaudeFamilyAgent(agent) &&
     encodeClaudeProjectPaths(cwd).some((encoded) =>
       isClaudeProjectOwnBucketName(fold(basename(dirname(filePath))), fold(encoded))
     )

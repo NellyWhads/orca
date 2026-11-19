@@ -25,6 +25,8 @@ import { isNativeChatSkillForAgent } from '../../../shared/native-chat/input/com
 const MAX_PROBES_RUNNING = 2
 
 export type ClaudeAtRestCommandsDeps = {
+  /** The Claude-family agent whose resting chats this catalog serves; absent serves Claude's. */
+  agent?: string
   resolveWorkspacePath: (workspaceId: string) => Promise<string>
   /** A resting chat's next start follows the selected account, not the one it was created on. */
   resolveAccountHome?: () => Promise<AgentSessionAccountHome>
@@ -40,9 +42,9 @@ export class ClaudeAtRestCommandCatalog extends AtRestCommandCatalog {
   constructor(deps: ClaudeAtRestCommandsDeps) {
     const probes = new PrioritySemaphore(MAX_PROBES_RUNNING)
     super({
-      label: 'claude',
+      label: deps.agent ?? 'claude',
       accepts: (record) =>
-        record.provider === 'claude' &&
+        record.provider === (deps.agent ?? 'claude') &&
         supportsClaudeStructuredLocation(record.location) &&
         isLegacyAgentSessionAccountHome(record.accountHome),
       resolveWorkspacePath: deps.resolveWorkspacePath,

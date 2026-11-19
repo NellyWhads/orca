@@ -176,8 +176,14 @@ const OPENCLAUDE_RUNTIME_METADATA: StructuredAgentRuntimeMetadata = {
   ...claudeFamilyCliConversations({ agent: 'openclaude', otherHomes: () => [] }),
   supportsLocation: supportsClaudeStructuredLocation,
   launchFollowsSelection: () => false,
-  resolveAccountHome: async ({ launchEnv }) =>
-    agentSessionAccountHome(OPENCLAUDE_STRUCTURED_AGENT, openClaudeConfigHome(launchEnv))
+  // The home its child would read: the shell's OPENCLAUDE_CONFIG_DIR unless the launch env names one.
+  resolveAccountHome: async ({ launchEnv }, { hostLaunchEnvironment }) => {
+    const shell = await hostLaunchEnvironment('openclaude').catch(() => ({}))
+    return agentSessionAccountHome(
+      OPENCLAUDE_STRUCTURED_AGENT,
+      openClaudeConfigHome({ ...shell, ...launchEnv })
+    )
+  }
 }
 
 // One roster supplies both metadata readers and the host's synchronous adapter factories.

@@ -1,3 +1,4 @@
+import { isClaudeFamilyAgent } from '../../../agent-session/lifecycle/claude-family-agents'
 import { createClaudeCatalogOptions } from '../../../agent-session/options/catalog-providers/agent-session-option-catalog-claude-codex'
 import {
   getAgentSessionOptionCatalog,
@@ -29,7 +30,7 @@ export function catalogModelsFromModelDiscovery(
     !result.success ||
     result.models.length === 0 ||
     // Static fallback lists cannot stand in for the host's authoritative inventory.
-    ((agent === 'claude' ||
+    ((isClaudeFamilyAgent(agent) ||
       getAgentSessionOptionCatalog(agent)?.discoveredModelsAreAuthoritative) &&
       result.catalogOrigin !== 'probe')
   ) {
@@ -42,13 +43,12 @@ export function catalogModelsFromModelDiscovery(
     ...(model.isDefault ? { isDefault: true as const } : {}),
     ...(model.contextWindowTokens ? { contextWindowTokens: model.contextWindowTokens } : {}),
     ...(model.resolvedModel ? { resolvedModel: model.resolvedModel } : {}),
-    options:
-      agent === 'claude'
-        ? createClaudeCatalogOptions({
-            effortLevelIds: model.thinkingLevels?.map(({ id }) => id) ?? [],
-            supportsFastMode: model.supportsFastMode
-          })
-        : []
+    options: isClaudeFamilyAgent(agent)
+      ? createClaudeCatalogOptions({
+          effortLevelIds: model.thinkingLevels?.map(({ id }) => id) ?? [],
+          supportsFastMode: model.supportsFastMode
+        })
+      : []
   }))
 }
 
@@ -58,7 +58,7 @@ export function mergeDiscoveredCatalogModels(
   catalog: AgentSessionOptionCatalog,
   discovered: readonly CatalogModel[]
 ): CatalogModel[] {
-  if (agent === 'claude') {
+  if (isClaudeFamilyAgent(agent)) {
     return [...discovered]
   }
   return catalog.discoveredModelsAreAuthoritative
