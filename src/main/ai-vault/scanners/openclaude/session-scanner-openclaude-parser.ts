@@ -22,6 +22,16 @@ function createOpenClaudeState(
   return state
 }
 
+// History cannot list OpenClaude sub-agents yet, so a count would open onto an empty section.
+async function finalizeOpenClaudeSession(
+  state: ClaudeSessionParseState,
+  platform: NodeJS.Platform,
+  options?: Parameters<typeof finalizeClaudeSessionParseState>[2]
+): Promise<AiVaultSession | null> {
+  const session = await finalizeClaudeSessionParseState(state, platform, options)
+  return session && { ...session, subagentTranscriptCount: 0 }
+}
+
 function resumeState(state: ClaudeSessionParseState): ResumableSessionParseState {
   return {
     consumeLine: (line) => consumeClaudeSessionLine(state, line),
@@ -30,7 +40,7 @@ function resumeState(state: ClaudeSessionParseState): ResumableSessionParseState
     touchFile: (file) => {
       state.accumulator.modifiedAt = file.modifiedAt
     },
-    finalize: (platform, options) => finalizeClaudeSessionParseState(state, platform, options)
+    finalize: (platform, options) => finalizeOpenClaudeSession(state, platform, options)
   }
 }
 
@@ -53,7 +63,7 @@ export async function parseOpenClaudeSessionFile(
     for await (const line of lines) {
       consumeClaudeSessionLine(state, line)
     }
-    return await finalizeClaudeSessionParseState(state, platform)
+    return await finalizeOpenClaudeSession(state, platform)
   } finally {
     lines.close()
     stream.destroy()
