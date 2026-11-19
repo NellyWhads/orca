@@ -2,7 +2,10 @@ import { isDeepStrictEqual } from 'node:util'
 import type Database from '../../sqlite/sync-database'
 import { isReadableAgentSessionStoreRecord } from '../../runtime/agent-session/records/agent-session-store-row-rules'
 import { decodePersistedAgentSessionRecord } from '../../../shared/agent-session/lifecycle/records/agent-session-record-stored-form'
-import { agentSessionProviderHandleChainHead } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import {
+  agentSessionProviderHandleChainHead,
+  type AgentSessionProviderHandle
+} from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import {
   agentSessionJournalProviderHandle,
   claudeProviderHandle
@@ -27,6 +30,15 @@ import {
   sameJournalConversation,
   usableJournalHistoryOrigin
 } from './context-epochs/journal-history-origin'
+
+/** A rewind's provider fork, in the chat's own handle namespace: an OpenClaude chat's is not Claude's. */
+export function rewindForkHandle(
+  head: AgentSessionProviderHandle | undefined,
+  fork: { sessionId: string; resumeCursor?: string }
+): AgentSessionProviderHandle {
+  const claude = claudeProviderHandle(fork.sessionId, fork.resumeCursor ?? null)
+  return head ? { ...claude, transport: head.transport, agent: head.agent } : claude
+}
 
 /** The cut, remapped boundary and completion receipt share this writer transaction. */
 export function applyJournalSqlRewindCommand(
@@ -113,10 +125,7 @@ export function applyJournalSqlRewindCommand(
     const providerHandle = agentSessionJournalProviderHandle({
       agent: record.provider,
       providerHandle: rewind.providerFork
-        ? claudeProviderHandle(
-            rewind.providerFork.sessionId,
-            rewind.providerFork.resumeCursor ?? null
-          )
+        ? rewindForkHandle(handle, rewind.providerFork)
         : (handle ?? null)
     })
     const nativeOrigin =
@@ -127,7 +136,7 @@ export function applyJournalSqlRewindCommand(
             raw: {
               version: 1 as const,
               kind: 'native_copy' as const,
-              agent: 'claude',
+              agent: record.provider,
               unit: 'claude-entry' as const,
               providerHandle,
               ids: rewind.providerFork.coverage
@@ -154,10 +163,7 @@ export function applyJournalSqlRewindCommand(
       const providerHandle = agentSessionJournalProviderHandle({
         agent: record.provider,
         providerHandle: rewind.providerFork
-          ? claudeProviderHandle(
-              rewind.providerFork.sessionId,
-              rewind.providerFork.resumeCursor ?? null
-            )
+          ? rewindForkHandle(handle, rewind.providerFork)
           : (handle ?? null)
       })
       const origin =
