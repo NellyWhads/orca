@@ -16,10 +16,27 @@ function toolUseBlocks(frame: Frame): Frame[] {
     : []
 }
 
+// On --resume OpenClaude runs its SessionStart:resume hooks under a fresh session id before it
+// switches to the resumed one. Orca reads SessionStart hook frames as Claude's init proof, so that id
+// would refuse the resume; the init frame that follows names the real session.
+function withoutResumeHookSessionId(frame: Frame): Frame {
+  if (
+    frame.type !== 'system' ||
+    (frame.subtype !== 'hook_started' && frame.subtype !== 'hook_response') ||
+    frame.hook_name !== 'SessionStart:resume' ||
+    !('session_id' in frame)
+  ) {
+    return frame
+  }
+  const { session_id: _untrusted, ...rest } = frame
+  return rest
+}
+
 /** One connection's normalizer: it remembers that connection's background tool calls. */
 export function createOpenClaudeTaskFrameNormalizer(): (frame: Frame) => Frame {
   const backgrounded = new Set<string>()
-  return (frame) => {
+  return (input) => {
+    const frame = withoutResumeHookSessionId(input)
     if (frame.type === 'assistant') {
       for (const block of toolUseBlocks(frame)) {
         const input = block.input

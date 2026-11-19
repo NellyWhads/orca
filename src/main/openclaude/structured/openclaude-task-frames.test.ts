@@ -38,4 +38,18 @@ describe('OpenClaude task frames', () => {
     const reported = { ...taskStarted('bash-bg', 'local_bash'), is_backgrounded: false }
     expect(normalize(reported)).toBe(reported)
   })
+
+  it('drop the fresh session id OpenClaude gives its SessionStart:resume hook frames', () => {
+    const normalize = createOpenClaudeTaskFrameNormalizer()
+    const hook = {
+      type: 'system',
+      subtype: 'hook_started',
+      hook_name: 'SessionStart:resume',
+      hook_event: 'SessionStart',
+      session_id: 'fresh-temporary-id'
+    }
+    expect(normalize(hook)).not.toHaveProperty('session_id')
+    const startup = { ...hook, hook_name: 'SessionStart:startup' }
+    expect(normalize(startup)).toBe(startup)
+  })
 })
