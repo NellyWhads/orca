@@ -11,6 +11,11 @@ import type {
   createAgentModelCatalogRefreshes
 } from './agent-model-catalog-refresh'
 
+/** An on-demand agent's listing can reach its provider, so none starts until it has a chat. */
+function listsOnlyForChats(deps: AgentModelCatalogServiceDeps, agent: string): boolean {
+  return !!deps.listsOnDemand?.has(agent) && deps.hasChatRecords?.(agent) !== true
+}
+
 /** Picks the refresh a read's request needs; readers of one request share it, whatever chat. */
 export function createAgentModelCatalogLookup(
   deps: AgentModelCatalogServiceDeps,
@@ -28,7 +33,7 @@ export function createAgentModelCatalogLookup(
     }
     const bindingKey = requestKey(params)
     const identity = capture(params)
-    const passive = !!params.savedOnly || records.savedOnly
+    const passive = !!params.savedOnly || records.savedOnly || listsOnlyForChats(deps, params.agent)
     return {
       key: JSON.stringify([bindingKey, identity, passive]),
       launch: {
