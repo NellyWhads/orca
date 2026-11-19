@@ -57,7 +57,8 @@ export function createClaudeJournalTranslator(
   const streamedBlocks = createClaudeStreamedBlockRegistry()
   const journaled = new ClaudeJournaledSubagents(() => deps.sink.journalSnapshot?.() ?? null)
   const toolOrigins = new ClaudeToolOriginRegistry(journaled.launchOrigin)
-  const usageLimits = new ClaudeUsageLimits()
+  const voice = { agentName: deps.agentName ?? 'Claude', provider: 'claude' } as const
+  const usageLimits = new ClaudeUsageLimits(voice)
   const turn = new ClaudeOpenTurn({
     sink: deps.sink,
     // Keep existing stamps when superseding a turn ends pending attribution corrections.
@@ -137,9 +138,15 @@ export function createClaudeJournalTranslator(
     providerFallback,
     corrections,
     turn,
-    assistantFailures: new ClaudeAssistantFailures(deps.account, deps.model, deps.externalAuth),
+    assistantFailures: new ClaudeAssistantFailures(
+      deps.account,
+      deps.model,
+      deps.externalAuth,
+      voice
+    ),
     usageLimits,
     threadGoal: new ClaudeThreadGoal(() => deps.sink.journalSnapshot?.()?.threadGoal),
+    voice,
     ...(deps.mcpApps ? { mcpApps: deps.mcpApps } : {})
   }
   const resultContext: claudeResults.ClaudeResultJournalContext = {
@@ -166,7 +173,13 @@ export function createClaudeJournalTranslator(
   }
   const handle = withClaudeConversationContent((event) => {
     if (event.type === 'retiring') {
-      return pluginInput.journalClaudePluginInputFailure({ event, turn, sink: deps.sink, finish })
+      return pluginInput.journalClaudePluginInputFailure({
+        event,
+        turn,
+        sink: deps.sink,
+        finish,
+        voice
+      })
     }
     if (event.type === 'ended') {
       return finish(event.observedAt ?? Date.now(), event.failure?.kind === 'pluginInputRequired')

@@ -21,6 +21,7 @@ import { isRootClaudeFrame } from '../turns/claude-turn-opening'
 import type { ClaudeOpenTurn } from '../turns/claude-open-turn'
 import { claudeRecord, claudeText } from './claude-structured-item-translation'
 import { CLAUDE_LIMIT_SCOPES, claudeLimitLine, claudeLimitLineMeter } from './claude-limit-line'
+import { CLAUDE_FAILURE_VOICE, type ClaudeFailureVoice } from './claude-terminal-failure'
 
 const UNTRACKED_REJECTION = Symbol('untracked Claude rejection')
 const MAX_TRACKED_REJECTIONS = 16
@@ -92,6 +93,8 @@ export type ClaudeUsageLimitEvidence = {
 // Unchanged account observations are throttled and do not establish a later attempt's cause.
 export class ClaudeUsageLimits {
   private readonly attempts = new WeakMap<object, Rejections>()
+
+  constructor(private readonly voice: ClaudeFailureVoice = CLAUDE_FAILURE_VOICE) {}
 
   private pending: { userItemId: string; token: object } | undefined
 
@@ -317,7 +320,7 @@ export class ClaudeUsageLimits {
           usageLimit,
           detail: providerDiagnostic(providerText, 'person')
         }),
-        { agentName: 'Claude', provider: 'claude', surface: 'row' }
+        { ...this.voice, surface: 'row' }
       )
     }
   }

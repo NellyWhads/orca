@@ -10,6 +10,7 @@ import { readClaudeStructuredSessionSettings } from '../launch/claude-structured
 import { openClaudeSession, readClaudeStartupFacts } from './claude-structured-session-startup'
 import { seedRetiredClaudeDispatchWaiters } from '../dispatch/claude-structured-dispatch-waiters'
 import { catchUpClaudeTranscript } from '../../transcripts/claude-transcript-catch-up'
+import { claudeFamilyAgentName } from '../claude-family-profile'
 import { readyClaudePromptSuggestionPause } from '../claude-prompt-suggestion-pause'
 import { keptClaudeAgentRelay } from '../../relay/claude-kept-agent-connection'
 import { applyKeptClaudeModeOwed, noteKeptClaudeReattach } from '../../relay/claude-kept-permission'
@@ -194,7 +195,8 @@ async function openStartingClaudeSession(
                 throw new Error('claude made live progress before catch-up completed')
               }
             },
-            ...(deps.logger ? { logger: deps.logger } : {})
+            ...(deps.logger ? { logger: deps.logger } : {}),
+            agentName: claudeFamilyAgentName(deps)
           })
         } finally {
           release?.()
