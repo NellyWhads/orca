@@ -35,6 +35,8 @@ export type ClaudeFamilyProfile = {
   readonly childEnvToDelete: readonly string[]
   /** A running chat lists the models its initialize names, not Claude's aliases. */
   readonly liveModelsFromInitialize: boolean
+  /** Fills fields Claude Code sends and this CLI omits; one per connection, as it may keep state. */
+  frameNormalizer?(): (frame: Record<string, unknown>) => Record<string, unknown>
 }
 
 export const CLAUDE_FAMILY_PROFILE: ClaudeFamilyProfile = {
@@ -86,4 +88,13 @@ export function claudeFamilyListingEnv(
     delete env[key]
   }
   return env
+}
+
+/** A connection's frame handler, given the fields this CLI omits before Orca reads them. */
+export function claudeFamilyMessageHandler(
+  profile: ClaudeFamilyProfile,
+  handle: (frame: Record<string, unknown>) => void
+): (frame: Record<string, unknown>) => void {
+  const normalize = profile.frameNormalizer?.()
+  return normalize ? (frame) => handle(normalize(frame)) : handle
 }
