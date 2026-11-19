@@ -1,5 +1,4 @@
 export function independentAgentModelCatalog(agent: string): boolean {
-  // OpenClaude lists its user's own provider models live; its session-free listing runs on demand.
   return agent === 'claude' || agent === 'codex'
 }
 
