@@ -1,3 +1,4 @@
+import { createOpenClaudeSessionResumeState } from '../scanners/openclaude/session-scanner-openclaude-parser'
 import { createQoderSessionResumeState } from '../scanners/qoder/session-scanner-qoder-parser'
 import { createAntigravitySessionResumeState } from '../scanners/antigravity/session-scanner-antigravity-parser'
 import { createDshSessionResumeState } from '../scanners/dsh/session-scanner-dsh-parser'
@@ -25,6 +26,8 @@ export function resumableStateFactoryFor(
   switch (candidate.agent) {
     case 'claude':
       return (messages) => createClaudeSessionResumeState(candidate.file, messages)
+    case 'openclaude':
+      return (messages) => createOpenClaudeSessionResumeState(candidate.file, messages)
     case 'qoder':
       return (messages) => createQoderSessionResumeState(candidate.file, messages)
     case 'codebuddy':
