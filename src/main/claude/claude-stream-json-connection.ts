@@ -47,6 +47,8 @@ export type ClaudeStreamJsonLaunch = {
   beforeSpawn?: (cwd: string, env: Record<string, string>) => Promise<void>
   /** The chat whose agent runs under the terminal daemon where it can, so it outlives a restart. */
   relayChatKey?: string
+  /** The last change to the merged env; absent drops an API key Claude was told to reject. */
+  finalizeEnv?: (env: Record<string, string>) => Promise<Record<string, string>>
 }
 
 export type ClaudeStreamJsonConnectionHandlers = {
@@ -109,7 +111,7 @@ export async function openClaudeStreamJsonConnection(
   const spawner = createClaudeCodeProcessSpawn(spawnImpl, process.platform, launch, startup.feed)
   // Always supply scrubbed env to prevent ambient auth leaks; only launch.env may pin CLAUDE_CONFIG_DIR.
   const inheritedEnv = withoutInheritedClaudeConfigDir(process.env)
-  const env = await withoutRejectedClaudeApiKey(
+  const env = await (launch.finalizeEnv ?? withoutRejectedClaudeApiKey)(
     buildClaudeChildProcessEnv(launch.env, { inheritedEnv, envToDelete: launch.envToDelete })
   )
   await launch.beforeSpawn?.(launch.cwd, env)
