@@ -44,6 +44,7 @@ import type { ClaudeAssistantFailures } from './claude-assistant-failures'
 import type { ClaudeUsageLimits } from './claude-usage-limits'
 import type { ClaudeThreadGoal } from './claude-thread-goal'
 import { journalClaudeCompaction } from './claude-journal-compactions'
+import type { ClaudeFailureVoice } from './claude-terminal-failure'
 
 export type ClaudeMessageJournalContext = {
   sink: StructuredAgentSessionEventSink
@@ -63,6 +64,7 @@ export type ClaudeMessageJournalContext = {
   assistantFailures: ClaudeAssistantFailures
   usageLimits: ClaudeUsageLimits
   threadGoal: ClaudeThreadGoal
+  voice: ClaudeFailureVoice
 }
 
 export function journalClaudeStream(
@@ -125,7 +127,7 @@ export function journalClaudeMessage(
           tone: 'error' as const,
           ...agentSessionFailureWords(
             { kind: 'providerRejected' },
-            { agentName: 'Claude', provider: 'claude', surface: 'row' }
+            { ...ctx.voice, surface: 'row' }
           )
         }
       : null
@@ -164,7 +166,7 @@ export function journalClaudeMessage(
     // Open before appending so backward scans include the turn's first output.
     ctx.turn.ensureOpen(message, source, observedAt)
     if (terminalIdentity) {
-      writeClaudeTerminalFailure(ctx.sink, terminalIdentity, body)
+      writeClaudeTerminalFailure(ctx.sink, terminalIdentity, body, null, ctx.voice)
     } else {
       ctx.sink.appendItem(identity, body, { ...stamp(identity, body), lifecycle: true })
       if (!streamed && envelope.messageId && message[CLAUDE_RELAY_CONTINUATION_KEY]) {

@@ -8,6 +8,7 @@ import {
 } from '../../../../shared/agent-session/failures/agent-session-failure-words'
 import { BoundedMap } from '../../../../shared/collections/bounded-map'
 import { claudeRecord, claudeText } from './claude-structured-item-translation'
+import { CLAUDE_FAILURE_VOICE, type ClaudeFailureVoice } from './claude-terminal-failure'
 import type { AgentSessionAccountKind } from '../../../../shared/agent-session/failures/agent-session-availability'
 import { isRootClaudeFrame } from '../turns/claude-turn-opening'
 
@@ -37,7 +38,8 @@ export class ClaudeAssistantFailures {
   private authFailure: { turnId: string; row: ClaudeFailureRow; shown: boolean } | null = null
   constructor(
     private readonly account?: () => AgentSessionAccountKind | undefined,
-    private readonly model?: () => string | undefined
+    private readonly model?: () => string | undefined,
+    private readonly voice: ClaudeFailureVoice = CLAUDE_FAILURE_VOICE
   ) {}
 
   assistant(message: Record<string, unknown>, turnId: string | null) {
@@ -131,7 +133,7 @@ export class ClaudeAssistantFailures {
           account: this.account?.(),
           detail
         }),
-        { agentName: 'Claude', provider: 'claude', surface: 'row' }
+        { ...this.voice, surface: 'row' }
       )
     }
   }

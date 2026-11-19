@@ -3,6 +3,7 @@ import { PROVIDER_EXIT_ROW_PREFIX } from '../../../../shared/agent-session/lifec
 import { agentSessionFailureWords } from '../../../../shared/agent-session/failures/agent-session-failure-words'
 import type { StructuredAgentSessionEventSink } from '../../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink'
 import type { ClaudeOpenTurn } from '../turns/claude-open-turn'
+import type { ClaudeFailureVoice } from './claude-terminal-failure'
 import { writeClaudeStopReadings, type ClaudeStopCheck } from '../../claude-stop-readings'
 import { estimateStructuredAgentSessionItemBytes } from '../../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink-estimate'
 import type { ClaudeStructuredSessionEvent } from '../lifecycle/claude-structured-session-event'
@@ -11,12 +12,14 @@ export function journalClaudePluginInputFailure({
   event,
   turn,
   sink,
-  finish
+  finish,
+  voice
 }: {
   event: Extract<ClaudeStructuredSessionEvent, { type: 'retiring' }>
   turn: ClaudeOpenTurn
   sink: StructuredAgentSessionEventSink
   finish: (observedAt: number, failed: boolean, stopCheck: ClaudeStopCheck | null) => void
+  voice: ClaudeFailureVoice
 }): void {
   if (!turn.isOpen && event.unopenedSend) {
     // A failed dispatched action needs a turn outcome without claiming a provider echo or acceptance.
@@ -48,7 +51,7 @@ export function journalClaudePluginInputFailure({
   const body = {
     kind: 'status' as const,
     tone: 'error' as const,
-    ...agentSessionFailureWords(event.failure, { surface: 'row', agentName: 'Claude' })
+    ...agentSessionFailureWords(event.failure, { surface: 'row', agentName: voice.agentName })
   }
   const options = { turnScope: scope, lifecycle: true, observedAt: event.observedAt }
   const readings = {
