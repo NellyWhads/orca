@@ -58,6 +58,9 @@ export async function listClaudeSubagentSessions(args: {
   parentFilePath: string
   platform?: NodeJS.Platform
   now?: number
+  /** A Claude-format CLI other than Claude, whose parser tags its rows. */
+  agent?: 'openclaude'
+  parse?: typeof parseClaudeSessionFile
 }): Promise<AiVaultSubagentListResult> {
   const platform = args.platform ?? process.platform
   const now = args.now ?? Date.now()
@@ -71,7 +74,7 @@ export async function listClaudeSubagentSessions(args: {
     // Surface WSL gate refusal so the panel can retry instead of reporting no subagents.
     if (err instanceof WslTranscriptFsError) {
       recordSessionScanIssue(issues, {
-        agent: 'claude',
+        agent: args.agent ?? 'claude',
         path: subagentsDir,
         ...scanIssueTextFromError(err)
       })
@@ -101,7 +104,9 @@ export async function listClaudeSubagentSessions(args: {
           statusByAgentId,
           now,
           platform,
-          issues
+          issues,
+          ...(args.agent ? { agent: args.agent } : {}),
+          ...(args.parse ? { parse: args.parse } : {})
         })
       )
     )
@@ -128,10 +133,12 @@ async function parseSubagentTranscript(args: {
   now: number
   platform: NodeJS.Platform
   issues: AiVaultScanIssue[]
+  agent?: 'openclaude'
+  parse?: typeof parseClaudeSessionFile
 }): Promise<AiVaultSession | null> {
   try {
     const fileStat = await wslGatedStat(args.filePath, SUBAGENT_FS_PRIORITY)
-    const session = await parseClaudeSessionFile(
+    const session = await (args.parse ?? parseClaudeSessionFile)(
       {
         path: args.filePath,
         mtimeMs: fileStat.mtimeMs,
@@ -159,7 +166,7 @@ async function parseSubagentTranscript(args: {
     }
   } catch (err) {
     recordSessionScanIssue(args.issues, {
-      agent: 'claude',
+      agent: args.agent ?? 'claude',
       path: args.filePath,
       ...scanIssueTextFromError(err)
     })

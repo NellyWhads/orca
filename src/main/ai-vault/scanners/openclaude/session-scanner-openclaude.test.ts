@@ -47,7 +47,7 @@ it('lists OpenClaude sessions as OpenClaude and resumes them with openclaude', a
     join(scanRoots.openClaudeProjectsDir, '-work-repo', 'oc-session.jsonl'),
     turn('oc-session', 'openclaude prompt', 'openclaude reply')
   )
-  // A sub-agent transcript History cannot list yet must not be counted.
+  // Its sub-agent transcript is counted and listed under it, tagged OpenClaude.
   await writeJsonlFile(
     join(
       scanRoots.openClaudeProjectsDir,
@@ -69,7 +69,7 @@ it('lists OpenClaude sessions as OpenClaude and resumes them with openclaude', a
   expect(openClaude).toMatchObject({
     agent: 'openclaude',
     cwd: '/work/repo',
-    subagentTranscriptCount: 0
+    subagentTranscriptCount: 1
   })
   expect(openClaude?.resumeCommand).toContain("openclaude --resume 'oc-session'")
   expect(openClaude?.previewMessages.at(-1)?.text).toBe('openclaude reply')
