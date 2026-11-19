@@ -1,6 +1,6 @@
-import { isClaudeFamilyAgent } from '../../lifecycle/claude-family-agents'
 export function independentAgentModelCatalog(agent: string): boolean {
-  return isClaudeFamilyAgent(agent) || agent === 'codex'
+  // OpenClaude lists its user's own provider models live; its session-free listing runs on demand.
+  return agent === 'claude' || agent === 'codex'
 }
 
 /** Claude and Codex run at standard speed until Fast is picked; ACP agents keep each model's own default. */
