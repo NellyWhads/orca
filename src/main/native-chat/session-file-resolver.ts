@@ -12,6 +12,7 @@ import {
   claudeProjectsHostDirs,
   codexHomeSessionsDir,
   ompSessionsRootDirs,
+  openClaudeProjectsHostDirs,
   uniqueDirs
 } from '../ai-vault/discovery/session-scanner-roots'
 import { resolveOrcaManagedCodexHomePath } from '../codex/configuration/homes/codex-home-paths'
@@ -141,6 +142,7 @@ export async function resolveSessionFilePath(
   // Host hook paths prove a host-launched agent, so its transcript cannot be in a guest.
   const wslTier = !jsonlHookPath
   const resolved = await resolveSessionFileById(
+    agent,
     transcriptAgent,
     sessionId,
     options,
@@ -154,15 +156,13 @@ export async function resolveSessionFilePath(
 }
 
 async function resolveSessionFileById(
-  transcriptAgent: NativeChatTranscriptAgent,
+  agent: AgentType,
+  transcriptAgent: Exclude<NativeChatTranscriptAgent, 'opencode'>,
   sessionId: string,
   options: ResolveSessionFileOptions,
   wslTier: boolean,
   signal?: AbortSignal
 ): Promise<string | null> {
-  if (transcriptAgent === 'opencode') {
-    return null
-  }
   const trimmedId = sessionId.trim()
   if (!trimmedId) {
     return null
@@ -171,7 +171,10 @@ async function resolveSessionFileById(
   // Explicit roots pin an account; fallback could silently read another account’s transcript.
   if (transcriptAgent === 'claude') {
     const override = options.claudeProjectsDir
-    return resolveTiered('claude', trimmedId, override ? [override] : claudeProjectsDirs(), {
+    // OpenClaude shares Claude's layout but never writes under Claude's config homes.
+    const ownDirs = agent === 'openclaude' ? openClaudeProjectsHostDirs : claudeProjectsDirs
+    return resolveTiered('claude', trimmedId, override ? [override] : ownDirs(), {
+      wslHomeAgent: agent === 'openclaude' ? 'openclaude' : 'claude',
       wslTier: wslTier && !override,
       cwd: options.cwd,
       signal,
@@ -215,6 +218,8 @@ async function resolveTiered(
   hostDirs: readonly string[],
   options: {
     wslTier: boolean
+    /** WSL home layout to search; defaults to the lookup agent's own. */
+    wslHomeAgent?: 'claude' | 'openclaude'
     accountDirs?: () => readonly string[]
     cwd?: string
     signal?: AbortSignal
@@ -234,7 +239,9 @@ async function resolveTiered(
   }
   signal?.throwIfAborted()
   // Defer WSL process/filesystem discovery until host roots miss.
-  const wslDirs = (await wslAgentSessionsDirs(agent)).filter((dir) => !hostDirs.includes(dir))
+  const wslDirs = (await wslAgentSessionsDirs(options.wslHomeAgent ?? agent)).filter(
+    (dir) => !hostDirs.includes(dir)
+  )
   signal?.throwIfAborted()
   return findFirstInDirs(agent, sessionId, wslDirs, options)
 }
