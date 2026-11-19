@@ -17,7 +17,9 @@ export const OPENCLAUDE_CHILD_ENV_TO_DELETE = [
   CLAUDE_INJECTED_CONFIG_DIR_ENV,
   CLAUDE_USER_CONFIG_DIR_ENV,
   'ORCA_CLAUDE_CONFIG_DIR',
-  'ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR'
+  'ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR',
+  // Claude's reverted status-settings path, still inherited from older terminals.
+  'ORCA_CLAUDE_AGENT_STATUS_SETTINGS'
 ] as const
 
 function samePath(left: string, right: string, platform: NodeJS.Platform): boolean {
