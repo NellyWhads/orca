@@ -13,13 +13,17 @@ function claudeTerminalFailureIdentity(turnItemId: string): AgentJournalItemIden
   return { provider: 'orca', clientMessageId: `terminal-failure:claude:${turnItemId}` }
 }
 
-const CLAUDE_VOICE = { agentName: 'Claude', provider: 'claude' } as const
+/** Who a failure notice names: the chat's own agent, speaking Claude's wire. */
+export type ClaudeFailureVoice = { readonly agentName: string; readonly provider: 'claude' }
+
+export const CLAUDE_FAILURE_VOICE: ClaudeFailureVoice = { agentName: 'Claude', provider: 'claude' }
 
 export function writeClaudeTerminalFailure(
   sink: StructuredAgentSessionEventSink,
   identity: AgentJournalItemIdentity,
   body: AgentJournalItemBody,
-  stopCheck: ClaudeStopCheck | null = null
+  stopCheck: ClaudeStopCheck | null = null,
+  voice: ClaudeFailureVoice = CLAUDE_FAILURE_VOICE
 ): void {
   const turnItemId = agentJournalItemKey(identity)
   const failureIdentity = claudeTerminalFailureIdentity(turnItemId)
@@ -35,7 +39,7 @@ export function writeClaudeTerminalFailure(
     kind: 'turn-failure',
     identity: failureIdentity,
     body,
-    voice: CLAUDE_VOICE
+    voice
   } as const
   // A person's Stop leaves no failure notice.
   if (

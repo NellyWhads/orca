@@ -30,6 +30,7 @@ export type ClaudeResultJournalContext = Pick<
   | 'assistantFailures'
   | 'usageLimits'
   | 'threadGoal'
+  | 'voice'
 > & {
   prompts: ClaudeJournalPrompts
   context: ClaudeContextFacts
@@ -64,6 +65,7 @@ export function journalClaudeResult(
     context,
     assistantFailures,
     usageLimits,
+    voice,
     threadGoal,
     goalBackgroundWork,
     acceptStartupFailure,
@@ -157,7 +159,7 @@ export function journalClaudeResult(
     )
   }
   if (terminalFailure && endedTurnIdentity) {
-    writeClaudeTerminalFailure(sink, endedTurnIdentity, terminalFailure, stopCheck)
+    writeClaudeTerminalFailure(sink, endedTurnIdentity, terminalFailure, stopCheck, voice)
   }
   if (settlesTurn) {
     turn.suppressReopenOnFailure(message.is_error === true || authFailure !== null)

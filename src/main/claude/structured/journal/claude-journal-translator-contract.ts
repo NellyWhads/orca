@@ -43,6 +43,8 @@ export type ClaudeJournalTranslatorDeps = {
   steerAwaitingEcho?: () => boolean
   /** The Full access refusal warning this chat is due and has not had yet, else null. */
   fullAccessRefusalNotice?: () => ClaudeFullAccessRefusalNotice | null
+  /** The agent failure notices name; Claude when absent. */
+  agentName?: string
 }
 
 export type ClaudeJournalTranslator = {
