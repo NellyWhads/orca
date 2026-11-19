@@ -1,3 +1,4 @@
+import { isClaudeFamilyAgent } from '../../../../shared/agent-session/lifecycle/claude-family-agents'
 import { randomUUID } from 'node:crypto'
 import type { AgentSessionJournalIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
@@ -17,7 +18,9 @@ export function mintStructuredAgentSessionStartupAttempt(input: {
 }): StructuredAgentSessionStartupAttempt {
   const { record } = input
   const selected = input.startupOptions ?? record.options
-  const options = record.provider === 'claude' ? { fastMode: 'false', ...selected } : selected
+  const options = isClaudeFamilyAgent(record.provider)
+    ? { fastMode: 'false', ...selected }
+    : selected
   return {
     attemptId: input.attemptId ?? randomUUID(),
     identity: input.identity,

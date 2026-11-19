@@ -1,3 +1,4 @@
+import { isClaudeFamilyAgent } from '../../../agent-session/lifecycle/claude-family-agents'
 import { resolveAgentChoiceLayers } from '../../../agent-launch/choices/agent-choice-layers'
 import { isTuiAgent } from '../../../agent-launch/catalog/tui-agent-config'
 import type { AgentType } from '../../../agent-status/contracts/agent-status-types'
@@ -311,7 +312,7 @@ export function structuredLaunchCompatibleOptions(
   requested: Readonly<Record<string, string>>
 ): Readonly<Record<string, string>> {
   if (
-    (agent !== 'claude' && agent !== 'codex') ||
+    (!isClaudeFamilyAgent(agent) && agent !== 'codex') ||
     !requested.model ||
     requested.effort !== undefined
   ) {

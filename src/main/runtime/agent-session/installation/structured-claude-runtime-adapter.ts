@@ -103,6 +103,7 @@ export function createStructuredClaudeRuntimeAdapter(
   return new ClaudeStructuredSessionAdapter({
     ...(deps.profile ? { profile: deps.profile } : {}),
     atRestCommands: new ClaudeAtRestCommandCatalog({
+      agent: profile.agent,
       resolveWorkspacePath: deps.resolveWorkspacePath,
       ...(deps.resolveAccountHome ? { resolveAccountHome: deps.resolveAccountHome } : {}),
       ...(deps.atRestCommandProbe ? { probe: deps.atRestCommandProbe } : {}),
