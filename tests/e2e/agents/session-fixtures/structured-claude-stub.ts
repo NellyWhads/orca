@@ -56,15 +56,18 @@ function macLoginShellPathDirs(): string[] {
   return files.flatMap((file) => readFileSync(file, 'utf8').split('\n').filter(Boolean))
 }
 
-/** Writes the stub `claude` into `dir`; null when a system-wide claude would shadow it on PATH. */
-export function writeClaudeStub(dir: string): ClaudeStub | null {
-  const command = path.join(dir, 'claude')
+/** Writes the stub CLI into `dir` as `name`; null when a system-wide one would shadow it on PATH. */
+export function writeClaudeStub(
+  dir: string,
+  name: 'claude' | 'openclaude' = 'claude'
+): ClaudeStub | null {
+  const command = path.join(dir, name)
   const launchLog = path.join(dir, 'launches.jsonl')
   const inputLog = path.join(dir, 'launches-inputs.jsonl')
   const emptyHome = path.join(dir, 'empty-home')
   mkdirSync(emptyHome)
   // Refuse launch if login-shell PATH or fallback install dirs could select real Claude before the stub.
-  const shadowing = resolveCliCommand('claude', {
+  const shadowing = resolveCliCommand(name, {
     pathEnv: [...SYSTEM_DIRS, ...macLoginShellPathDirs()].join(path.delimiter),
     homePath: emptyHome
   })
@@ -104,7 +107,11 @@ export const test = base.extend<{ claudeStub: ClaudeStub }>({
 })
 
 /** Creates a chat the way the CLI or a paired phone does: on the host, not in the window. */
-export async function createChatOnHost(page: Page, worktreeId: string): Promise<string> {
+export async function createChatOnHost(
+  page: Page,
+  worktreeId: string,
+  agent: 'claude' | 'openclaude' = 'claude'
+): Promise<string> {
   const sessionId = createOrcaSessionId(randomUUID)
   const worktree = `id:${worktreeId}`
   const params = {
@@ -115,11 +122,11 @@ export async function createChatOnHost(page: Page, worktreeId: string): Promise<
       payloadFingerprint: structuredAgentSessionCreateFingerprint({
         sessionId,
         worktree,
-        agent: 'claude'
+        agent
       })
     },
     worktree,
-    agent: 'claude'
+    agent
   }
   const reply = await page.evaluate(
     (p) => window.api.runtime.call({ method: 'agentSession.create', params: p }),
@@ -129,18 +136,25 @@ export async function createChatOnHost(page: Page, worktreeId: string): Promise<
   return sessionId
 }
 
-/** Open a chat tab driven by the Claude stub and focus its composer. */
-export async function openStubChat(page: Page, claudeCommand: string) {
+/** Open a chat tab driven by the stub CLI and focus its composer. */
+export async function openStubChat(
+  page: Page,
+  claudeCommand: string,
+  agent: 'claude' | 'openclaude' = 'claude'
+) {
   await waitForSessionReady(page)
   const worktreeId = await waitForActiveWorktree(page)
-  await page.evaluate(async (command) => {
-    await window.__store?.getState().updateSettings({
-      nativeChatProviders: { claude: true, codex: true },
-      defaultTuiAgent: 'claude',
-      agentCmdOverrides: { claude: command }
-    })
-  }, buildFakeAgentCommandOverride(claudeCommand))
-  const sessionId = await createChatOnHost(page, worktreeId)
+  await page.evaluate(
+    async ({ command, agent }) => {
+      await window.__store?.getState().updateSettings({
+        nativeChatProviders: { claude: true, codex: true, [agent]: true },
+        defaultTuiAgent: agent,
+        agentCmdOverrides: { [agent]: command }
+      })
+    },
+    { command: buildFakeAgentCommandOverride(claudeCommand), agent }
+  )
+  const sessionId = await createChatOnHost(page, worktreeId, agent)
   const readTabId = () =>
     page.evaluate(
       ({ worktreeId, sessionId }) =>
