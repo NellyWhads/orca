@@ -4,7 +4,8 @@ import type { ClaudeAccountRecipe } from '../../../../shared/agent-session/lifec
 import { prepareClaudeLaunchAccount, withClaudeLaunchAccountPin } from './claude-launch-account'
 import { assertStructuredAgentResolutionCurrent } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
 import { activeProviderContext } from '../../../../shared/agent-session/conversation-context/agent-session-provider-context'
-import { claudeFamilyProfileOf, type ClaudeFamilyProfile } from '../claude-family-profile'
+import { claudeFamilyProfileOf, type ClaudeFamilyDeps } from '../claude-family-profile'
+import { claudeInChromeDefaultArgs } from '../../configuration/claude-in-chrome-default'
 import { requireLegacyAgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { keptClaudeAgentAccountHome } from '../../relay/claude-kept-agent-account'
 import type { Options as ClaudeAgentSdkOptions } from '@anthropic-ai/claude-agent-sdk'
@@ -109,8 +110,6 @@ export type ClaudeStructuredLaunch = {
 }
 
 export type ClaudeStructuredLaunchPartDeps = {
-  /** The CLI this launch drives; absent drives Claude. */
-  profile?: ClaudeFamilyProfile
   resolveLaunchArgs: () => Promise<string[]> | string[]
   resolveCommand?: ClaudeEnvDeps['resolveCommand']
   /** Explicit policy identifies the account for sign-in errors; use claudeStructuredAuthPolicyForSettings. */
@@ -157,7 +156,7 @@ export async function resolveClaudeStructuredInvocation(
 }
 
 export function claudeStructuredLaunchPart(
-  deps: ClaudeStructuredLaunchPartDeps
+  deps: ClaudeStructuredLaunchPartDeps & ClaudeFamilyDeps
 ): StructuredAgentLaunchPartResolver<ClaudeStructuredLaunch> {
   return async (basis, identity) => {
     const { record } = basis
@@ -264,7 +263,8 @@ export function claudeStructuredLaunchPart(
     const launchHome = accountRecipe.home
     // Read the config of the account directory the spawn pins, as session acquisition does.
     const launchEnv = { ...baseEnv, ...profile.configHomeEnvPatch(launchHome, { env: baseEnv }) }
-    const defaults = await profile.configuredDefaultArgs(launchEnv, [...prefixArgs, ...launchArgs])
+    const readDefaults = profile.configuredDefaultArgs ?? claudeInChromeDefaultArgs
+    const defaults = await readDefaults(launchEnv, [...prefixArgs, ...launchArgs])
     const resumesTranscript = resumedWithoutRouter ?? (await resumes(launchHome))
     if (fork?.throughEntryId && !resumesTranscript) {
       // Fork sources must pass the same account-history check as resumes.

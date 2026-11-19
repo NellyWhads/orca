@@ -50,21 +50,18 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
   }
 
   protected structuredAgentCatalogDependencies(): StructuredAgentModelCatalogDeps {
+    const commandFor =
+      (agent: 'claude' | 'openclaude' | 'codex') =>
+      (options?: Parameters<typeof resolveStructuredAgentCommandAsync>[2]) =>
+        resolveStructuredAgentCommandAsync(agent, this.requireStore().getSettings(), options)
     return {
       stateDirectory: getProfileUserDataPath(),
       // Resolve plain folder workspaces as well as git worktrees.
       resolveWorkspacePath: async (workspaceId) =>
         (await this.resolveRuntimeFileTarget(`id:${workspaceId}`)).worktree.path,
-      resolveClaudeCommand: (options) =>
-        resolveStructuredAgentCommandAsync('claude', this.requireStore().getSettings(), options),
-      resolveOpenClaudeCommand: (options) =>
-        resolveStructuredAgentCommandAsync(
-          'openclaude',
-          this.requireStore().getSettings(),
-          options
-        ),
-      resolveCodexCommand: (options) =>
-        resolveStructuredAgentCommandAsync('codex', this.requireStore().getSettings(), options),
+      resolveClaudeCommand: commandFor('claude'),
+      resolveOpenClaudeCommand: commandFor('openclaude'),
+      resolveCodexCommand: commandFor('codex'),
       resolveLaunchArgs: (agent) =>
         structuredAgentConfiguredArgs(agent, this.requireStore().getSettings()),
       resolveShellEnvironmentPolicy: () =>

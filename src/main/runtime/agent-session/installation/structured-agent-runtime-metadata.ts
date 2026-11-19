@@ -11,7 +11,10 @@ import {
 } from '../../../acp/launch/acp-launch-command'
 import { CODEX_STRUCTURED_AGENT } from '../../../codex/structured/launch/codex-structured-agent-definition'
 import { CLAUDE_STRUCTURED_AGENT } from '../../../claude/structured/claude-structured-agent-definition'
-import { CLAUDE_CLI_CONVERSATIONS } from '../../../claude/claude-cli-conversations'
+import {
+  CLAUDE_CLI_CONVERSATIONS,
+  claudeFamilyCliConversations
+} from '../../../claude/claude-cli-conversations'
 import { CODEX_CLI_CONVERSATIONS } from '../../../codex/history/journal-views/codex-cli-conversations'
 import { isNativeLocalLocation as supportsCodexStructuredLocation } from '../../../../shared/execution-host/execution-host'
 import { supportsClaudeStructuredLocation } from '../../../claude/structured/launch/claude-structured-location-support'
@@ -36,7 +39,6 @@ import {
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { OPENCLAUDE_STRUCTURED_AGENT } from '../../../openclaude/structured/openclaude-structured-agent-definition'
 import { openClaudeConfigHome } from '../../../openclaude/openclaude-config-home'
-import { claudeFamilyCliConversations } from '../../../claude/claude-cli-conversations'
 import {
   CLAUDE_FAMILY_RUNTIME,
   OPENCLAUDE_FAMILY_RUNTIME,
