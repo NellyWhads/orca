@@ -72,9 +72,11 @@ describe('an OpenClaude structured launch', () => {
 
     // What the acquisition hands the connection, merged as the connection merges it.
     const { env, finalizeEnv } = claudeFamilyConnectionEnv(OPENCLAUDE_FAMILY_PROFILE, launch)
-    const child = await finalizeEnv(
-      buildClaudeChildProcessEnv(env, { inheritedEnv: {}, envToDelete: launch.envToDelete })
-    )
+    const merged = buildClaudeChildProcessEnv(env, {
+      inheritedEnv: {},
+      envToDelete: launch.envToDelete
+    })
+    const child = finalizeEnv ? await finalizeEnv(merged) : merged
 
     expect(launch.claudeConfigDir).toBe('/oc/config')
     for (const key of CLAUDE_ACCOUNT_KEYS) {
