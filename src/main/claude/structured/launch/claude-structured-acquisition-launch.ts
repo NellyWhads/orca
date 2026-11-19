@@ -1,5 +1,5 @@
 import type { ClaudeNamingGeneration } from '../../conversation-naming/claude-naming-generation'
-import { claudeProviderHandle } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
+import { claudeFamilyProfileOf } from '../claude-family-profile'
 import { AgentSessionAcquisitionExitUnprovenError } from '../../../native-chat/agent-session-wire/acquisition/structured-agent-session-acquisition-errors'
 import { launchPreparationFailure } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import type { StructuredAgentSessionAcquireInput } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
@@ -87,7 +87,7 @@ export async function resolveClaudeAcquisitionLaunch(args: {
     const launchIdentity = resumeSession
       ? {
           ...input.identity,
-          providerHandle: claudeProviderHandle(
+          providerHandle: claudeFamilyProfileOf(deps).providerHandle(
             resumeSession.providerSessionId,
             resumeSession.turnEndLeafUuid
           )

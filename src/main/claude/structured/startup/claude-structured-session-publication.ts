@@ -1,6 +1,6 @@
 import { withAgentSessionCreatePhase } from '../../../observability/agent-session-instrumentation'
 import { agentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
-import { CLAUDE_STRUCTURED_AGENT } from '../claude-structured-agent-definition'
+import { claudeFamilyProfileOf } from '../claude-family-profile'
 import { randomUUID } from 'node:crypto'
 import { refreshClaudeStructuredSessionOptions } from '../launch/claude-structured-session-options'
 import type {
@@ -111,14 +111,18 @@ export function createClaudeSessionPublication(input: {
     ...(input.launch.forkedFromKey ? { forkedFromKey: input.launch.forkedFromKey } : {}),
     fence: input.request.fence,
     ...(linkId ? { linkId } : {}),
-    observedAt: input.deps.now?.() ?? Date.now()
+    observedAt: input.deps.now?.() ?? Date.now(),
+    providerHandle: claudeFamilyProfileOf(input.deps).providerHandle
   })
   return {
     acquisition: {
       process: input.process,
       acquisitionGeneration,
       ...(input.launch.accountRecipe ? { accountRecipe: input.launch.accountRecipe } : {}),
-      accountHome: agentSessionAccountHome(CLAUDE_STRUCTURED_AGENT, input.launch.claudeConfigDir)
+      accountHome: agentSessionAccountHome(
+        claudeFamilyProfileOf(input.deps).definition,
+        input.launch.claudeConfigDir
+      )
     },
     session: {
       connection: input.connection,

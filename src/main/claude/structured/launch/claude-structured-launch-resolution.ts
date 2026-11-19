@@ -4,7 +4,7 @@ import type { ClaudeAccountRecipe } from '../../../../shared/agent-session/lifec
 import { prepareClaudeLaunchAccount, withClaudeLaunchAccountPin } from './claude-launch-account'
 import { assertStructuredAgentResolutionCurrent } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
 import { activeProviderContext } from '../../../../shared/agent-session/conversation-context/agent-session-provider-context'
-import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
+import { claudeFamilyProfileOf, type ClaudeFamilyProfile } from '../claude-family-profile'
 import { requireLegacyAgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { keptClaudeAgentAccountHome } from '../../relay/claude-kept-agent-account'
 import type { Options as ClaudeAgentSdkOptions } from '@anthropic-ai/claude-agent-sdk'
@@ -27,8 +27,6 @@ import {
 } from './claude-structured-child-env'
 import { withClaudeArtifactDefault } from './claude-artifact-env'
 import { CLAUDE_DEFAULT_SETTING_SOURCES, claudeDiscoveryOptions } from './claude-discovery-options'
-import { claudeInChromeDefaultArgs } from '../../configuration/claude-in-chrome-default'
-import { claudeConfigDirEnvPatch } from './claude-config-dir-pin'
 import { claudeOwnServerNames } from '../../../bots/bot-tools-claude'
 import {
   deliverHostMcpServers,
@@ -111,6 +109,8 @@ export type ClaudeStructuredLaunch = {
 }
 
 export type ClaudeStructuredLaunchPartDeps = {
+  /** The CLI this launch drives; absent drives Claude. */
+  profile?: ClaudeFamilyProfile
   resolveLaunchArgs: () => Promise<string[]> | string[]
   resolveCommand?: ClaudeEnvDeps['resolveCommand']
   /** Explicit policy identifies the account for sign-in errors; use claudeStructuredAuthPolicyForSettings. */
@@ -163,7 +163,8 @@ export function claudeStructuredLaunchPart(
     const { record } = basis
     const accountHome =
       keptClaudeAgentAccountHome(record) ?? requireLegacyAgentSessionAccountHome(record.accountHome)
-    const router = getClaudeProfileRouter()
+    const profile = claudeFamilyProfileOf(deps)
+    const router = profile.launchRouter()
     const active = activeProviderContext(record)
     const head = active.head?.handle ?? null
     if (
@@ -262,8 +263,11 @@ export function claudeStructuredLaunchPart(
     const accountRecipe = await prepareClaudeLaunchAccount(router, baseEnv, accountHome.path)
     const launchHome = accountRecipe.home
     // Read the config of the account directory the spawn pins, as session acquisition does.
-    const launchEnv = { ...baseEnv, ...claudeConfigDirEnvPatch(launchHome, { env: baseEnv }) }
-    const chromeArgs = await claudeInChromeDefaultArgs(launchEnv, [...prefixArgs, ...launchArgs])
+    const launchEnv = { ...baseEnv, ...profile.configHomeEnvPatch(launchHome, { env: baseEnv }) }
+    const chromeArgs = await profile.configuredDefaultArgs(launchEnv, [
+      ...prefixArgs,
+      ...launchArgs
+    ])
     const resumesTranscript = resumedWithoutRouter ?? (await resumes(launchHome))
     if (fork?.throughEntryId && !resumesTranscript) {
       // Fork sources must pass the same account-history check as resumes.
