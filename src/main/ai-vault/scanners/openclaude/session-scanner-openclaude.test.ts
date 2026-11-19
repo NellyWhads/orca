@@ -47,6 +47,17 @@ it('lists OpenClaude sessions as OpenClaude and resumes them with openclaude', a
     join(scanRoots.openClaudeProjectsDir, '-work-repo', 'oc-session.jsonl'),
     turn('oc-session', 'openclaude prompt', 'openclaude reply')
   )
+  // A sub-agent transcript History cannot list yet must not be counted.
+  await writeJsonlFile(
+    join(
+      scanRoots.openClaudeProjectsDir,
+      '-work-repo',
+      'oc-session',
+      'subagents',
+      'agent-a1.jsonl'
+    ),
+    turn('oc-session', 'subagent prompt', 'subagent reply')
+  )
   await writeJsonlFile(
     join(scanRoots.claudeProjectsDir, '-work-repo', 'claude-session.jsonl'),
     turn('claude-session', 'claude prompt', 'claude reply')
@@ -55,7 +66,11 @@ it('lists OpenClaude sessions as OpenClaude and resumes them with openclaude', a
   const { sessions } = await scanAiVaultSessions({ ...scanRoots, platform: 'darwin', limit: 20 })
 
   const openClaude = sessions.find((session) => session.sessionId === 'oc-session')
-  expect(openClaude).toMatchObject({ agent: 'openclaude', cwd: '/work/repo' })
+  expect(openClaude).toMatchObject({
+    agent: 'openclaude',
+    cwd: '/work/repo',
+    subagentTranscriptCount: 0
+  })
   expect(openClaude?.resumeCommand).toContain("openclaude --resume 'oc-session'")
   expect(openClaude?.previewMessages.at(-1)?.text).toBe('openclaude reply')
   const claude = sessions.find((session) => session.sessionId === 'claude-session')
