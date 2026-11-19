@@ -33,7 +33,8 @@ const CLAUDE_ACCOUNT_KEYS = [
   'ORCA_CLAUDE_INJECTED_CONFIG_DIR',
   'ORCA_CLAUDE_USER_CONFIG_DIR',
   'ORCA_CLAUDE_CONFIG_DIR',
-  'ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR'
+  'ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR',
+  'ORCA_CLAUDE_AGENT_STATUS_SETTINGS'
 ]
 
 describe('an OpenClaude structured launch', () => {
@@ -57,6 +58,7 @@ describe('an OpenClaude structured launch', () => {
         ORCA_CLAUDE_USER_CONFIG_DIR: '/home/.claude',
         ORCA_CLAUDE_CONFIG_DIR: '/home/.claude',
         ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR: '/app/agent-view',
+        ORCA_CLAUDE_AGENT_STATUS_SETTINGS: '/app/status-settings.json',
         OPENCLAUDE_CONFIG_DIR: '/oc/config',
         OPENAI_BASE_URL: 'http://127.0.0.1:1/v1'
       })
