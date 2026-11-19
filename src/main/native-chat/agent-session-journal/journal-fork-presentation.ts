@@ -1,3 +1,4 @@
+import { isClaudeFamilyAgent } from '../../../shared/agent-session/lifecycle/claude-family-agents'
 import { journalForkRowBytes } from './journal-fork-workspace'
 import type Database from '../../sqlite/sync-database'
 import type { SqliteRow } from '../../sqlite/sqlite-statement'
@@ -115,7 +116,7 @@ export class JournalForkPresentation {
               const notice =
                 identity.agent === 'codex'
                   ? scoped('codex', anchor)
-                  : identity.agent === 'claude'
+                  : isClaudeFamilyAgent(identity.agent)
                     ? scoped('row', anchor)
                     : scoped(identity.agent, identity.sessionId, providerTimelineKeyPart(anchor))
               this.db

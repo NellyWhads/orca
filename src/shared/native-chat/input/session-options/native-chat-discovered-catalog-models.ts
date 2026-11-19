@@ -1,3 +1,4 @@
+import { isClaudeFamilyAgent } from '../../../agent-session/lifecycle/claude-family-agents'
 import { createClaudeCatalogOptions } from '../../../agent-session/options/catalog-providers/agent-session-option-catalog-claude-codex'
 import { optionCatalogAgent } from '../../../agent-session/options/option-catalog-agent'
 import {
@@ -26,7 +27,8 @@ export function catalogModelsFromModelDiscovery(
   agent: AgentType,
   result: NativeChatModelDiscoveryResult
 ): CatalogModel[] | null {
-  const isClaude = optionCatalogAgent(agent) === 'claude'
+  // Claude-family CLIs (Claude, its agent-teams mode, OpenClaude) list models the same way.
+  const isClaude = isClaudeFamilyAgent(optionCatalogAgent(agent))
   if (
     !result.success ||
     result.models.length === 0 ||
@@ -59,7 +61,7 @@ export function mergeDiscoveredCatalogModels(
   catalog: AgentSessionOptionCatalog,
   discovered: readonly CatalogModel[]
 ): CatalogModel[] {
-  if (optionCatalogAgent(agent) === 'claude') {
+  if (isClaudeFamilyAgent(optionCatalogAgent(agent))) {
     return [...discovered]
   }
   return catalog.discoveredModelsAreAuthoritative

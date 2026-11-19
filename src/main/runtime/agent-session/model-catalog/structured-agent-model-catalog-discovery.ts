@@ -91,7 +91,7 @@ export function claudeModelCatalogDiscovery(
           await import('../../../claude/model-catalog/claude-model-catalog-probe')
         ).createClaudeModelCatalogProbe(probeDeps),
       { legacy: true }
-    )
+    ),
     ...(family.listsModelsOnDemand ? { listsOnDemand: true as const } : {})
   }
 }
