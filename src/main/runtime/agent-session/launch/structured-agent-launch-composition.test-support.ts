@@ -189,7 +189,7 @@ export function createClaudeStructuredLaunchResolver(
 ) {
   const { resolveEnv, resolveInheritedEnv } = deps
   return withTestSpawnToken(
-    CLAUDE_STRUCTURED_AGENT,
+    deps.profile?.definition ?? CLAUDE_STRUCTURED_AGENT,
     launchSources({
       ...deps,
       resolveEnvironment: resolveInheritedEnv ?? (async () => process.env),

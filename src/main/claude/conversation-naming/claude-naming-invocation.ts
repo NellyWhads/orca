@@ -1,7 +1,10 @@
 import type { AgentSessionRecord } from '../../../shared/agent-session/lifecycle/agent-session-record'
 import { requireLegacyAgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
-import { getClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { applyClaudeLaunchPreparation } from '../../claude-accounts/runtime-auth/environment'
+import {
+  CLAUDE_FAMILY_PROFILE,
+  type ClaudeFamilyProfile
+} from '../structured/claude-family-profile'
 import { agentSessionPinnedLaunchDirectory } from '../../runtime/agent-session/records/agent-session-record-launch-directory'
 import type { StructuredAgentLaunchSources } from '../../runtime/agent-session/launch/structured-agent-launch-composition'
 import { resolveStructuredAgentCommand } from '../../native-chat/agent-launch/structured-agent-command-resolution'
@@ -32,12 +35,14 @@ export type ClaudeNamingInputs = {
 export function claudeNamingInvocation(
   sources: StructuredAgentLaunchSources,
   resolveArgs: () => Promise<string[]> | string[],
-  resolveCommand?: ClaudeEnvDeps['resolveCommand']
+  resolveCommand?: ClaudeEnvDeps['resolveCommand'],
+  profile: ClaudeFamilyProfile = CLAUDE_FAMILY_PROFILE
 ): (record: AgentSessionRecord) => Promise<ClaudeNamingInputs> {
+  const { agent } = profile
   return (record) => {
     const configured = sources.resolveCommandSettings?.()
     const settings = configured ? structuredClone(configured) : undefined
-    const overlay = { ...sources.resolveAgentLaunchEnv?.('claude') }
+    const overlay = { ...sources.resolveAgentLaunchEnv?.(agent) }
     const args = Promise.resolve(resolveArgs()).then((value) => claudeStructuredLaunchArgs(value))
     const inherited = sources.resolveBaseEnvironment().then((value) => {
       const copy = { ...value }
@@ -48,7 +53,7 @@ export function claudeNamingInvocation(
     const directory = pinned
       ? Promise.resolve(pinned)
       : sources.resolveWorkspacePath(record.location.workspaceId)
-    const router = getClaudeProfileRouter()
+    const router = profile.launchRouter()
     const policy = router?.preparation()
     const systemHome = router?.systemDefaultHome()
     const savedHome = requireLegacyAgentSessionAccountHome(record.accountHome).path
@@ -60,8 +65,7 @@ export function claudeNamingInvocation(
         resolveWorkingDirectory: () => cwd,
         ...(settings
           ? {
-              resolveCommand: (options) =>
-                resolveStructuredAgentCommand('claude', settings, options)
+              resolveCommand: (options) => resolveStructuredAgentCommand(agent, settings, options)
             }
           : resolveCommand
             ? { resolveCommand }
@@ -76,7 +80,10 @@ export function claudeNamingInvocation(
       if (policy) {
         applyClaudeLaunchPreparation(env, policy)
       }
-      Object.assign(env, claudeConfigDirEnvPatch(home, { env }))
+      Object.assign(env, profile.configHomeEnvPatch(home, { env }))
+      for (const key of profile.childEnvToDelete) {
+        delete env[key]
+      }
       return {
         command: resolved.command,
         cwd,

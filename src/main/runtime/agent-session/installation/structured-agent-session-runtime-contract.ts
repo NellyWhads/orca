@@ -53,6 +53,11 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
     homePath?: string
     signal?: AbortSignal
   }) => Promise<StructuredAgentCommand> | StructuredAgentCommand
+  resolveOpenClaudeCommand?: (options?: {
+    pathEnv?: string | null
+    homePath?: string
+    signal?: AbortSignal
+  }) => Promise<StructuredAgentCommand> | StructuredAgentCommand
   /** Which version-gated flags a Claude CLI takes; absent never passes one. */
   claudeCliFlags?: ClaudeCliFlagSupport
   /** Gives each chat a scratch folder and the visuals skill that teaches it, and sweeps folders

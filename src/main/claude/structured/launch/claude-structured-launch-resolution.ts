@@ -247,10 +247,7 @@ export function claudeStructuredLaunchPart(
     const launchHome = accountRecipe.home
     // Read the config of the account directory the spawn pins, as session acquisition does.
     const launchEnv = { ...baseEnv, ...profile.configHomeEnvPatch(launchHome, { env: baseEnv }) }
-    const chromeArgs = await profile.configuredDefaultArgs(launchEnv, [
-      ...prefixArgs,
-      ...launchArgs
-    ])
+    const defaults = await profile.configuredDefaultArgs(launchEnv, [...prefixArgs, ...launchArgs])
     const resumesTranscript = resumedWithoutRouter ?? (await resumes(launchHome))
     if (fork?.throughEntryId && !resumesTranscript) {
       // Fork sources must pass the same account-history check as resumes.
@@ -290,7 +287,7 @@ export function claudeStructuredLaunchPart(
             ...CLAUDE_STRUCTURED_BASE_OPTIONS.extraArgs,
             ...permission.extraArgs,
             ...thinkingDisplayArgs,
-            ...chromeArgs
+            ...defaults
           },
           // Claude owns where a resumed conversation continues; the stored leaf is Orca's bookkeeping.
           ...(resumesTranscript
@@ -316,7 +313,7 @@ export function claudeStructuredLaunchPart(
           : {})
       },
       env: withSessionMcpToolsEnv(baseEnv, delivered),
-      inheritedEnvToDelete: refused.envToDelete,
+      inheritedEnvToDelete: [...refused.envToDelete, ...profile.childEnvToDelete],
       // The agent runtime follows Orca's CLI directory on PATH so another orca cannot shadow it.
       cliRuntimeCommand: command
     }

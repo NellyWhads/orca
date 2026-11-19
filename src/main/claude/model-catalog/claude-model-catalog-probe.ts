@@ -19,7 +19,7 @@ import { claudeStructuredLaunchArgs } from '../structured/launch/claude-structur
 import { AgentModelCatalogUnavailableError } from '../../native-chat/agent-model-catalog/agent-model-catalog-unavailable'
 import { AgentModelCatalogListingDeferredError } from '../../native-chat/agent-model-catalog/agent-model-catalog-failures'
 import { claudeLoginRenewalDue } from '../../claude-accounts/runtime-auth/claude-login-renewal-due'
-import { claudeConfigDirEnvPatch } from '../structured/launch/claude-config-dir-pin'
+import { claudeFamilyListingEnv, claudeFamilyProfileOf } from '../structured/claude-family-profile'
 import {
   envWithPathRelativeTo,
   catalogListingDirectory
@@ -46,7 +46,7 @@ import {
 } from '../../native-chat/agent-model-catalog/agent-model-catalog-probe-runner'
 
 export type ClaudeModelCatalogProbeDeps = ClaudeEnvDeps &
-  Pick<ClaudeStructuredLaunchPartDeps, 'resolveAuthPolicy'> & {
+  Pick<ClaudeStructuredLaunchPartDeps, 'resolveAuthPolicy' | 'profile'> & {
     /** Existing captured environment only: saved preference reads never recover a missing CLI. */
     resolveSavedEnvironment?: () => Promise<Record<string, string>>
     resolveLaunchArgs?: () => Promise<string[]> | string[]
@@ -56,9 +56,14 @@ export type ClaudeModelCatalogProbeDeps = ClaudeEnvDeps &
 
 // Keep the saved list instead: a listing renewing the login can exit before saving it.
 async function skipWhileLoginRenewalDue(
+  deps: ClaudeModelCatalogProbeDeps,
   env: NodeJS.ProcessEnv,
   signal?: AbortSignal
 ): Promise<void> {
+  // Only Claude's own login renews; another Claude-family CLI signs in its own way.
+  if (claudeFamilyProfileOf(deps).agent !== 'claude') {
+    return
+  }
   if (await claudeLoginRenewalDue(env, undefined, signal)) {
     throw new AgentModelCatalogListingDeferredError('Claude login renewal is due')
   }
@@ -80,10 +85,9 @@ export async function runClaudeListing(
 ): Promise<string> {
   // Explicitly pinning the default directory changes the CLI's Keychain identity.
   const { command, prefixArgs, env } = await waitForPromiseWithSignal(
-    resolveClaudeStructuredInvocation({ ...deps, signal: request.signal }, (base) => ({
-      ...base,
-      ...claudeConfigDirEnvPatch(request.accountHomePath, { env: base })
-    })),
+    resolveClaudeStructuredInvocation({ ...deps, signal: request.signal }, (base) =>
+      claudeFamilyListingEnv(claudeFamilyProfileOf(deps), base, request.accountHomePath)
+    ),
     request.signal
   )
   const discoveryArgs = request.discovery
@@ -92,7 +96,7 @@ export async function runClaudeListing(
         request.signal
       )
     : []
-  await skipWhileLoginRenewalDue(env, request.signal)
+  await skipWhileLoginRenewalDue(deps, env, request.signal)
   const run = (args: readonly string[]) => {
     request.signal?.throwIfAborted()
     if (request.isCurrent && !request.isCurrent()) {
@@ -175,7 +179,7 @@ export function createClaudeModelCatalogProbe(
     const configDir = requireLegacyAgentSessionAccountHome(accountHome).path
     const { command, prefixArgs, env, account } = await resolveClaudeStructuredInvocation(
       launchDeps,
-      (base) => ({ ...base, ...claudeConfigDirEnvPatch(configDir, { env: base }) }),
+      (base) => claudeFamilyListingEnv(claudeFamilyProfileOf(deps), base, configDir),
       sources
     )
     assertStructuredAgentResolutionCurrent(operation)
@@ -213,7 +217,7 @@ export function createClaudeModelCatalogProbe(
       ): Promise<AgentModelCatalogSuccess> => {
         assertStructuredAgentResolutionCurrent(runOperation)
         signal?.throwIfAborted()
-        await skipWhileLoginRenewalDue(env, signal)
+        await skipWhileLoginRenewalDue(deps, env, signal)
         const outcome = await runClaudeBackgroundAttempts({
           agentId: 'claude',
           run: (strictMcp) => {

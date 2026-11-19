@@ -10,10 +10,7 @@ import { createClaudeCommandCatalogProbe } from '../../../claude/command-catalog
 import { CodexStructuredSessionAdapter } from '../../../codex/structured/session-lifecycle/codex-structured-session-adapter'
 import { createCodexAtRestSkillCatalog } from '../../../codex/structured/catalog/codex-at-rest-skills-probe'
 import { CODEX_STRUCTURED_AGENT } from '../../../codex/structured/launch/codex-structured-agent-definition'
-import {
-  CLAUDE_FAMILY_PROFILE,
-  type ClaudeFamilyProfile
-} from '../../../claude/structured/claude-family-profile'
+import type { ClaudeFamilyRuntime } from './structured-claude-family-runtime'
 import { agentModelCatalogStore } from '../../../native-chat/agent-model-catalog/agent-model-catalog-store'
 import { agentSessionAttachmentStoreRoot } from '../../../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { journalSqlReads } from '../../../native-chat/agent-session-journal/journal-sql-reads'
@@ -143,11 +140,13 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
 
 function createClaudeAdapter(
   context: StructuredAgentAdapterContext,
-  profile: ClaudeFamilyProfile
+  family: ClaudeFamilyRuntime
 ): StructuredAgentRuntimeAdapter {
   const { deps, store, followUps, host } = context
+  const { profile } = family
   const { definition } = profile
-  const agent = definition.agent
+  const { agent } = profile
+  const { resolveCommand, resolveAuthPolicy, cliFlags } = family.agentDeps(deps)
   const overlay = claudeLaunchEnvOverlay(deps, agent).resolveEnv
   const resolveAccountHome = deps.resolveAgentAccountHome
   return createStructuredClaudeRuntimeAdapter({
@@ -157,7 +156,8 @@ function createClaudeAdapter(
     namingInputs: claudeNamingInvocation(
       structuredAgentLaunchSources(context),
       () => deps.resolveLaunchArgs(agent),
-      deps.resolveClaudeCommand
+      resolveCommand,
+      profile
     ),
     resolveWorkspacePath: deps.resolveWorkspacePath,
     ...(resolveAccountHome ? { resolveAccountHome: () => resolveAccountHome(agent) } : {}),
@@ -168,14 +168,14 @@ function createClaudeAdapter(
         claudeStructuredLaunchPart({
           profile,
           resolveLaunchArgs: () => deps.resolveLaunchArgs(agent),
-          ...(deps.resolveClaudeCommand ? { resolveCommand: deps.resolveClaudeCommand } : {}),
-          resolveAuthPolicy: deps.resolveClaudeAuthPolicy,
+          ...(resolveCommand ? { resolveCommand } : {}),
+          resolveAuthPolicy,
           // Orca's artifact tool and workspace trust write Claude's own config; other CLIs skip them.
           ...(agent === 'claude' && deps.nativeChatClaudeArtifactTool
             ? { artifactTool: deps.nativeChatClaudeArtifactTool }
             : {}),
           attachmentDirectory: agentSessionAttachmentStoreRoot(deps.stateDirectory),
-          ...(deps.claudeCliFlags ? { cliFlags: deps.claudeCliFlags } : {}),
+          ...(cliFlags ? { cliFlags } : {}),
           ...(deps.nativeChatPromptSuggestions
             ? { promptSuggestions: deps.nativeChatPromptSuggestions }
             : {}),
@@ -185,12 +185,12 @@ function createClaudeAdapter(
       )
     ),
     ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction),
-    ...(deps.resolveClaudeCommand ? { resolveClaudeCommand: deps.resolveClaudeCommand } : {}),
-    ...(deps.claudeCliFlags ? { claudeCliFlags: deps.claudeCliFlags } : {}),
+    ...(resolveCommand ? { resolveClaudeCommand: resolveCommand } : {}),
+    ...(cliFlags ? { claudeCliFlags: cliFlags } : {}),
     ...(overlay ? { resolveClaudeLaunchEnv: overlay } : {}),
     resolveClaudeInheritedEnv: context.environment.resolveBaseEnvironment,
-    atRestCommandProbe: createClaudeCommandCatalogProbe(claudeListingDeps(context)),
-    atRestDiscovery: claudeAtRestDiscovery(deps),
+    atRestCommandProbe: createClaudeCommandCatalogProbe(claudeListingDeps(context, family)),
+    atRestDiscovery: claudeAtRestDiscovery(deps, { agent, ...(cliFlags ? { cliFlags } : {}) }),
     onLifecycleEvent: context.deliverLifecycle,
     logger: deps.logger,
     onChildWorkEvidence: (sessionId, evidence, producer) =>
@@ -303,7 +303,7 @@ function registrationWithAdapter(
     case 'claude':
       return Object.assign(entry.metadata, {
         createAdapter: (context: StructuredAgentAdapterContext) =>
-          createClaudeAdapter(context, CLAUDE_FAMILY_PROFILE)
+          createClaudeAdapter(context, entry.family)
       })
     case 'acp':
       return Object.assign(entry.metadata, { createAdapter: createAcpAdapter(entry.spec) })

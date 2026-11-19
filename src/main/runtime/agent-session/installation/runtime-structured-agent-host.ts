@@ -102,6 +102,8 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
       createWorkspacePathResolver: () => this.createRuntimeWorkspacePathResolver(),
       resolveClaudeCommand: (options) =>
         resolveStructuredAgentCommandAsync('claude', getSettings(), options),
+      resolveOpenClaudeCommand: (options) =>
+        resolveStructuredAgentCommandAsync('openclaude', getSettings(), options),
       resolveCodexCommand: (options) =>
         resolveStructuredAgentCommandAsync('codex', getSettings(), options),
       resolveLaunchArgs: (agent) => structuredAgentConfiguredArgs(agent, getSettings()),

@@ -9,6 +9,10 @@ import type { AgentModelCatalogDiscovery } from '../../../native-chat/agent-mode
 import type { StructuredAgentModelCatalogContext } from '../installation/structured-agent-runtime-registration-types'
 import type { StructuredAgentSessionRuntimeDeps } from '../installation/structured-agent-session-runtime-contract'
 import { lazyModelCatalogProbe } from './lazy-model-catalog-probe'
+import {
+  CLAUDE_FAMILY_RUNTIME,
+  type ClaudeFamilyRuntime
+} from '../installation/structured-claude-family-runtime'
 
 /** Claude's overlay, laid over its base env minus an inherited config dir; absent when none. */
 export function claudeLaunchEnvOverlay(
@@ -53,26 +57,29 @@ export function codexModelCatalogDiscovery({
 }
 
 /** What every sessionless Claude listing (models, `/` commands) resolves its binary and env from. */
-export function claudeListingDeps({
-  deps,
-  environment
-}: StructuredAgentModelCatalogContext): ClaudeModelCatalogProbeDeps {
+export function claudeListingDeps(
+  { deps, environment }: StructuredAgentModelCatalogContext,
+  family: ClaudeFamilyRuntime = CLAUDE_FAMILY_RUNTIME
+): ClaudeModelCatalogProbeDeps {
+  const { resolveCommand, resolveAuthPolicy } = family.agentDeps(deps)
   return {
+    profile: family.profile,
     resolveInheritedEnv: environment.resolveBaseEnvironment,
     resolveSavedEnvironment: () => environment.resolveBaseEnvironment(true),
     refreshEnvironmentAfterMiss: environment.refreshAfterMissingProgram,
-    resolveAuthPolicy: deps.resolveClaudeAuthPolicy,
-    ...(deps.resolveClaudeCommand ? { resolveCommand: deps.resolveClaudeCommand } : {}),
-    ...claudeLaunchEnvOverlay(deps)
+    resolveAuthPolicy,
+    ...(resolveCommand ? { resolveCommand } : {}),
+    ...claudeLaunchEnvOverlay(deps, family.profile.agent)
   }
 }
 
 export function claudeModelCatalogDiscovery(
-  context: StructuredAgentModelCatalogContext
+  context: StructuredAgentModelCatalogContext,
+  family: ClaudeFamilyRuntime = CLAUDE_FAMILY_RUNTIME
 ): AgentModelCatalogDiscovery {
   const probeDeps: ClaudeModelCatalogProbeDeps = {
-    ...claudeListingDeps(context),
-    resolveLaunchArgs: () => context.deps.resolveLaunchArgs('claude')
+    ...claudeListingDeps(context, family),
+    resolveLaunchArgs: () => context.deps.resolveLaunchArgs(family.profile.agent)
   }
   return {
     kind: 'probe',
@@ -85,6 +92,7 @@ export function claudeModelCatalogDiscovery(
         ).createClaudeModelCatalogProbe(probeDeps),
       { legacy: true }
     )
+    ...(family.listsModelsOnDemand ? { listsOnDemand: true as const } : {})
   }
 }
 
