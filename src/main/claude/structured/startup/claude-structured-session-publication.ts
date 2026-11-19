@@ -125,6 +125,7 @@ export function createClaudeSessionPublication(input: {
       )
     },
     session: {
+      initializeModels: claudeFamilyProfileOf(input.deps).liveModelsFromInitialize ? [] : null,
       connection: input.connection,
       providerSessionId: input.launch.providerSessionId,
       leafUuid: input.leafUuid,
