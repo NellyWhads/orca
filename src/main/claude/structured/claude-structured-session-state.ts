@@ -221,6 +221,8 @@ export type ClaudeSession = CommandOutput.ClaudeCommandOutputSession & {
   events: StructuredAgentSessionEventSink | undefined
   delivery: ClaudeJournalBoundDelivery
   unbindReadingControl?: () => void
+  /** The models initialize named, kept when the profile lists them instead of Claude's aliases. */
+  initializeModels?: readonly unknown[] | null
   /** Provider identity and initialize proof retained for the host-awaited open. */
   link: AgentSessionProviderHandleLink
   /** True when Claude routes through a custom endpoint, 3P provider, or external credential. */
