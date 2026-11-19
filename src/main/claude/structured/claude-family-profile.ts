@@ -33,6 +33,8 @@ export type ClaudeFamilyProfile = {
   finalizeChildEnv(env: Record<string, string>): Promise<Record<string, string>>
   /** Keys a child must never see, deleted after its inherited and launch env merge. */
   readonly childEnvToDelete: readonly string[]
+  /** A running chat lists the models its initialize names, not Claude's aliases. */
+  readonly liveModelsFromInitialize: boolean
 }
 
 export const CLAUDE_FAMILY_PROFILE: ClaudeFamilyProfile = {
@@ -44,7 +46,8 @@ export const CLAUDE_FAMILY_PROFILE: ClaudeFamilyProfile = {
   configHomeEnvPatch: (home, options) => claudeConfigDirEnvPatch(home, options),
   configuredDefaultArgs: (env, args) => claudeInChromeDefaultArgs(env, args),
   finalizeChildEnv: (env) => withoutRejectedClaudeApiKey(env),
-  childEnvToDelete: []
+  childEnvToDelete: [],
+  liveModelsFromInitialize: false
 }
 
 /** Adapters built before profiles existed drive Claude. */

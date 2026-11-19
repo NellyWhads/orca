@@ -47,5 +47,7 @@ export const OPENCLAUDE_FAMILY_PROFILE: ClaudeFamilyProfile = {
   configuredDefaultArgs: () => Promise.resolve({}),
   // The rejected-key answers live in Claude's config, which says nothing about OpenClaude's keys.
   finalizeChildEnv: (env) => Promise.resolve(env),
-  childEnvToDelete: OPENCLAUDE_CHILD_ENV_TO_DELETE
+  childEnvToDelete: OPENCLAUDE_CHILD_ENV_TO_DELETE,
+  // Its models are the user's provider's, which only its own initialize names.
+  liveModelsFromInitialize: true
 }

@@ -215,7 +215,8 @@ export function claudeStructuredSessionOptionsFrom(
   session: ClaudeSession,
   catalog: unknown[] | null
 ): StructuredAgentSessionLiveOptions {
-  const discovered = listedModels(catalog ? { models: catalog } : null)
+  const live = catalog ?? (session.initializeModels?.length ? [...session.initializeModels] : null)
+  const discovered = listedModels(live ? { models: live } : null)
   const listed = discovered.length > 0 ? discovered : seedModels()
   const current = readClaudeCurrentModel(session)
   const model = current.id === 'default' ? undefined : current.id

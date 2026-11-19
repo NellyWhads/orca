@@ -155,6 +155,7 @@ export function createClaudeSessionPublication(input: {
       ...(keptClaudeAgentRelay(input.connection) ? { reattached: true as const } : {})
     },
     session: {
+      initializeModels: claudeFamilyProfileOf(input.deps).liveModelsFromInitialize ? [] : null,
       connection: input.connection,
       providerSessionId: input.launch.providerSessionId,
       leafUuid: input.leafUuid,
