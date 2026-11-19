@@ -17,6 +17,7 @@ import {
   claudeStructuredLaunchPart,
   type ClaudeStructuredLaunchPartDeps
 } from '../../../claude/structured/launch/claude-structured-launch-resolution'
+import type { ClaudeFamilyDeps } from '../../../claude/structured/claude-family-profile'
 import { CODEX_STRUCTURED_AGENT } from '../../../codex/structured/launch/codex-structured-agent-definition'
 import {
   codexStructuredLaunchPart,
@@ -185,7 +186,8 @@ export function createClaudeStructuredLaunchResolver(
   deps: Omit<LaunchTestSources, 'resolveEnvironment' | 'resolveLaunchEnv'> &
     Pick<ClaudeEnvDeps, 'resolveInheritedEnv'> & {
       resolveEnv?: () => Record<string, string> | undefined
-    } & ClaudeStructuredLaunchPartDeps
+    } & ClaudeStructuredLaunchPartDeps &
+    ClaudeFamilyDeps
 ) {
   const { resolveEnv, resolveInheritedEnv } = deps
   return withTestSpawnToken(
