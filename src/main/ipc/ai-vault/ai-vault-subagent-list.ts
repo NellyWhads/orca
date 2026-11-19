@@ -1,7 +1,10 @@
 import { resolve } from 'node:path'
 import { getAiVaultWslHomeDirs } from '../../ai-vault/discovery/ai-vault-scan-roots'
 import { listAiVaultSubagentSessionsInBackground } from '../../ai-vault/scan-service/session-scanner-background'
-import { claudeProjectsRootDirs } from '../../ai-vault/discovery/session-scanner-roots'
+import {
+  claudeProjectsRootDirs,
+  openClaudeProjectsRootDirs
+} from '../../ai-vault/discovery/session-scanner-roots'
 import { sessionRowRootDirs } from '../../ai-vault/discovery/session-scanner-agent-sources'
 import { isPathInsideOrEqual } from '../../../shared/file-access/cross-platform-path'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
@@ -10,14 +13,14 @@ import type {
   AiVaultSubagentListResult
 } from '../../../shared/ai-vault/contracts/ai-vault-types'
 
-// Only Claude and OMP currently store Task subagents as sibling transcripts.
+// Only Claude, OpenClaude and OMP store Task subagents as sibling transcripts.
 export async function listAiVaultSubagentSessions(
   args?: AiVaultSubagentListArgs
 ): Promise<AiVaultSubagentListResult> {
   // Untyped malformed IPC input follows the empty-result rejection contract.
   if (
     !args ||
-    (args.agent !== 'claude' && args.agent !== 'omp') ||
+    (args.agent !== 'claude' && args.agent !== 'openclaude' && args.agent !== 'omp') ||
     typeof args.parentFilePath !== 'string' ||
     !args.parentFilePath.trim()
   ) {
@@ -33,7 +36,9 @@ export async function listAiVaultSubagentSessions(
   const roots =
     args.agent === 'claude'
       ? claudeProjectsRootDirs({ wslHomeDirs })
-      : sessionRowRootDirs('omp', {}, wslHomeDirs)
+      : args.agent === 'openclaude'
+        ? openClaudeProjectsRootDirs({ wslHomeDirs })
+        : sessionRowRootDirs('omp', {}, wslHomeDirs)
   if (!roots.some((root) => isPathInsideOrEqual(resolve(root), parentFilePath))) {
     return { sessions: [], issues: [] }
   }
