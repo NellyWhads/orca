@@ -11,6 +11,7 @@ import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 
 export const RESUMABLE_TUI_AGENTS = [
   'claude',
+  'openclaude',
   'codebuddy',
   'codex',
   'qoder',
