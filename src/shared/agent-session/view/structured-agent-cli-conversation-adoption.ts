@@ -4,6 +4,7 @@ export const CLI_CONVERSATION_ADOPTING_AGENTS = {
   // Only agy's own terminal conversations; chats then run the host's `agy acp`.
   antigravity: ['antigravity'],
   claude: ['claude'],
+  openclaude: ['openclaude'],
   codex: ['codex'],
   // Cursor's own terminal chats, copied into `cursor-agent acp`'s store when a chat adopts one.
   cursor: ['cursor'],
