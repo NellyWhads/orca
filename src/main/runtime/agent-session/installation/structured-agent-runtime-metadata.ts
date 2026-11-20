@@ -38,7 +38,10 @@ import {
 } from '../../../managed-agent-cli/managed-agent-cli-registry'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { OPENCLAUDE_STRUCTURED_AGENT } from '../../../openclaude/structured/openclaude-structured-agent-definition'
-import { openClaudeConfigHome } from '../../../openclaude/openclaude-config-home'
+import {
+  openClaudeConfigHome,
+  openClaudeDefaultConfigHome
+} from '../../../openclaude/openclaude-config-home'
 import {
   CLAUDE_FAMILY_RUNTIME,
   OPENCLAUDE_FAMILY_RUNTIME,
@@ -175,7 +178,11 @@ const OPENCLAUDE_RUNTIME_METADATA: StructuredAgentRuntimeMetadata = {
   definition: OPENCLAUDE_STRUCTURED_AGENT,
   chatProgram: cliChatProgram('openclaude'),
   modelCatalog: (context) => claudeModelCatalogDiscovery(context, OPENCLAUDE_FAMILY_RUNTIME),
-  ...claudeFamilyCliConversations({ agent: 'openclaude', otherHomes: () => [] }),
+  // A terminal on the default home may hold a conversation a chat on another home adopts.
+  ...claudeFamilyCliConversations({
+    agent: 'openclaude',
+    otherHomes: () => [openClaudeDefaultConfigHome()]
+  }),
   supportsLocation: supportsClaudeStructuredLocation,
   launchFollowsSelection: () => false,
   // The home its child would read: the shell's OPENCLAUDE_CONFIG_DIR unless the launch env names one.

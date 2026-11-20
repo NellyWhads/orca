@@ -31,7 +31,10 @@ import {
 import { assertOpenCodeCopyUsesLocalStore } from '../../agent-launch/startup/opencode-launch-command'
 import { CLI_CONVERSATION_ADOPTING_AGENTS } from '../../agent-session/view/structured-agent-cli-conversation-adoption'
 import type { GlobalSettings } from '../../settings/global-settings-types'
-import { managedDataAccountResumeEnv } from '../../agent-launch/environment/managed-data-account-resume'
+import {
+  managedDataAccountResumeEnv,
+  openClaudeConfigHomeResumeEnv
+} from '../../agent-launch/environment/managed-data-account-resume'
 import { buildAntigravityReferenceStartup } from './ai-vault-antigravity-reference-startup'
 
 export type AiVaultResumeCommandSession = Pick<
@@ -240,7 +243,10 @@ export function buildAiVaultForkStartup(
       undefined,
       resolveStartupShell(platform, liveShell)
     ),
-    agentEnv: resolveTuiAgentLaunchEnv(session.agent, settings, platform),
+    agentEnv: {
+      ...resolveTuiAgentLaunchEnv(session.agent, settings, platform),
+      ...openClaudeConfigHomeResumeEnv(session)
+    },
     resumeInLaunchCwd: true,
     fork: true
   })

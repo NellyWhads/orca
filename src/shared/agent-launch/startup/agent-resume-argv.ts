@@ -24,6 +24,9 @@ export function getAgentResumeArgv(
             id
           ]
         : null
+    // OpenClaude keeps Claude Code's flags.
+    case 'openclaude':
+      return providerSession.key === 'session_id' ? ['openclaude', '--resume', id] : null
     case 'cursor':
       return providerSession.key === 'conversation_id' ? ['cursor-agent', '--resume', id] : null
     case 'codex':
@@ -96,6 +99,7 @@ const FORK_ARGV: Partial<
   Record<ResumableTuiAgent, (providerSession: AgentProviderSessionMetadata) => string[] | null>
 > = {
   claude: ({ id }) => ['claude', '--resume', id, '--fork-session'],
+  openclaude: ({ id }) => ['openclaude', '--resume', id, '--fork-session'],
   codex: ({ id }) => ['codex', 'fork', id],
   grok: ({ id }) => ['grok', '--resume', id, '--fork-session'],
   pi: ({ transcriptPath }) => (transcriptPath ? ['pi', '--fork', transcriptPath] : null)
