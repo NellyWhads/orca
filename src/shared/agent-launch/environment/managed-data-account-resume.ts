@@ -9,11 +9,27 @@ const OPENCODE_ACCOUNT_STORE =
 const DEVIN_ACCOUNT_STORE =
   /[\\/]managed-data-accounts[\\/]devin[\\/]([0-9a-f-]{36})[\\/]data[\\/]devin[\\/]cli[\\/]/i
 
+/** `<config home>/projects/<project>/<session>.jsonl`: the home an OpenClaude transcript lives in. */
+const OPENCLAUDE_TRANSCRIPT = /^(.+)[\\/]projects[\\/][^\\/]+[\\/][^\\/]+\.jsonl$/
+
+/** OpenClaude reads only the config home its env names, so a resume or copy names the transcript's. */
+export function openClaudeConfigHomeResumeEnv(session: {
+  agent: string
+  filePath?: string
+}): Record<string, string> {
+  const home =
+    session.agent === 'openclaude' ? session.filePath?.match(OPENCLAUDE_TRANSCRIPT)?.[1] : null
+  return home ? { OPENCLAUDE_CONFIG_DIR: home } : {}
+}
+
 /** A resume must target the store holding the row, not the currently selected account. */
 export function managedDataAccountResumeEnv(session: {
   agent: string
   filePath?: string
 }): Record<string, string> {
+  if (session.agent === 'openclaude') {
+    return openClaudeConfigHomeResumeEnv(session)
+  }
   const store =
     session.agent === 'devin'
       ? DEVIN_ACCOUNT_STORE
