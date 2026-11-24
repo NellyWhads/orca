@@ -1,4 +1,3 @@
-import type { StructuredAgentSessionAtRestCommands } from '../options/structured-agent-session-at-rest-commands'
 import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { AgentSessionJournalIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
@@ -18,6 +17,8 @@ import {
   stopSessionRoute,
   type SessionRoute
 } from './structured-agent-session-acquisition-route'
+import { routedCommandOutputs } from './structured-agent-session-command-output-route'
+import { routedAtRestCommands } from './structured-agent-session-at-rest-commands-route'
 
 export class StructuredAgentSessionAdapterRouter implements Adapter {
   private readonly routes = new Map<string, SessionRoute>()
@@ -155,6 +156,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
   backgroundTaskStops = (id: string) => this.live(id)?.backgroundTaskStops?.(id)
 
   private live = (id: string) => this.liveOwnerOrNull(id)
+  commandOutputs = routedCommandOutputs(this.live)
   holdsDispatch = (id: string) => this.live(id)?.holdsDispatch?.(id) ?? false
   confirmIdle = (id: string) => this.live(id)?.confirmIdle?.(id)
   reconcileStaleChildWork = (id: string) => !!this.live(id)?.reconcileStaleChildWork?.(id)
@@ -203,24 +205,10 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     this.liveOwnerOrNull(id)?.commandsPending?.(id, includeRecovery)
   refreshCommands = async (id: string) => this.liveOwnerOrNull(id)?.refreshCommands?.(id)
 
-  atRestCommands: StructuredAgentSessionAtRestCommands = {
-    read: (record) =>
-      this.agents.registration(record.provider)?.adapter.atRestCommands?.read(record),
-    snapshot: (record) =>
-      this.agents.registration(record.provider)?.adapter.atRestCommands?.snapshot?.(record) ?? {
-        commandsPending: false
-      },
-    settled: async (record, budgetMs, independent) => {
-      const source = this.agents.registration(record.provider)?.adapter.atRestCommands
-      return source?.settled ? source.settled(record, budgetMs, independent) : source?.read(record)
-    },
-    onChange: (listener) => {
-      const stops = this.adapters().flatMap((adapter) =>
-        adapter.atRestCommands ? [adapter.atRestCommands.onChange(listener)] : []
-      )
-      return () => stops.forEach((stop) => stop())
-    }
-  }
+  atRestCommands = routedAtRestCommands(
+    (provider) => this.agents.registration(provider)?.adapter,
+    () => this.adapters()
+  )
 
   answerPrompt: Adapter['answerPrompt'] = (input) => this.owner(input.sessionId).answerPrompt(input)
 

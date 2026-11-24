@@ -37,9 +37,10 @@ import { copyClaudeConversation } from '../transcripts/claude-conversation-copy'
 import * as claudeGoneRun from '../transcripts/claude-gone-run-catch-up'
 import { createClaudeAtRestHistoryReconciler } from '../transcripts/claude-at-rest-history'
 import { ClaudeConversationNaming } from '../conversation-naming/claude-conversation-naming'
-import { syncClaudePromptSuggestionPause } from './claude-prompt-suggestion-pause'
+import { noteClaudePromptSuggestionInterest } from './claude-prompt-suggestion-pause'
 import { ClaudePromptSuggestionReaders } from './claude-prompt-suggestion-readers'
 import * as keptPermission from '../relay/claude-kept-permission'
+import { claudeCommandOutputs } from './claude-structured-command-output'
 
 export class ClaudeStructuredSessionAdapter implements StructuredAgentSessionAdapter {
   private readonly sessions = new Map<string, claudeState.ClaudeSession>()
@@ -123,13 +124,8 @@ export class ClaudeStructuredSessionAdapter implements StructuredAgentSessionAda
 
   promptSuggestionReaderExpected = (id: string) => this.suggestionReaders.createdByReader(id)
 
-  promptSuggestionInterestChanged(sessionId: string, wanted: boolean): void {
-    this.suggestionReaders.setSubscribed(sessionId, wanted)
-    const session = this.sessions.get(sessionId)
-    if (session) {
-      syncClaudePromptSuggestionPause(session, wanted)
-    }
-  }
+  promptSuggestionInterestChanged = (sessionId: string, wanted: boolean): void =>
+    noteClaudePromptSuggestionInterest(this.suggestionReaders, this.sessions, sessionId, wanted)
 
   /** Await exit publication after cleanup/cursor writes; unproven exits stay indexed for retry. */
   drainObservedExits = (): Promise<void> => claudeExit.drainClaudeObservedExits(this.exits)
@@ -209,6 +205,7 @@ export class ClaudeStructuredSessionAdapter implements StructuredAgentSessionAda
     })
   backgroundTaskStops = controlActions.claudeBackgroundTaskStops(this.sessions)
   relayOpenWork = controlActions.claudeRelayOpenWorkOf(this.sessions)
+  commandOutputs = claudeCommandOutputs(this.sessions)
   readCommands = (id: string) => mcpSkills.claudeSessionCommands(this.sessions.get(id))
   refreshCommands = (id: string) => mcpSkills.refreshClaudeMcpSkills(this.sessions.get(id))
   manageMcp: NonNullable<StructuredAgentSessionAdapter['manageMcp']> = (record, operation) =>

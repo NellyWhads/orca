@@ -2,6 +2,7 @@
 const { execFileSync } = require('node:child_process')
 const { randomUUID } = require('node:crypto')
 const fs = require('node:fs')
+const { runShellTaskTurn } = require('./structured-claude-shell-tasks.cjs')
 
 const [launchLog, ...args] = process.argv.slice(2)
 fs.appendFileSync(launchLog, `${JSON.stringify({ pid: process.pid, args })}\n`)
@@ -236,6 +237,9 @@ function startTurn(frame) {
   const prompt = JSON.stringify(frame.message ?? '')
   if (prompt.includes('stream-load')) {
     startStreamLoadTurn()
+    return
+  }
+  if (runShellTaskTurn(prompt, sessionId, write)) {
     return
   }
   const slow = prompt.includes('slow')

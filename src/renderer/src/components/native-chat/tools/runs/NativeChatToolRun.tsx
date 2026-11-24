@@ -1,4 +1,9 @@
 import { useContext, useMemo } from 'react'
+import { NativeChatLiveCommandTail } from '../../commands/NativeChatLiveCommandTail'
+import {
+  nativeChatShellCommandLabel,
+  runningShellCalls
+} from '../../commands/native-chat-running-shell-calls'
 import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpandable'
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
 import { NativeChatTranscriptScrollContext } from '../../viewport/scroll/native-chat-transcript-scroll-context'
@@ -259,6 +264,17 @@ export function NativeChatToolRun({
         className="mb-0 mt-1"
       />
       <NativeChatMcpApps blocks={headerBlocks} />
+      {/* A collapsed run still shows what its running commands print; open, each row shows its own. */}
+      {!open && live
+        ? runningShellCalls(blocks).map((call) => (
+            <NativeChatLiveCommandTail
+              key={call.callId}
+              toolUseId={call.callId}
+              label={nativeChatShellCommandLabel(call)}
+              captioned
+            />
+          ))
+        : null}
       <NativeChatExpandable deferMount={deferToolRunMount} open={open && showsHeader}>
         <NativeChatToolRunMemberList
           blocks={blocks}

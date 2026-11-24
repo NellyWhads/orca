@@ -15,6 +15,8 @@ import {
   nativeChatTidyCommand
 } from '../../../../../../shared/native-chat/tools/native-chat-tidy-command'
 import { sayBackgroundTaskTranslated } from './background-task-words-text'
+import { useNativeChatCommandOutputScope } from '../../commands/native-chat-command-output-context'
+import { NativeChatEventOpenButton } from '../../messages/events/NativeChatEventOpenButton'
 
 /** Mounted only while open, so collapsed rows never lay out captured output. */
 function CommandOutputPanel({
@@ -94,6 +96,20 @@ export function NativeChatBackgroundTaskRun({
       ? nativeChatTidyCommand(row.label)
       : row.label
   const isWorking = row.dotState === 'working'
+  const liveOutput = useNativeChatCommandOutputScope()
+  // Only a command whose host streams its output opens live; any other row stays as it is.
+  const openButton =
+    liveOutput?.readable.has(block.taskId) === true ? (
+      // The same open icon a subagent's status row carries, so an openable row reads as one at rest.
+      <NativeChatEventOpenButton
+        name={t(
+          'components.native-chat.backgroundTasks.openCommandOutput',
+          'Show output of {{value0}}',
+          { value0: row.label }
+        )}
+        onOpen={() => liveOutput.open(block.taskId, row.label)}
+      />
+    ) : null
   const header = (
     <>
       {/* The status mark holds the transcript's 14px icon column, so the title meets the text column. */}
@@ -142,23 +158,29 @@ export function NativeChatBackgroundTaskRun({
   return (
     <div className="@container/task-row min-w-0 font-sans text-sm leading-relaxed text-chat-foreground-faint">
       {!discloses ? (
-        <div className="flex min-h-6 min-w-0 items-center gap-1.5">{header}</div>
-      ) : (
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => {
-            // Opening a tall panel while following the end would push the clicked row away.
-            if (!open) {
-              transcriptScroll?.readerLeavesEnd()
-            }
-            disclosure.setOpen(!open)
-          }}
-          className="group/timeline-row flex min-h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-        >
+        <div className="flex min-h-6 min-w-0 items-center gap-1.5">
           {header}
-          <NativeChatTimelineRightSlot kind="chevron" open={open} className="ms-0 size-3.5" />
-        </button>
+          {openButton}
+        </div>
+      ) : (
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => {
+              // Opening a tall panel while following the end would push the clicked row away.
+              if (!open) {
+                transcriptScroll?.readerLeavesEnd()
+              }
+              disclosure.setOpen(!open)
+            }}
+            className="group/timeline-row flex min-h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            {header}
+            <NativeChatTimelineRightSlot kind="chevron" open={open} className="ms-0 size-3.5" />
+          </button>
+          {openButton}
+        </div>
       )}
       {/* A sentence that only says how the command exited repeats the exit code beside it. */}
       {row.sentence === null || row.exitCode !== null || settledSentence !== null ? null : (

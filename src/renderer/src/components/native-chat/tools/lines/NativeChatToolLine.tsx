@@ -30,6 +30,8 @@ import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpand
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
 import { NativeChatTimelineRightSlot } from '../../messages/events/native-chat-timeline-row'
 import { NativeChatToolOutput } from './NativeChatToolOutput'
+import { NativeChatLiveCommandTail } from '../../commands/NativeChatLiveCommandTail'
+import { isRunningShellCall } from '../../commands/native-chat-running-shell-calls'
 
 const TARGET_CLASS =
   'min-w-0 truncate text-chat-foreground transition-colors group-hover/tool-line:text-chat-foreground-strong'
@@ -123,6 +125,8 @@ export function NativeChatToolLine({
   const fullCommand = label?.commandDetail ?? null
   const commandAlone =
     label?.command === true && (label.verb !== null || label.described) && label.target.length > 0
+  // A shell command still running streams its output here until its result arrives and takes over.
+  const liveCallId = isRunningShellCall(block, result !== undefined) ? block.callId : null
 
   return (
     <div>
@@ -199,6 +203,12 @@ export function NativeChatToolLine({
           <NativeChatTimelineRightSlot kind="chevron" open={expanded} className="ms-0 size-3.5" />
         ) : null}
       </button>
+      {liveCallId !== null ? (
+        <NativeChatLiveCommandTail
+          toolUseId={liveCallId}
+          label={fullCommand ?? label?.target ?? name}
+        />
+      ) : null}
       {hasDetail ? (
         <NativeChatExpandable open={expanded}>
           <ToolLineDetail
