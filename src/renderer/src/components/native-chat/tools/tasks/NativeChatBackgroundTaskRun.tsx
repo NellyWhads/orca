@@ -10,6 +10,8 @@ import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpand
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
 import { NativeChatTranscriptScrollContext } from '../../viewport/scroll/native-chat-transcript-scroll-context'
 import { sayBackgroundTaskTranslated } from './background-task-words-text'
+import { useNativeChatCommandOutputScope } from '../../commands/native-chat-command-output-context'
+import { NativeChatEventOpenButton } from '../../messages/events/NativeChatEventOpenButton'
 
 /** Mounted only while open, so collapsed rows never lay out captured output. */
 function CommandOutputPanel({
@@ -70,6 +72,20 @@ export function NativeChatBackgroundTaskRun({
   // Detail lines sit 4px under the title, 2px apart.
   const detailGap = (above: boolean) => (above ? 'mt-0.5' : 'mt-1')
   const isWorking = row.dotState === 'working'
+  const liveOutput = useNativeChatCommandOutputScope()
+  // Only a command whose host streams its output opens live; any other row stays as it is.
+  const openButton =
+    liveOutput?.readable.has(block.taskId) === true ? (
+      // The same open icon a subagent's status row carries, so an openable row reads as one at rest.
+      <NativeChatEventOpenButton
+        name={t(
+          'components.native-chat.backgroundTasks.openCommandOutput',
+          'Show output of {{value0}}',
+          { value0: row.label }
+        )}
+        onOpen={() => liveOutput.open(block.taskId, row.label)}
+      />
+    ) : null
   const header = (
     <>
       {/* The status dot holds the transcript's 14px icon column, so the title meets the text column. */}
@@ -96,29 +112,35 @@ export function NativeChatBackgroundTaskRun({
   return (
     <div className="min-w-0 font-sans text-sm leading-relaxed text-chat-foreground-faint">
       {!discloses ? (
-        <div className="flex min-h-6 min-w-0 items-center gap-1.5">{header}</div>
-      ) : (
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => {
-            // Opening a tall panel while following the end would push the clicked row away.
-            if (!open) {
-              transcriptScroll?.readerLeavesEnd()
-            }
-            disclosure.setOpen(!open)
-          }}
-          className="flex min-h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-        >
+        <div className="flex min-h-6 min-w-0 items-center gap-1.5">
           {header}
-          <ChevronRight
-            aria-hidden="true"
-            className={cn(
-              'size-3.5 shrink-0 text-chat-foreground-faint transition-transform motion-reduce:transition-none',
-              open && 'rotate-90'
-            )}
-          />
-        </button>
+          {openButton}
+        </div>
+      ) : (
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => {
+              // Opening a tall panel while following the end would push the clicked row away.
+              if (!open) {
+                transcriptScroll?.readerLeavesEnd()
+              }
+              disclosure.setOpen(!open)
+            }}
+            className="flex min-h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            {header}
+            <ChevronRight
+              aria-hidden="true"
+              className={cn(
+                'size-3.5 shrink-0 text-chat-foreground-faint transition-transform motion-reduce:transition-none',
+                open && 'rotate-90'
+              )}
+            />
+          </button>
+          {openButton}
+        </div>
       )}
       {row.sentence === null ? null : (
         <p
