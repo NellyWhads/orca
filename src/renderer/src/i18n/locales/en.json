@@ -22218,7 +22218,8 @@
         "stateUnverifiableCount": "{{value0}} with status unavailable",
         "stateWaitingCount": "{{value0}} waiting",
         "stateWorkingCount": "{{value0}} working",
-        "openAgent": "Open {{value0}}"
+        "openAgent": "Open {{value0}}",
+        "openCommandOutput": "Show output of {{value0}}"
       },
       "jumpToLatest": "Jump to latest",
       "newRowsAnnouncement": "New messages arrived while you were away",
@@ -23533,6 +23534,18 @@
         "switchTo": "Switch to {{agent}}",
         "pendingNextTurn": "Switches to {{agent}} for your next message",
         "failed": "Could not switch agent"
+      },
+      "commandOutput": {
+        "unavailable": "Live output isn’t available for this command.",
+        "waiting": "Waiting for output…",
+        "endedForeground": "The command finished; its output is in the conversation.",
+        "empty": "The command printed nothing.",
+        "readOnly": "Read-only",
+        "skipped": "Showing the latest output; earlier lines are not shown.",
+        "label": "Output of {{value0}}",
+        "tailStopped": "Live output is no longer available.",
+        "showLive": "Show live output",
+        "liveLabel": "Live output of {{value0}}"
       }
     },
     "tab": {

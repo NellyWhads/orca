@@ -41,6 +41,12 @@ function providerRowState(row: AgentChildRowModel): WorkerDockRowView['state'] {
   }
 }
 
+/** Commands whose output the host streams open their own live view instead of the details dialog. */
+export type NativeChatStripCommandViews = {
+  readable: ReadonlyMap<string, unknown>
+  onShow: (taskId: string, label: string) => void
+}
+
 function workerChildren(row: AgentChildRowModel): AgentChildRowModel[] {
   return [row, ...row.owned.flatMap(workerChildren)]
 }
@@ -91,6 +97,7 @@ export function NativeChatBackgroundTasksStatus(liveProps: {
   /** Work running in chats this chat handed work to (read-only rows). */
   elsewhere?: readonly WorkerDockElsewhereEntry[]
   onOpenElsewhere?: (entry: WorkerDockElsewhereEntry, opener: HTMLElement) => void
+  commands?: NativeChatStripCommandViews
 }): React.JSX.Element {
   const t = useTranslate()
   const props = useWorkerDockStructuralValue(liveProps)
@@ -220,6 +227,13 @@ export function NativeChatBackgroundTasksStatus(liveProps: {
       onOpen={(row, opener) => {
         if (row.kind === 'worker') {
           props.onOpenWorker?.(row, opener)
+        } else if (
+          row.kind === 'command' &&
+          row.providerId !== undefined &&
+          // Readability is live state, not structure a gesture holds.
+          liveProps.commands?.readable.has(row.providerId)
+        ) {
+          liveProps.commands.onShow(row.providerId, row.title)
         } else if (row.kind !== 'agent' || row.settlement) {
           // Only an agent's activity streams into the conversation, filed under the provider's id.
           props.onShowProviderDetails?.(row, opener)

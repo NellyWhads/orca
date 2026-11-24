@@ -261,12 +261,16 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
       (await import('./structured-sessions/attachments/structured-agent-session-attachments'))
         .STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS
   ),
+  // Single-file reads a chat's rows make: a visual, or a shell command's live output.
   prefixRpcMethodGroup(
     [],
-    async () =>
-      (await import('./structured-sessions/attachments/structured-agent-session-visual'))
+    async () => [
+      ...(await import('./structured-sessions/attachments/structured-agent-session-visual'))
         .STRUCTURED_AGENT_SESSION_VISUAL_METHODS,
-    { exactNames: ['agentSession.readVisual'] }
+      ...(await import('./structured-sessions/history/structured-agent-session-command-output'))
+        .STRUCTURED_AGENT_SESSION_COMMAND_OUTPUT_METHODS
+    ],
+    { exactNames: ['agentSession.readVisual', 'agentSession.readCommandOutput'] }
   ),
   prefixRpcMethodGroup(
     ['agentSession.'],
