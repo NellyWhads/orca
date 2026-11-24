@@ -6,7 +6,10 @@ import type {
   AgentSessionHistoryRequest,
   AgentSessionHistoryResult
 } from '../../../../../shared/agent-session/agent-session-wire'
-import type { AgentSessionBackgroundTaskState } from '../../../../../shared/agent-session/background-tasks/agent-session-background-task-wire'
+import type {
+  AgentSessionBackgroundTask,
+  AgentSessionBackgroundTaskState
+} from '../../../../../shared/agent-session/background-tasks/agent-session-background-task-wire'
 import type { AgentChildWorkView } from '../../../../../shared/agent-status/child-work/agent-status-child-work-view'
 import { structuredChildWorkLegacyTasks } from '../../../../../shared/agent-session/background-tasks/structured-agent-session-child-work-legacy'
 import { structuredRunningChildWork } from '../../../../../shared/agent-status/child-work/agent-child-work-listing'
@@ -31,6 +34,19 @@ import {
 import type { StructuredCommandDetailRecord } from '../../observations/structured-agent-session-status-ownership'
 import { eligibleStructuredCommandDetail } from '../../command-details/structured-command-detail-eligibility'
 import type { BackgroundTaskLaneRead } from './agent-session-subscriber-frame-fields'
+
+/** Mark the commands whose output file the provider found; the rows offer to open only these. */
+function withReadableOutput(
+  tasks: AgentSessionBackgroundTask[] | undefined,
+  readable: ReadonlySet<string> | undefined
+): AgentSessionBackgroundTask[] | undefined {
+  if (!tasks || !readable?.size) {
+    return tasks
+  }
+  return tasks.map((task) =>
+    task.kind === 'command' && readable.has(task.id) ? { ...task, outputReadable: true } : task
+  )
+}
 
 /** Derive modern/legacy rosters from child records; null hides the strip only when no known/unlisted work remains. */
 export class StructuredAgentSessionBackgroundTaskChannel {
@@ -241,7 +257,10 @@ export class StructuredAgentSessionBackgroundTaskChannel {
       return null
     }
     const stops = this.deps.adapter.backgroundTaskStops?.(sessionId)
-    const { tasks, settledTasks } = structuredChildWorkLegacyTasks(views, session.params.provider)
+    const legacy = structuredChildWorkLegacyTasks(views, session.params.provider)
+    const readable = this.deps.adapter.commandOutputs?.readable(sessionId)
+    const tasks = withReadableOutput(legacy.tasks, readable)
+    const settledTasks = withReadableOutput(legacy.settledTasks, readable)
     const commandDetailsAvailable = this.commandDetailsAvailable(sessionId, views)
     return {
       state: 'monitoring',

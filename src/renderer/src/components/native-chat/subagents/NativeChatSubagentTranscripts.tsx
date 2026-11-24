@@ -25,6 +25,15 @@ import {
 import { NativeChatSubagentSheet } from './NativeChatSubagentSheet'
 import { NativeChatInSubagentSheet } from './native-chat-subagent-sheet-context'
 import { NativeChatSubagentSheetHost } from './NativeChatSubagentSheetLayer'
+import {
+  closeNativeChatCommand,
+  nativeChatCommandSubjectKey,
+  useNativeChatOpenCommand
+} from '../commands/native-chat-open-command'
+import { useNativeChatCommandOutputScope } from '../commands/native-chat-command-output-context'
+import { NativeChatCommandView } from '../commands/NativeChatCommandView'
+import { NativeChatCommandSheet } from '../commands/NativeChatCommandSheet'
+import { NativeChatLiveTailVisibleContext } from '../commands/native-chat-live-tail-visibility'
 
 /** Where focus goes once the sheet closes: what opened it, else its roster entry or strip row, else the composer. */
 function returnFocusTarget(
@@ -109,12 +118,16 @@ export function NativeChatSubagentTranscripts({
     [open, openId, paneKey, showWaiting, stop, titleId, waiting]
   )
   const isVisible = props.isVisible ?? true
+  const command = useNativeChatOpenCommand(paneKey)
+  const commandOutput = useNativeChatCommandOutputScope()
+  const commandShown = command !== null && commandOutput !== null
+  const mainCovered = shown !== null || commandShown
   // Paused under the sheet, the conversation keeps the rows and messages it last drew until they
   // change besides streamed text, so it projects nothing each live window and never rewinds text.
-  const mainItems = useHeldWhileHidden(props.journalItems, shown !== null, rowsBesideStreamedText)
+  const mainItems = useHeldWhileHidden(props.journalItems, mainCovered, rowsBesideStreamedText)
   const mainMessages = useHeldWhileHidden(
     props.session.messages,
-    shown !== null,
+    mainCovered,
     projectionBesideStreamedText
   )!
   const mainSession = useMemo(
@@ -171,13 +184,15 @@ export function NativeChatSubagentTranscripts({
         <NativeChatSlackPeopleContext value={slackPeople}>
           {/* A sheet opened over an open image viewer takes the focus the viewer gives up. */}
           <NativeChatGalleryCoveredFocusContext value={sheetView}>
-            <NativeChatMessageList
-              {...props}
-              session={mainSession}
-              journalItems={mainItems}
-              isVisible={isVisible && shown === null}
-              subagentView={main}
-            />
+            <NativeChatLiveTailVisibleContext value={isVisible && !mainCovered}>
+              <NativeChatMessageList
+                {...props}
+                session={mainSession}
+                journalItems={mainItems}
+                isVisible={isVisible && !mainCovered}
+                subagentView={main}
+              />
+            </NativeChatLiveTailVisibleContext>
           </NativeChatGalleryCoveredFocusContext>
         </NativeChatSlackPeopleContext>
       </div>
@@ -193,24 +208,40 @@ export function NativeChatSubagentTranscripts({
             <NativeChatInSubagentSheet value>
               {/* The conversation's waiting mail draws in the conversation, not in a subagent's rows. */}
               <NativeChatWaitingAgentMailRowsContext value={null}>
-                <NativeChatMessageList
-                  key={openId}
-                  session={props.session}
-                  journalItems={props.journalItems}
-                  journalSubmissions={props.journalSubmissions}
-                  journalLatestTurn={props.journalLatestTurn}
-                  subagentRoster={props.subagentRoster}
-                  subagentView={shown}
-                  isVisible={isVisible}
-                  isWorking={false}
-                  expandSignal={props.expandSignal}
-                  structuredAttachments={props.structuredAttachments}
-                  runtimeContext={props.runtimeContext}
-                />
+                <NativeChatLiveTailVisibleContext value={isVisible && !commandShown}>
+                  <NativeChatMessageList
+                    key={openId}
+                    session={props.session}
+                    journalItems={props.journalItems}
+                    journalSubmissions={props.journalSubmissions}
+                    journalLatestTurn={props.journalLatestTurn}
+                    subagentRoster={props.subagentRoster}
+                    subagentView={shown}
+                    isVisible={isVisible && !commandShown}
+                    isWorking={false}
+                    expandSignal={props.expandSignal}
+                    structuredAttachments={props.structuredAttachments}
+                    runtimeContext={props.runtimeContext}
+                  />
+                </NativeChatLiveTailVisibleContext>
               </NativeChatWaitingAgentMailRowsContext>
             </NativeChatInSubagentSheet>
           </NativeChatSideChatForkPointContext>
         </NativeChatSubagentSheet>
+      ) : null}
+      {commandShown ? (
+        // Above a subagent's sheet too: closing it returns to whichever view opened the command.
+        <NativeChatCommandSheet paneKey={paneKey} onClose={() => closeNativeChatCommand(paneKey)}>
+          <NativeChatCommandView
+            key={nativeChatCommandSubjectKey(command.subject)}
+            target={commandOutput.target}
+            sessionId={commandOutput.sessionId}
+            subject={command.subject}
+            label={command.label}
+            isVisible={isVisible}
+            onEscape={() => closeNativeChatCommand(paneKey)}
+          />
+        </NativeChatCommandSheet>
       ) : null}
     </NativeChatToolRunWindowProvider>
   )

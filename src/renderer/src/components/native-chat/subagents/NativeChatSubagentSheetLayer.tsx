@@ -22,7 +22,7 @@ import { trapNativeChatSubagentSheetTab } from './native-chat-subagent-sheet-tab
 export type NativeChatSubagentSheetHostValue = {
   paneKey: string
   element: HTMLElement | null
-  /** The sheet reports itself mounted, which makes the rest of the pane inert. */
+  /** Each sheet reports itself mounted and unmounted; the rest of the pane is inert while any is. */
   setShown: (shown: boolean) => void
   /** Inside a mounted sheet, where the open subagent's own waiting prompt draws. */
   promptSlot: HTMLElement | null
@@ -140,7 +140,9 @@ export function NativeChatSubagentSheetLayer({
 }): React.JSX.Element {
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   const [promptSlot, setPromptSlot] = useState<HTMLElement | null>(null)
-  const [shown, setShown] = useState(false)
+  // A command's sheet can stack on a subagent's, so mounted sheets are counted.
+  const [sheets, setSheets] = useState(0)
+  const setShown = useCallback((shown: boolean) => setSheets((n) => n + (shown ? 1 : -1)), [])
   const host = useMemo<NativeChatSubagentSheetHostValue>(
     () => ({ paneKey, element, setShown, promptSlot, setPromptSlot, stop, waiting }),
     [element, paneKey, promptSlot, stop, waiting]
@@ -163,7 +165,7 @@ export function NativeChatSubagentSheetLayer({
   return (
     <NativeChatSubagentSheetHost value={host}>
       {/* Contents keeps the pane's flex layout; inert still reaches every descendant. */}
-      <div className="contents" inert={shown}>
+      <div className="contents" inert={sheets > 0}>
         {children}
       </div>
       <div ref={setElement} className="contents" />

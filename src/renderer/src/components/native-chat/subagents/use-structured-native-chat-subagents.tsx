@@ -12,6 +12,8 @@ import { NativeChatStructuredSubagentStop } from './NativeChatStructuredSubagent
 import { NativeChatSubagentSheetPromptSlot } from './NativeChatSubagentSheetLayer'
 import { nativeChatWorkerApprovalParty } from '../worker-approvals/NativeChatWorkerApprovals'
 import { NativeChatPairedServerAskStack } from '../paired-server-asks/NativeChatPairedServerAskStack'
+import type { AgentJournalRenderItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
+import { useNativeChatCommandSheet } from '../commands/use-native-chat-command-sheet'
 
 /** A structured chat's agents strip and its subagent sheet, which share the strip's one Stop. */
 export function useStructuredNativeChatSubagents({
@@ -32,6 +34,7 @@ export function useStructuredNativeChatSubagents({
     prompts: readonly StructuredPromptItem[]
     epoch: string | null
     contextClear: { clears: number }
+    journalItems?: readonly AgentJournalRenderItem[]
   }
 }) {
   const openId = useNativeChatOpenSubagent(paneKey)?.agentId ?? null
@@ -57,6 +60,21 @@ export function useStructuredNativeChatSubagents({
     />
   )
   const party = nativeChatWorkerApprovalParty({ sessionId })
+  // A rewind or a /clear replaces the conversation, which closes the sheet like a new session. Unknown while a
+  // remounted chat reads its epoch again, which is no replacement.
+  const sessionKey =
+    controller.epoch === null
+      ? null
+      : `${sessionId}:${controller.epoch}:${controller.contextClear.clears}`
+  const provideCommandOutput = useNativeChatCommandSheet({
+    target,
+    sessionId,
+    paneKey,
+    sessionKey,
+    background,
+    journalItems: controller.journalItems,
+    stop
+  })
   const chip = isVisible ? (
     <NativeChatStructuredDock
       part="chip"
@@ -80,12 +98,7 @@ export function useStructuredNativeChatSubagents({
   return {
     layer: {
       paneKey,
-      // A rewind or a /clear replaces the conversation, which closes the sheet like a new session. Unknown while a
-      // remounted chat reads its epoch again, which is no replacement.
-      sessionKey:
-        controller.epoch === null
-          ? null
-          : `${sessionId}:${controller.epoch}:${controller.contextClear.clears}`,
+      sessionKey,
       stop:
         openId === null ? undefined : (
           <NativeChatStructuredSubagentStop
@@ -108,6 +121,8 @@ export function useStructuredNativeChatSubagents({
     /** Workers' open prompts, for the dock above the composer. */
     dock: approvals,
     /** Agents in this paired server's chat asking agents on this computer: answered here. */
-    pairedAsks: <NativeChatPairedServerAskStack target={target} party={party} />
+    pairedAsks: <NativeChatPairedServerAskStack target={target} party={party} />,
+    /** Rows, the worker dock and the command sheet read this session's command output through it. */
+    provideCommandOutput
   }
 }
