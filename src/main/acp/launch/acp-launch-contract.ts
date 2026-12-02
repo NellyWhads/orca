@@ -148,6 +148,13 @@ export type AcpLaunchSpec = {
   compaction?: true
   /** The agent's `/compact` honours text after the command; others would silently drop it. */
   compactionInstructions?: true
+  /** Copies a chat's conversation where the agent's terminal CLI resumes it, for an agent whose
+   *  `session/fork` copy the CLI cannot open; returns the copy's id. */
+  copyConversationForCli?(input: {
+    providerSessionId: string
+    cwd: string
+    env: Readonly<Record<string, string>>
+  }): Promise<string>
   /** Rejects copy arguments that route the CLI away from the copy's store. */
   assertCopyLaunchArgs?: (args: readonly string[], prefixArgs?: readonly string[]) => void
   /** How the agent names each turn its reopen replays, when a reopened chat catches up on the

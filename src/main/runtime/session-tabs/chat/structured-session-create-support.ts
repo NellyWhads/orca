@@ -217,6 +217,13 @@ export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport exte
             workspaceCwd: workspaceCwd
           })
         : null
+    if (resumeFrom && adoption) {
+      await transcriptImport?.prepareAdoption?.({
+        providerSessionId: resumeFrom.providerSessionId,
+        accountHome: adoption.accountHome,
+        workspaceCwd: adoption.folder
+      })
+    }
     return {
       envelope: {
         sessionId: input.envelope.sessionId,

@@ -5,6 +5,8 @@ export const CLI_CONVERSATION_ADOPTING_AGENTS = {
   antigravity: ['antigravity'],
   claude: ['claude'],
   codex: ['codex'],
+  // Cursor's own terminal chats, copied into `cursor-agent acp`'s store when a chat adopts one.
+  cursor: ['cursor'],
   droid: ['droid'],
   grok: ['grok'],
   hermes: ['hermes'],
