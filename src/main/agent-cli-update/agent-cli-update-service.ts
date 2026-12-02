@@ -1,5 +1,9 @@
 // Finds and runs updates for the user's own agent CLIs on this host.
 
+import {
+  refusesSystemClaudeProcess,
+  SYSTEM_CLAUDE_REFUSAL
+} from '../fork-identity/system-claude-sign-in-guard'
 import { homedir } from 'node:os'
 import {
   isAgentCliUpdateAgent,
@@ -66,6 +70,10 @@ async function installedVersion(
   cli: OwnAgentCli,
   recheck = false
 ): Promise<string | null> {
+  // Fork identity: no `claude --version` on this Mac's own Claude sign-in.
+  if (agent === 'claude' && refusesSystemClaudeProcess(cli.program, [], cli.version.env)) {
+    return null
+  }
   const input = {
     program: cli.program,
     prefixArgs: cli.version.prefixArgs,
@@ -238,6 +246,9 @@ async function updateAgentCli(
     return { ok: false, output: `Run this to update:\n${plan.command}` }
   }
   const command = planCommand(cli, plan)
+  if (agent === 'claude' && refusesSystemClaudeProcess(cli.program, plan.args, cli.env)) {
+    return { ok: false, output: SYSTEM_CLAUDE_REFUSAL, command }
+  }
   let result: UpdaterRun
   const release = await installers.acquire(0)
   try {
