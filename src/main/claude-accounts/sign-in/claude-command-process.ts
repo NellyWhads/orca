@@ -1,3 +1,4 @@
+import { systemClaudePathRefusal } from '../../fork-identity/system-claude-sign-in-guard'
 import { spawnProcess } from '@orca/process-host'
 import { withCliRuntimeOnPath } from '../../../shared/shell/command-resolution/node-cli-command-resolution'
 import {
@@ -53,6 +54,11 @@ export function runClaudeCommandProcess(
   timeoutMs: number,
   options?: ClaudeCommandOptions
 ): Promise<string> {
+  // Fork identity: sign-in and account commands run only in an added account's own home.
+  const refusal = configDir.wslDistro === null && systemClaudePathRefusal(configDir.windowsPath)
+  if (refusal) {
+    return Promise.reject(refusal)
+  }
   return new Promise((resolvePromise, rejectPromise) => {
     const isWindowsHostInteractiveLogin =
       process.platform === 'win32' &&

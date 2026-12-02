@@ -1,5 +1,9 @@
 // A bot's tools on the host that runs it: kept in its home folder, checked and signed in through its
 // agent's own CLI, under the account its next turn uses.
+import {
+  refusesSystemClaudePath,
+  SYSTEM_CLAUDE_REFUSAL
+} from '../fork-identity/system-claude-sign-in-guard'
 import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import { setTimeout as delay } from 'node:timers/promises'
 import { runProcess } from '@orca/process-host'
@@ -52,6 +56,10 @@ const cliEnv = (cli: BotToolsCli): Record<string, string> =>
   cli.agent === 'codex' && cli.accountHome ? { ...cli.env, CODEX_HOME: cli.accountHome } : cli.env
 
 export function runBotToolsCli(cli: BotToolsCli, args: readonly string[], cwd = cli.folder) {
+  // Fork identity: a bot's Claude tools never run on this Mac's own Claude sign-in.
+  if (cli.agent === 'claude' && refusesSystemClaudePath(cli.accountHome)) {
+    return Promise.reject(new Error(SYSTEM_CLAUDE_REFUSAL))
+  }
   return runProcess({
     program: cli.command,
     args: [...cli.prefixArgs, ...args],

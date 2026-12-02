@@ -1,3 +1,4 @@
+import { assertNoSystemClaudeProcess } from '../fork-identity/system-claude-sign-in-guard'
 import { resolveProviderChildEnv, type ProviderProcessLaunch } from './provider-process-launch'
 import { PROVIDER_SPAWN_FAILURE_MARKER } from './provider-spawn-failure-report'
 import { resolveProviderExecPath } from './provider-exec-path'
@@ -285,6 +286,9 @@ export function createProviderSpawnSpec(
   assertGraceWithin('stdin-end', stdinEndGraceMs, PROVIDER_STDIN_END_GRACE_MS)
   assertGraceWithin('SIGTERM', sigtermGraceMs, PROVIDER_SIGTERM_GRACE_MS)
   const supervised = platform !== 'win32'
+  const env = resolveProviderChildEnv(launch, baseEnv)
+  // Fork identity: never a Claude Code child on this Mac's own Claude sign-in.
+  assertNoSystemClaudeProcess(launch.command, launch.args, env)
   return {
     program: supervised ? (ownerExecutable ?? resolveProviderExecPath(platform)) : launch.command,
     args: supervised
@@ -300,7 +304,7 @@ export function createProviderSpawnSpec(
         ]
       : launch.args,
     command: launch.command,
-    env: resolveProviderChildEnv(launch, baseEnv),
+    env,
     cwd: launch.cwd ?? process.cwd(),
     detached: supervised,
     supervised,

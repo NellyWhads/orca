@@ -1,3 +1,4 @@
+import { refusesSystemClaudeProcess } from '../../fork-identity/system-claude-sign-in-guard'
 import {
   hasReachedAppVersion,
   isValidAppVersion
@@ -105,6 +106,12 @@ export async function probeClaudeCliVersion(
     prefixArgs?: readonly string[]
   }
 ): Promise<string | null> {
+  // Fork identity: no `claude --version` on this Mac's own Claude sign-in.
+  if (
+    refusesSystemClaudeProcess(executablePath, launch?.prefixArgs ?? [], launch?.env ?? process.env)
+  ) {
+    return null
+  }
   try {
     const pathKey = process.platform === 'win32' && process.env.Path !== undefined ? 'Path' : 'PATH'
     const executableDir = path.dirname(executablePath)
