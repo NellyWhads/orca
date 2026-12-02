@@ -8,6 +8,16 @@ const FORK_PRODUCT_NAME = 'NellyWhads Orca'
 const FORK_PACKAGE_NAME = 'nellywhads-orca'
 // Keep in sync with FORK_COMPUTER_USE_BUNDLE_ID in the runtime module.
 const FORK_COMPUTER_USE_BUNDLE_ID = 'local.nellywhads.orca.computer-use'
+const FORK_MENU_BAR_BUNDLE_ID = 'local.nellywhads.orca.menu-bar'
+
+/**
+ * "Orca Agents" -> "NellyWhads Orca Agents". macOS names a nested app by its folder in the
+ * Accessibility and Screen Recording lists, permission prompts and Activity Monitor, so the folder,
+ * plist name and executable all carry it. Keep in sync with macHelperAppName in the runtime module.
+ */
+function forkHelperAppName(upstreamName) {
+  return `NellyWhads ${upstreamName}`
+}
 
 /** @param {import('electron-builder').Configuration} base */
 function applyNellyWhadsOrcaIdentity(base) {
@@ -32,4 +42,10 @@ function applyNellyWhadsOrcaIdentity(base) {
   }
 }
 
-module.exports = { applyNellyWhadsOrcaIdentity, FORK_COMPUTER_USE_BUNDLE_ID, FORK_PRODUCT_NAME }
+module.exports = {
+  applyNellyWhadsOrcaIdentity,
+  forkHelperAppName,
+  FORK_COMPUTER_USE_BUNDLE_ID,
+  FORK_MENU_BAR_BUNDLE_ID,
+  FORK_PRODUCT_NAME
+}

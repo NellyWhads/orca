@@ -40,6 +40,13 @@ fi
 
 CONTENTS="$APP_PATH/Contents"
 ELECTRON="$CONTENTS/MacOS/Orca"
+# FORK-ONLY: NellyWhads Orca names its executable and agents helper with its own prefix
+# (config/fork-identity/nellywhads-orca-identity.cjs).
+FORK_PREFIX=""
+if [ ! -x "$ELECTRON" ] && [ -x "$CONTENTS/MacOS/NellyWhads Orca" ]; then
+	ELECTRON="$CONTENTS/MacOS/NellyWhads Orca"
+	FORK_PREFIX="NellyWhads "
+fi
 CLI="$CONTENTS/Resources/app.asar.unpacked/out/cli/index.js"
 
 export ORCA_NODE_OPTIONS="${NODE_OPTIONS-}"
@@ -111,7 +118,13 @@ function read_packaged_version() {
 if [ "${ORCA_DISABLE_BUN_AOT_RUNTIME:-}" != "1" ] &&
 	read_packaged_version "$CONTENTS/Resources/app.asar.unpacked/out/package.json"; then
 	APP_VERSION="$REPLY"
-	for AOT_USER_DATA in "${ORCA_USER_DATA_PATH:-}" "$HOME/Library/Application Support/Orca" "$HOME/Library/Application Support/orca"; do
+	# FORK-ONLY: never borrow the official Orca's runtime.
+	if [ -n "$FORK_PREFIX" ]; then
+		AOT_USER_DATA_DIRS=("${ORCA_USER_DATA_PATH:-}" "$HOME/Library/Application Support/nellywhads-orca")
+	else
+		AOT_USER_DATA_DIRS=("${ORCA_USER_DATA_PATH:-}" "$HOME/Library/Application Support/Orca" "$HOME/Library/Application Support/orca")
+	fi
+	for AOT_USER_DATA in "${AOT_USER_DATA_DIRS[@]}"; do
 		[ -n "$AOT_USER_DATA" ] || continue
 		AOT_DIR="$AOT_USER_DATA/runtime/bun-aot/$APP_VERSION"
 		if [ -f "$AOT_DIR/.cli-enabled" ] && [ -x "$AOT_DIR/orca-runtime" ]; then
@@ -122,8 +135,8 @@ if [ "${ORCA_DISABLE_BUN_AOT_RUNTIME:-}" != "1" ] &&
 	done
 fi
 
-NODE_CONTENTS="$CONTENTS/Helpers/Orca Agents.app/Contents"
-NODE="$NODE_CONTENTS/MacOS/Orca Agents"
+NODE_CONTENTS="$CONTENTS/Helpers/${FORK_PREFIX}Orca Agents.app/Contents"
+NODE="$NODE_CONTENTS/MacOS/${FORK_PREFIX}Orca Agents"
 if [ -x "$NODE" ] && supports_packaged_node; then
 	export ORCA_CLI_ELECTRON_EXECUTABLE="$ELECTRON"
 	unset ELECTRON_RUN_AS_NODE
