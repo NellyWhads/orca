@@ -11,7 +11,8 @@ const AGENT_NAME_GROUPS = [
   'mimo',
   'droid',
   'grok',
-  'cursor'
+  'cursor',
+  'kimi'
 ] as const
 
 type AgentNameGroup = (typeof AGENT_NAME_GROUPS)[number]
@@ -28,7 +29,8 @@ const GROUP_AGENT_IDS: Record<AgentNameGroup, TuiAgent> = {
   mimo: 'mimo-code',
   droid: 'droid',
   grok: 'grok',
-  cursor: 'cursor'
+  cursor: 'cursor',
+  kimi: 'kimi'
 }
 
 /** Route only by host-proven agent identity; titles may mention other agents, and unknown identity must fail closed. */
