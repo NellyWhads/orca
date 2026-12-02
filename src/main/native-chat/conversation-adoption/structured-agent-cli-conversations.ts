@@ -36,6 +36,12 @@ export type StructuredAgentTranscriptImport = {
   }) => Promise<string | null>
   /** Pi handles name the transcript path rather than conversation ID. */
   handleNamesTranscript?: true
+  /** Readies the conversation for the chat's agent once create has chosen it; throws to refuse. */
+  prepareAdoption?: (input: {
+    providerSessionId: string
+    accountHome: AgentSessionAccountHome
+    workspaceCwd: string
+  }) => Promise<void>
 }
 
 /** Relative stores are invalid for both lookup and admission. */

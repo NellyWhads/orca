@@ -5,6 +5,7 @@ import type { NativeCopyCoverage } from '../../native-chat/agent-session-journal
 import { observeAcpForkSupport } from '../capabilities/acp-fork-support'
 import { normalizeAgentProviderSession } from '../../../shared/agent-session/lifecycle/agent-session-resume'
 import { OpenCodeCopyServerRouteError } from '../../../shared/agent-launch/startup/opencode-launch-command'
+import { CursorStoreLayoutError } from '../../cursor/cursor-conversation-store'
 import {
   agentSessionAccountHomesEqual,
   type AgentSessionAccountHome
@@ -81,6 +82,20 @@ export async function copyAcpConversation(
       signal.throwIfAborted()
       await assertCopyAccountSelected(deps, input.accountHome, launch.env, signal)
       signal.throwIfAborted()
+      if (deps.spec.copyConversationForCli) {
+        const copyId = await waitForPromiseWithSignal(
+          deps.spec.copyConversationForCli({
+            providerSessionId: input.providerSessionId,
+            cwd: launch.cwd,
+            env: launch.env
+          }),
+          signal
+        )
+        if (copyId === input.providerSessionId) {
+          throw new Error('The agent returned the original conversation instead of a copy.')
+        }
+        return { sessionId: copyId }
+      }
       connection = acpReleaseWithChild(deps.connect, launch.release)(
         {
           command: launch.command,
@@ -125,6 +140,7 @@ export async function copyAcpConversation(
     } catch (error) {
       if (
         error instanceof AcpCopyAccountMismatchError ||
+        error instanceof CursorStoreLayoutError ||
         error instanceof OpenCodeCopyServerRouteError ||
         error instanceof AgentCliInstallationError
       ) {
