@@ -1,3 +1,4 @@
+import { orcaHomeStateDirName } from '../../shared/fork-identity/nellywhads-orca-identity'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
 import { readFile, rm } from 'node:fs/promises'
 import {
@@ -42,7 +43,7 @@ export function createEncryptedApiKeyFileStore({
   }
 
   function getOrcaDir(): string {
-    return join(homedir(), '.orca')
+    return join(homedir(), orcaHomeStateDirName())
   }
 
   function getApiKeyPath(): string {

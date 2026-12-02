@@ -1,3 +1,4 @@
+import { isForkIdentityActive } from '../fork-identity/nellywhads-orca-identity'
 import type { GlobalSettings } from './global-settings-types'
 import { DEFAULT_EXPERIMENTAL_SETTINGS } from './default-experimental-settings'
 import type { NotificationSettings } from '../notifications/notification-settings-types'
@@ -275,7 +276,8 @@ export function buildDefaultSettings(args: {
     agentYoloDefaultsMigrated: true,
     agentPermissionDefault: 'full-access',
     agentPermissionOverrides: {},
-    agentStatusHooksEnabled: true,
+    // Fork identity: never write hooks into agent homes the installed Orca manages.
+    agentStatusHooksEnabled: !isForkIdentityActive(),
     claudeSubagentNavigationEnabled: true,
     agentWorkspaceTrustEnabled: true,
     agentWorkspaceTrustExistingReposMigrated: true,

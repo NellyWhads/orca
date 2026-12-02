@@ -1,3 +1,7 @@
+import {
+  FORK_WS_PORT,
+  isForkIdentityActive
+} from '../../../shared/fork-identity/nellywhads-orca-identity'
 import { app, type BrowserWindow } from 'electron'
 import { findBundledWebClientRoot } from '../../../shared/web-client/bundled-web-client-root'
 import {
@@ -51,7 +55,9 @@ function installRuntimeRpc(
     throw new Error(`Invalid ORCA_E2E_RUNTIME_WS_PORT value: ${requestedE2EWsPort}`)
   }
   // STA-1511: separate dev port from packaged Orca so pairing/repro URLs do not fall back unpredictably.
-  const devWsPort = !app.isPackaged && !isE2E ? 6769 : undefined
+  // Fork identity: its own preferred port, so phones paired with the installed Orca never reach it.
+  const devWsPort =
+    !app.isPackaged && !isE2E ? 6769 : !isE2E && isForkIdentityActive() ? FORK_WS_PORT : undefined
   const pinnedBindHost = resolveServePinnedBindHost({
     orcadSidecar: isOrcadSidecarLaunch(),
     serveOptions
