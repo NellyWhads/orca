@@ -1,4 +1,5 @@
 import { createCodexMcpApps } from '../mcp-apps/codex-mcp-apps'
+import { codexCommandOutputs } from '../items/codex-command-output-feed'
 import { copyCodexConversation } from '../../codex-conversation-copy'
 import { readCodexSessionAccountUsage } from './codex-session-account-usage'
 import { manageCodexSessionMcp } from './codex-session-mcp'
@@ -191,6 +192,7 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
     this.sessions.get(sessionId)?.backgroundTasks.state
 
   relayOpenWork = backgroundStops.codexRelayOpenWork(this.sessions)
+  commandOutputs = codexCommandOutputs(this.sessions)
   keptLaunchOutgrown: NonNullable<SessionAdapter['keptLaunchOutgrown']> = (id, outdated, owes) => {
     const s = this.sessions.get(id)
     return s && !s.ended ? s.connection.relay?.launchOutgrown?.(outdated, owes) : undefined

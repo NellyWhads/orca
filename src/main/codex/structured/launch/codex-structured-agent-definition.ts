@@ -1,6 +1,7 @@
 import type { DirectoryAccountAgentDefinition } from '../../../native-chat/agent-session-wire/providers/structured-agent-definition'
 import { CODEX_STRUCTURED_HANDLE_NAMESPACE } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import { isCodexTurnOptionKey } from '../turns/codex-turn-option-keys'
+import { CODEX_COMMAND_TOOL_NAMES } from '../items/codex-command-action-class'
 import { managedAgentCli } from '../../../managed-agent-cli/managed-agent-cli-registry'
 
 export const CODEX_STRUCTURED_AGENT: DirectoryAccountAgentDefinition = {
@@ -22,7 +23,9 @@ export const CODEX_STRUCTURED_AGENT: DirectoryAccountAgentDefinition = {
     imagePrompts: true,
     steering: 'inject',
     // Approval and sandbox policy ride on the thread; the app-server enforces them.
-    approvalEnforcement: 'provider'
+    approvalEnforcement: 'provider',
+    // Every command row, whatever Codex classed it as; each streams its 2 s saved preview too.
+    liveCommandOutput: { tools: CODEX_COMMAND_TOOL_NAMES, runningOutputIsPreview: true }
   },
   restingOptions: {
     acceptsKey: isCodexTurnOptionKey,

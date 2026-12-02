@@ -3,6 +3,7 @@ import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/h
 import type { AgentJournalRenderItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StructuredSessionBackgroundTasksView } from '../../../../../shared/agent-session/view/structured-session-background-tasks-view'
 import type { StructuredSessionTaskStop } from '../tools/tasks/use-structured-session-task-stop'
+import { useHostStructuredAgent } from '@/runtime/native-chat/agent-catalogs/use-host-structured-agent'
 import { closeNativeChatCommand, useNativeChatOpenCommand } from './native-chat-open-command'
 import { journaledCommandTask } from './native-chat-command-journal-task'
 import { NativeChatCommandOutputProvider } from './native-chat-command-output-context'
@@ -11,6 +12,7 @@ import { NativeChatCommandSheetHeader } from './NativeChatCommandSheetHeader'
 
 /** A structured chat's command output scope and its open command sheet's header, which shares the dock's Stop. */
 export function useNativeChatCommandSheet({
+  agent,
   target,
   sessionId,
   paneKey,
@@ -19,6 +21,7 @@ export function useNativeChatCommandSheet({
   journalItems,
   stop
 }: {
+  agent: string
   target: RuntimeClientTarget
   sessionId: string
   paneKey: string
@@ -29,6 +32,7 @@ export function useNativeChatCommandSheet({
   stop: StructuredSessionTaskStop
 }): (pane: React.ReactNode) => React.ReactNode {
   const command = useNativeChatOpenCommand(paneKey)
+  const liveOutput = useHostStructuredAgent(target, agent)?.capabilities.liveCommandOutput
   const titleId = useId()
   const sessionRef = useRef({ paneKey, sessionKey })
   useEffect(() => {
@@ -75,6 +79,7 @@ export function useNativeChatCommandSheet({
       paneKey={paneKey}
       tasks={tasks}
       settledTasks={settledTasks}
+      liveOutput={liveOutput}
     >
       <NativeChatCommandSheetHeaderContext value={chrome}>
         {pane}

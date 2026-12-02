@@ -30,6 +30,7 @@ const NO_CLEARS = { clears: 0 }
 /** A structured chat as its session mounts it: each update builds a new controller. */
 function Chat(_props: { update: number }) {
   const subagents = useStructuredNativeChatSubagents({
+    agent: 'claude',
     sessionId: 'session-1',
     target: LOCAL,
     paneKey: 'tab_chat:pane',

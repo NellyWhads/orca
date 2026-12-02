@@ -30,6 +30,7 @@ import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-d
 import { NativeChatToolOutput } from './NativeChatToolOutput'
 import { NativeChatLiveCommandTail } from '../../commands/NativeChatLiveCommandTail'
 import { isRunningShellCall } from '../../commands/native-chat-running-shell-calls'
+import { useNativeChatLiveCommandOutput } from '../../commands/native-chat-command-output-context'
 
 const TARGET_CLASS =
   'min-w-0 truncate text-chat-foreground transition-colors group-hover/tool-line:text-chat-foreground-strong'
@@ -88,6 +89,7 @@ export function NativeChatToolLine({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const { open: expanded, setOpen: setExpanded } = useNativeChatDisclosure(disclosureKey, false)
+  const liveOutput = useNativeChatLiveCommandOutput()
 
   const view = useMemo(
     () =>
@@ -112,7 +114,9 @@ export function NativeChatToolLine({
   const fullCommand = label?.commandDetail ?? null
   const commandAlone = label?.command === true && label.verb !== null && label.target.length > 0
   // A shell command still running streams its output here until its result arrives and takes over.
-  const liveCallId = isRunningShellCall(block, result !== undefined) ? block.callId : null
+  const liveCallId = isRunningShellCall(block, result !== undefined, liveOutput)
+    ? block.callId
+    : null
 
   return (
     <div>
@@ -184,7 +188,8 @@ export function NativeChatToolLine({
         <NativeChatExpandable open={expanded}>
           <ToolLineDetail
             block={block}
-            body={body}
+            // The tail already shows a running command's output; its saved preview would repeat it.
+            body={liveCallId === null ? body : undefined}
             fullCommand={fullCommand}
             commandLanguage={label?.commandLanguage ?? null}
             results={results}

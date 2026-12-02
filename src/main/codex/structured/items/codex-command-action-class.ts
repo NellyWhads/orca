@@ -14,6 +14,15 @@ const COMMAND_ACTION_CLASSES = new Map<string, CommandActionClass>([
   ['listFiles', { name: 'list', keys: { path: 'directory' } }]
 ])
 
+/** A command row's name when Codex gives no single class for it. */
+export const CODEX_SHELL_TOOL_NAME = 'shell'
+
+/** Every name a command row can carry. */
+export const CODEX_COMMAND_TOOL_NAMES: readonly string[] = [
+  CODEX_SHELL_TOOL_NAME,
+  ...[...COMMAND_ACTION_CLASSES.values()].map((entry) => entry.name)
+]
+
 /** Mixed action classes retain the full shell command; matching classes keep only agreed fields. */
 export function commandActionFacts(
   item: CodexThreadItem
