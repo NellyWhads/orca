@@ -15,7 +15,7 @@ import { CODEX_ASYNC_QUESTION_TOOL } from '../../../../shared/native-chat/input/
 import { journalPayload } from '../../../native-chat/agent-session-journal/item-lifecycle/journal-payload-bounds'
 import { unhandledProviderFrameJournalItem } from '../../../native-chat/agent-session-wire/providers/unhandled-provider-frame'
 import { codexImageItemBody } from './codex-image-item-translation'
-import { commandActionFacts } from './codex-command-action-class'
+import { CODEX_SHELL_TOOL_NAME, commandActionFacts } from './codex-command-action-class'
 import {
   codexCollabAgentToolCallBody,
   type CodexHelperName
@@ -82,7 +82,7 @@ function commandItem(item: CodexThreadItem): CodexJournalItem {
   return {
     body: {
       kind: 'tool-call',
-      name: parsed?.name ?? 'shell',
+      name: parsed?.name ?? CODEX_SHELL_TOOL_NAME,
       callId: item.id,
       // Preserve raw execution details alongside the classified label.
       input: { command: item.command ?? null, cwd: item.cwd ?? null, ...parsed?.fields },

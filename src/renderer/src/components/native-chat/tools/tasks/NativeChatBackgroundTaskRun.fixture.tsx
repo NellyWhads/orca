@@ -5,6 +5,8 @@ import { nativeChatAppearanceStyle } from '../../appearance/native-chat-appearan
 import { NativeChatCommandOutputProvider } from '../../commands/native-chat-command-output-context'
 import { NativeChatBackgroundTaskRun } from './NativeChatBackgroundTaskRun'
 
+const CLAUDE_LIVE_OUTPUT = { tools: ['Bash'] }
+
 const now = Date.now()
 const build: NativeChatBackgroundTaskBlock = {
   type: 'background-task',
@@ -38,6 +40,7 @@ export const readableAndPlainRows = defineFixture({
         paneKey="fixture:pane"
         tasks={readable}
         settledTasks={[]}
+        liveOutput={CLAUDE_LIVE_OUTPUT}
       >
         <NativeChatBackgroundTaskRun block={build} />
         <NativeChatBackgroundTaskRun block={server} />

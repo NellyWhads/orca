@@ -1,3 +1,4 @@
+import { codexCommandOutputs, observeCodexCommandOutput } from '../items/codex-command-output-feed'
 import { copyCodexConversation } from '../../codex-conversation-copy'
 import { readCodexSessionAccountUsage } from './codex-session-account-usage'
 import { manageCodexSessionMcp } from './codex-session-mcp'
@@ -169,6 +170,8 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
       turnEnd.publishCodexTurnOpened(session, event, this.sessions)
       // Only an admitted turn end settles; a refused one settles on the retry that lands.
       turnEnd.settleCodexSendsInEndedTurn(session, event)
+      // Before the roster publishes, so a command it lists is already readable.
+      observeCodexCommandOutput(session, event)
       // Child records observe refused frames only after a retry reaches the journal.
       session.backgroundTasks.observe(event, session.prompts.takeAbandonedCommands())
       // After the journal and the parent's republished row, never ahead of either.
@@ -186,6 +189,7 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
     this.sessions.get(sessionId)?.backgroundTasks.state
 
   relayOpenWork = backgroundStops.codexRelayOpenWork(this.sessions)
+  commandOutputs = codexCommandOutputs(this.sessions)
   keptLaunchOutgrown: NonNullable<SessionAdapter['keptLaunchOutgrown']> = (id, outdated, owes) => {
     const s = this.sessions.get(id)
     return s && !s.ended ? s.connection.relay?.launchOutgrown?.(outdated, owes) : undefined

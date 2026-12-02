@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { commandOutputReadWindow, decodeCommandOutputBytes } from './claude-command-output-chunk'
+import { commandOutputReadWindow, decodeCommandOutputBytes } from './command-output-window'
 
 const MIB = 1024 * 1024
 

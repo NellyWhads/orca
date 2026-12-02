@@ -1,3 +1,10 @@
+export type AgentSessionLiveCommandOutput = {
+  /** Tool names as the transcript shows them. */
+  tools: readonly string[]
+  /** A running call's saved output is only a preview, so the live view shows over it. */
+  runningOutputIsPreview?: true
+}
+
 /** Branch on declared capabilities, not agent names. Sessions may narrow them (legacy Codex history cannot rewind), never widen them; plain data crosses the wire unchanged. */
 export type AgentSessionCapabilities = {
   /** Roll the conversation back to before a turn. */
@@ -21,6 +28,8 @@ export type AgentSessionCapabilities = {
   /** A message sent while a turn runs: handed to the running agent at once (`inject`), or held by
    *  Orca and sent as the next prompt once the turn ends (`queue`). */
   steering: 'inject' | 'queue'
+  /** Running calls of these tools stream output through `agentSession.readCommandOutput`, named by call id. */
+  liveCommandOutput?: AgentSessionLiveCommandOutput
   /** provider enforces its launch permission setting; orca answers emitted requests by the session setting. Provider settings still control when requests are emitted, so this is not sandboxing. */
   approvalEnforcement: 'provider' | 'orca'
 }

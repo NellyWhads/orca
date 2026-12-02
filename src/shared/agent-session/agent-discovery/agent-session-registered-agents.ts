@@ -26,6 +26,9 @@ export type AgentSessionAgentsResult = {
 /** Bounds one reply; no host registers anywhere near this many agents. */
 const MAX_REGISTERED_AGENTS = 128
 
+const MAX_LIVE_OUTPUT_TOOLS = 32
+const MAX_LIVE_OUTPUT_TOOL_NAME = 128
+
 // An absent flag is a capability the host did not claim.
 const capabilityFlag = lazyZodSchema(() => z.boolean().optional().default(false))
 
@@ -40,6 +43,16 @@ const registeredAgentSchema = lazyZodSchema(() =>
       mcpServers: z.literal(true).optional().catch(undefined),
       contextUsage: capabilityFlag,
       imagePrompts: capabilityFlag,
+      // Anything unreadable reads as absent: no live command views, as on older hosts.
+      liveCommandOutput: z
+        .object({
+          tools: z
+            .array(z.string().min(1).max(MAX_LIVE_OUTPUT_TOOL_NAME))
+            .max(MAX_LIVE_OUTPUT_TOOLS),
+          runningOutputIsPreview: z.literal(true).optional().catch(undefined)
+        })
+        .optional()
+        .catch(undefined),
       // An unknown fork level reads as absent: the host never forks for this client.
       fork: z.enum(['checkpoint', 'tip']).optional().catch(undefined),
       // Holding a follow-up until the turn ends never interrupts one the client cannot reason about.

@@ -1,3 +1,5 @@
+import { CommandOutputBuffer } from '../../native-chat/agent-session-wire/command-output/command-output-buffer'
+import { observePiCommandOutput } from './rpc-command-output-feed'
 import type { PiRpcConnection, PiRpcSessionDeps } from './rpc-session-contracts'
 import type { ProviderProcessLaunch } from '../../provider-process/provider-process-launch'
 import { withStructuredHistoryInvocation } from '../../native-chat/agent-session-wire/acquisition/structured-agent-session-history-invocation'
@@ -30,6 +32,8 @@ export class PiRpcSession {
   readonly turns: PiRpcTurns
   private readonly joinedTurns: PiRpcJoinedTurns
   readonly dialogs: PiRpcDialogCallbacks
+  /** Shell commands' live output, for the live command views. */
+  readonly commandOutput = new CommandOutputBuffer()
   readonly selected = new Map<string, string>()
   /** Hold sends from handover through settlement. */
   readonly heldSends = new Set<string>()
@@ -117,10 +121,14 @@ export class PiRpcSession {
       deps.openConnection ?? ((spec, handlers) => new JsonlRpcAgentConnection(spec, handlers))
     )(launch, {
       peer: PI_RPC_PEER_OPTIONS,
-      onRecord: (frame) =>
-        frame.type === 'extension_ui_request'
-          ? this.dialogs.receive(frame)
-          : this.turns.receive(frame),
+      onRecord: (frame) => {
+        if (frame.type === 'extension_ui_request') {
+          this.dialogs.receive(frame)
+          return
+        }
+        this.turns.receive(frame)
+        observePiCommandOutput(this.commandOutput, frame)
+      },
       onOversizedEvent: (type, prefix) => this.turns.skipped(type, prefix),
       onClose: (error) => this.fail(error),
       onDiagnostic: (message) =>

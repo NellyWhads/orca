@@ -1,5 +1,8 @@
 import type { DirectoryAccountAgentDefinition } from '../native-chat/agent-session-wire/providers/structured-agent-definition'
 
+/** Pi's shell tools, whose running calls stream a rolling tail of their output. */
+export const PI_LIVE_OUTPUT_TOOLS: readonly string[] = ['bash', 'powershell']
+
 export const PI_RPC_AGENT: DirectoryAccountAgentDefinition = {
   agent: 'pi',
   handleTransport: 'jsonl-rpc',
@@ -14,7 +17,8 @@ export const PI_RPC_AGENT: DirectoryAccountAgentDefinition = {
     contextUsage: true,
     imagePrompts: true,
     steering: 'inject',
-    approvalEnforcement: 'provider'
+    approvalEnforcement: 'provider',
+    liveCommandOutput: { tools: PI_LIVE_OUTPUT_TOOLS, runningOutputIsPreview: true }
   },
   restingOptions: {
     acceptsKey: (key) => key === 'model' || key === 'effort',
