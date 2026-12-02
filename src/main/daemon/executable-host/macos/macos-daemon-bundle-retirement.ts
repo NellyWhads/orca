@@ -2,7 +2,7 @@ import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { rm } from '../../../filesystem/asar-transparent-fs'
-import { MAC_TERMINAL_HOST_BUNDLE } from './macos-daemon-bundle'
+import { MAC_RUST_TERMINAL_HOST_BUNDLE, MAC_TERMINAL_HOST_BUNDLE } from './macos-daemon-bundle'
 
 const LSREGISTER =
   '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
@@ -31,7 +31,13 @@ export async function retireUnusedMacDaemonCopy(directory: string): Promise<void
     const parent = join(directory, 'app.noindex')
     const bundles = await readdir(parent).catch(() => [])
     for (const bundle of bundles) {
-      if (bundle !== MAC_TERMINAL_HOST_BUNDLE && bundle !== 'Orca Terminal Host.app') {
+      if (
+        bundle !== MAC_TERMINAL_HOST_BUNDLE &&
+        bundle !== 'Orca Terminal Host.app' &&
+        // FORK-ONLY: the NellyWhads-named Rust host, and copies made before the helpers took the name.
+        bundle !== MAC_RUST_TERMINAL_HOST_BUNDLE &&
+        bundle !== 'Orca Agents.app'
+      ) {
         continue
       }
       await runProcess({

@@ -19,8 +19,10 @@ const {
   giveMacExecutableUniqueUuid
 } = require('../../desktop-distribution/macos/macos-executable-uuid.cjs')
 
-const MAC_TERMINAL_HOST_NAME = 'Orca Agents'
-const MAC_TERMINAL_HOST_EXECUTABLE = 'Orca Agents'
+// FORK-ONLY: the agents helper carries the NellyWhads name (config/fork-identity).
+const { forkHelperAppName } = require('../../../fork-identity/nellywhads-orca-identity.cjs')
+const MAC_TERMINAL_HOST_NAME = forkHelperAppName('Orca Agents')
+const MAC_TERMINAL_HOST_EXECUTABLE = MAC_TERMINAL_HOST_NAME
 const macTerminalHostSignIgnore = [`/Contents/Helpers/${MAC_TERMINAL_HOST_NAME}\\.app(/|$)`]
 const NODE_PTY_FILES = [
   'package.json',

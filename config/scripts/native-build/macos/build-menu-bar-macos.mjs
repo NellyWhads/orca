@@ -2,6 +2,10 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { buildSwiftCliHelper } from './swift-cli-helper-macos.mjs'
+import forkIdentity from '../../../fork-identity/nellywhads-orca-identity.cjs'
+
+// FORK-ONLY: the menu-bar helper carries the NellyWhads name and id (config/fork-identity).
+const menuBarName = forkIdentity.forkHelperAppName('Orca Menu Bar')
 
 export function menuBarBuildIdentity(repoRoot) {
   const hash = createHash('sha256')
@@ -29,7 +33,7 @@ export function buildDevMenuBarApp(parentAppPath, parentBundleId) {
 
 export function buildMenuBarApp({
   appPath,
-  bundleId = 'com.stablyai.orca.menu-bar',
+  bundleId = forkIdentity.FORK_MENU_BAR_BUNDLE_ID,
   singleArch = false
 } = {}) {
   if (process.platform !== 'darwin') {
@@ -60,8 +64,8 @@ export function buildMenuBarApp({
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>orca-menu-bar</string>
 <key>CFBundleIdentifier</key><string>${escape(bundleId)}</string>
-<key>CFBundleName</key><string>Orca Menu Bar</string>
-<key>CFBundleDisplayName</key><string>Orca Menu Bar</string>
+<key>CFBundleName</key><string>${escape(menuBarName)}</string>
+<key>CFBundleDisplayName</key><string>${escape(menuBarName)}</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleVersion</key><string>${escape(version)}</string>
 <key>CFBundleShortVersionString</key><string>${escape(version)}</string>
