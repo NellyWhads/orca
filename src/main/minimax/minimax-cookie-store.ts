@@ -1,3 +1,4 @@
+import { orcaHomeStateDirName } from '../../shared/fork-identity/nellywhads-orca-identity'
 import {
   inCredentialFileOrder,
   credentialFileExists,
@@ -21,7 +22,7 @@ type MiniMaxCookieEnvelope = {
 }
 
 function getOrcaDir(): string {
-  return join(homedir(), '.orca')
+  return join(homedir(), orcaHomeStateDirName())
 }
 
 export function getMiniMaxCookiePath(): string {

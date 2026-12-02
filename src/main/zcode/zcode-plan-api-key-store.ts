@@ -1,3 +1,4 @@
+import { orcaHomeStateDirName } from '../../shared/fork-identity/nellywhads-orca-identity'
 import {
   inCredentialFileOrder,
   credentialFileExists,
@@ -21,7 +22,7 @@ type ZcodePlanApiKeyEnvelope = {
 }
 
 export function getZcodePlanApiKeyPath(): string {
-  return join(homedir(), '.orca', ZCODE_PLAN_API_KEY_FILE)
+  return join(homedir(), orcaHomeStateDirName(), ZCODE_PLAN_API_KEY_FILE)
 }
 
 function encodeApiKeyEnvelope(kind: ZcodePlanApiKeyEnvelope['kind'], payload: Buffer): string {

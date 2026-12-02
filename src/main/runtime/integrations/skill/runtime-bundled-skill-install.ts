@@ -1,3 +1,4 @@
+import { isForkIdentityActive } from '../../../../shared/fork-identity/nellywhads-orca-identity'
 import type {
   BundledSkillAutoUpdateRequest,
   BundledSkillInstallResult,
@@ -70,6 +71,10 @@ export async function autoUpdateLocalBundledSkills(
   host: RuntimeSkillCommandHost,
   { names, recordOnly }: BundledSkillAutoUpdateRequest
 ): Promise<BundledSkillInstallResult> {
+  // Fork identity: the skills in agent homes belong to the installed Orca; never rewrite them silently.
+  if (isForkIdentityActive()) {
+    return { scope: 'global', skills: [] }
+  }
   const input = await appInput(host, {})
   const result = await autoUpdateInstalledBundledSkills({
     ...input,

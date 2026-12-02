@@ -1310,3 +1310,7 @@ function findInstalledMacSigningIdentity(keychainFile) {
   } catch {}
   return null
 }
+
+// FORK-ONLY: every fork build packages as "NellyWhads Orca", beside the official Orca.
+const { applyNellyWhadsOrcaIdentity } = require('./fork-identity/nellywhads-orca-identity.cjs')
+module.exports = applyNellyWhadsOrcaIdentity(module.exports)
