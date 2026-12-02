@@ -4,6 +4,7 @@ import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environm
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { defaultProjectsDirectory } from '../../../runtime/repositories/default-create-project-parent'
 import { createLocalProjectRecord } from '../../../workspaces/catalog/local-project-record'
+import { isForkIdentityActive } from '../../../../shared/fork-identity/nellywhads-orca-identity'
 
 function isErrnoCode(error: unknown, code: string): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === code
@@ -157,6 +158,11 @@ export async function discardInitialHomeProject(home: Repo): Promise<void> {
 export async function createInitialHomeProject(
   reservationFile?: string
 ): Promise<Repo | undefined> {
+  // Fork identity: no auto-added Home project, so no chat opens (and probes Claude's models on this
+  // Mac's own sign-in) by itself at first launch. The user adds a folder to start.
+  if (isForkIdentityActive()) {
+    return undefined
+  }
   let path = reservationFile && (await readReservedHomeFolder(reservationFile))
   if (!path) {
     let reservation: HomeReservation

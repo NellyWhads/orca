@@ -1,4 +1,5 @@
 import { homedir } from 'node:os'
+import { refusesSystemClaudeProcess } from '../fork-identity/system-claude-sign-in-guard'
 import type { AgentCliUpdateAgent } from '../../shared/agent-launch/installation/agent-cli-update'
 import { PrioritySemaphore } from '../../shared/concurrency/priority-semaphore'
 import type { OwnAgentCli } from './agent-cli-own-install'
@@ -22,6 +23,10 @@ export async function installedVersion(
   cli: OwnAgentCli,
   recheck: boolean | 'fresh' = false
 ): Promise<string | null> {
+  // Fork identity: no `claude --version` on this Mac's own Claude sign-in.
+  if (agent === 'claude' && refusesSystemClaudeProcess(cli.program, [], cli.version.env)) {
+    return null
+  }
   const input = {
     program: cli.program,
     prefixArgs: cli.version.prefixArgs,

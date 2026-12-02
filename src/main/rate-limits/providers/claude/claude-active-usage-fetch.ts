@@ -1,3 +1,7 @@
+import {
+  refusesSystemClaudePath,
+  SYSTEM_CLAUDE_REFUSAL
+} from '../../../fork-identity/system-claude-sign-in-guard'
 import type {
   ProviderRateLimits,
   UsageRateLimitMetadata
@@ -58,6 +62,13 @@ async function readActiveClaudeRateLimits(
   }
   if (options?.signal?.aborted) {
     return abortedClaudeRateLimitResult()
+  }
+  // Fork identity: no keychain read or usage request for this Mac's own Claude sign-in.
+  if (refusesSystemClaudePath(options?.authPreparation?.envPatch.CLAUDE_CONFIG_DIR)) {
+    return makeClaudeUsageResult('unavailable', SYSTEM_CLAUDE_REFUSAL, {
+      failureKind: 'missing-credentials',
+      attemptedSources: []
+    })
   }
   const [auth, prov] = [options?.authPreparation, options?.authPreparation?.provenance ?? 'system']
   const [home, credOpts] = [

@@ -1,4 +1,6 @@
 import { checkSavedAccounts, checkCopiedAddress } from '../setup/claude-profile-copied-address'
+import { isForkIdentityActive } from '../../../../shared/fork-identity/nellywhads-orca-identity'
+import { SYSTEM_CLAUDE_REFUSAL } from '../../../fork-identity/system-claude-sign-in-guard'
 import {
   claudeAccountUsagePreparation,
   claudeHostLaunchEnv,
@@ -218,6 +220,10 @@ export class ClaudeProfileRouter {
     // Login changes since publication can change the route.
     this.writePointer()
     let profile = this.routedProfile()
+    // Fork identity: no launch on this Mac's own Claude sign-in; an added account is required.
+    if (!profile && isForkIdentityActive()) {
+      throw new Error(SYSTEM_CLAUDE_REFUSAL)
+    }
     while (profile) {
       const id = profile.accountId
       const error = await this.prepareManagedLaunch(profile).catch((error: unknown) => error)
