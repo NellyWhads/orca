@@ -17,6 +17,7 @@ import {
   type CodexListedBackgroundTerminals
 } from './codex-background-command-tracker'
 import { CodexChildWorkEvidence } from './codex-child-work-evidence'
+import { observeCodexCommandOutput } from '../items/codex-command-output-feed'
 import type { CodexAbandonedCommand } from '../prompts/codex-prompt-registry'
 import type { CodexStructuredSessionAdapterDeps } from '../session-lifecycle/codex-structured-session-state'
 import { boundSubagentLabel } from '../../../native-chat/agent-session-journal/item-lifecycle/journal-subagent-item'
@@ -153,6 +154,8 @@ export class CodexBackgroundTaskTracker {
     event: CodexBackgroundTaskEvent,
     unapproved: readonly CodexAbandonedCommand[] = []
   ): boolean {
+    // Before the roster publishes, so a command it lists is already readable.
+    observeCodexCommandOutput(this, event)
     const itemEvent = event.method === 'item/started' || event.method === 'item/completed'
     const command = itemEvent ? this.commands.observe(event) : null
     const frame = readCodexBackgroundTaskFrame(event, this.primaryThreadId)

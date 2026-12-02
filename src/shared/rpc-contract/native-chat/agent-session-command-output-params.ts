@@ -4,8 +4,10 @@ import { SessionId } from '../structured-agent-session/structured-agent-session-
 
 // Clients name a task or call, never a path, so they cannot steer the host to read another file.
 
-/** Provider task ids and tool-call ids are short opaque tokens; anything else is refused. */
-const CommandOutputId = lazyZodSchema(() => z.string().regex(/^[A-Za-z0-9_-]{1,128}$/))
+/** Provider task ids and tool-call ids are short opaque tokens; anything else is refused. Codex
+ *  task ids join percent-encoded parts with `:`, and Pi's OpenAI call ids join two with `|`; none
+ *  may hold a path separator or a dot. */
+const CommandOutputId = lazyZodSchema(() => z.string().regex(/^[A-Za-z0-9_:%|-]{1,256}$/))
 
 export const ReadCommandOutputParams = lazyZodSchema(() =>
   z

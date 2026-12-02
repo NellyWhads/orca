@@ -91,6 +91,7 @@ export const agyCommandExpanded = defineFixture({
     await new Promise((resolve) => setTimeout(resolve, 400))
   }
 })
+const CLAUDE_LIVE_OUTPUT = { tools: ['Bash'] }
 
 /** The reported failure opened: the full command and where its log lives. */
 export const reportedFailureExpanded = defineFixture({
@@ -181,6 +182,7 @@ export const readableAndPlainRows = defineFixture({
         paneKey="fixture:pane"
         tasks={readable}
         settledTasks={[]}
+        liveOutput={CLAUDE_LIVE_OUTPUT}
       >
         <NativeChatBackgroundTaskRun block={build} />
         <NativeChatBackgroundTaskRun block={server} />

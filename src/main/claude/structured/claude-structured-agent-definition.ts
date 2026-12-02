@@ -23,7 +23,8 @@ export const CLAUDE_STRUCTURED_AGENT: DirectoryAccountAgentDefinition = {
     contextUsage: true,
     imagePrompts: true,
     steering: 'inject',
-    approvalEnforcement: 'provider'
+    approvalEnforcement: 'provider',
+    liveCommandOutput: { tools: ['Bash'] }
   },
   restingOptions: {
     acceptsKey: isClaudeStructuredOptionKey,

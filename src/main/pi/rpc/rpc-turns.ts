@@ -16,6 +16,7 @@ import { piRpcSkippedEvent, type PiRpcMessage } from './rpc-protocol'
 import { placePiRpcIdleRows, showPiRpcIdleRows } from './rpc-idle-rows'
 import type { PiRpcTurnDeps } from './rpc-session-contracts'
 import { interpretReplayedPiPromptReply, piTurnEndEvents } from './relay/pi-relay-reattach'
+import { observePiCommandOutput } from './rpc-command-output-feed'
 
 /** Prompt replies can be idless and arrive after dialogs; they have no elapsed-time deadline. */
 export class PiRpcTurns {
@@ -113,6 +114,7 @@ export class PiRpcTurns {
     if (this.ended) {
       return
     }
+    observePiCommandOutput(this, frame)
     const at = Date.now()
     switch (frame.type) {
       case 'response':
