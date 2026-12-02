@@ -142,6 +142,13 @@ export async function resolveStructuredAgentSessionAdoptionForCreate(
         source: { providerSessionId: input.providerSessionId, workspaceCwd: input.workspaceCwd }
       })
     ])
+    if (input.prepareForResume) {
+      await input.transcriptImport.prepareAdoption?.({
+        providerSessionId: input.providerSessionId,
+        accountHome: prepared.accountHome,
+        workspaceCwd: folder
+      })
+    }
     return { ...prepared, conversationName, folder }
   } catch (error) {
     if (isAgentSessionRefusalError(error)) {

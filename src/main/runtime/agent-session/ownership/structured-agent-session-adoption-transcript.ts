@@ -22,6 +22,8 @@ export type StructuredAgentSessionAdoptionInput = {
   conversationName?: string
   resolveTranscriptSource?: () => StructuredAgentCliSourceLocator
   prepareCodexResume?: NativeCodexResumePreparation
+  /** Run the importer's `prepareAdoption`; only a chat that resumes the conversation sets it. */
+  prepareForResume?: true
 }
 
 /** The transcript and account home a resume adopts, found the way create finds them. */

@@ -5,6 +5,7 @@ import type { NativeCopyCoverage } from '../../native-chat/agent-session-journal
 import { observeAcpForkSupport } from '../capabilities/acp-fork-support'
 import { normalizeAgentProviderSession } from '../../../shared/agent-session/lifecycle/agent-session-resume'
 import { OpenCodeCopyServerRouteError } from '../../../shared/agent-launch/startup/opencode-launch-command'
+import { AgentCliStoreLayoutError, copyConversationWithCli } from './acp-cli-conversation-copy'
 import {
   agentSessionAccountHomesEqual,
   type AgentSessionAccountHome
@@ -100,6 +101,11 @@ export async function copyAcpConversation(
       signal.throwIfAborted()
       await assertCopyAccountSelected(deps, input.accountHome, launch.env, signal)
       signal.throwIfAborted()
+      const cliCopy = await copyConversationWithCli(deps.spec, input, launch, signal)
+      if (cliCopy) {
+        completed = true
+        return cliCopy
+      }
       const processCwd = await waitForPromiseWithSignal(acpProcessCwd(launch), signal)
       signal.throwIfAborted()
       copySlot = await launch.spec.prepareCopyStore?.({
@@ -183,6 +189,7 @@ export async function copyAcpConversation(
     } catch (error) {
       if (
         error instanceof AcpCopyAccountMismatchError ||
+        error instanceof AgentCliStoreLayoutError ||
         error instanceof OpenCodeCopyServerRouteError ||
         error instanceof AgentCliInstallationError
       ) {

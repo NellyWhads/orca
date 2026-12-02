@@ -55,6 +55,7 @@ export type {
   AcpConversationBackendReplacementDetail,
   AcpConversationBackendReplacementReason
 } from './acp-conversation-backend-contract'
+import type { CopyConversationForCli } from '../conversation-copy/acp-cli-conversation-copy'
 
 /** Where preparation left a login several saved accounts share (`AcpLaunchAccount`): `key` is the
  *  account the launch runs on, `target` the selection it prepared for, `failure` why they differ. */
@@ -239,6 +240,8 @@ export type AcpLaunchSpec = AcpToolFreeStore & {
   compactSession?: (run: AcpSessionCompactionRun) => Promise<void>
   /** The agent's `/compact` honours text after the command; others would silently drop it. */
   compactionInstructions?: true
+  /** See CopyConversationForCli. */
+  copyConversationForCli?: CopyConversationForCli
   /** Rejects copy arguments that route the CLI away from the copy's store. */
   assertCopyLaunchArgs?: (args: readonly string[], prefixArgs?: readonly string[]) => void
   /** How the agent names each turn its reopen replays, when a reopened chat catches up on the

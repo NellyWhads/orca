@@ -11,6 +11,7 @@ import { readOpenCodeNativeChatTranscriptFull } from '../../transcript-history/o
 import { prepareHermesImport } from './journal-hermes-import'
 import { prepareAntigravityImport } from './journal-antigravity-import'
 import { prepareDroidImport } from './journal-droid-import'
+import { prepareCursorImport } from './journal-cursor-import'
 import { prepareKimiImport } from './journal-kimi-import'
 import { prepareDshImport } from './journal-dsh-import'
 import { createNewestItemWindow } from './journal-newest-item-window'
@@ -110,6 +111,9 @@ export async function prepareLegacyTranscriptImport(input: {
   }
   if (input.agent === 'dsh') {
     return prepareDshImport(input.sessionId, options, limits, MAX_LEGACY_IMPORT_RETAINED_BYTES)
+  }
+  if (input.agent === 'cursor') {
+    return prepareCursorImport(input.sessionId, options, limits, MAX_LEGACY_IMPORT_RETAINED_BYTES)
   }
   const transcriptAgent =
     input.agent === 'pi' ? 'omp' : resolveNativeChatTranscriptAgent(input.agent)
