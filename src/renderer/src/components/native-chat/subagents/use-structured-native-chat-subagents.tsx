@@ -17,12 +17,14 @@ import { useNativeChatCommandSheet } from '../commands/use-native-chat-command-s
 
 /** A structured chat's agents strip and its subagent sheet, which share the strip's one Stop. */
 export function useStructuredNativeChatSubagents({
+  agent,
   sessionId,
   target,
   paneKey,
   isVisible,
   controller
 }: {
+  agent: string
   sessionId: string
   target: RuntimeClientTarget
   paneKey: string
@@ -67,6 +69,7 @@ export function useStructuredNativeChatSubagents({
       ? null
       : `${sessionId}:${controller.epoch}:${controller.contextClear.clears}`
   const provideCommandOutput = useNativeChatCommandSheet({
+    agent,
     target,
     sessionId,
     paneKey,

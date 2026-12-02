@@ -10,6 +10,8 @@ import { nativeChatAppearanceStyle } from '../appearance/native-chat-appearance-
 import { NativeChatToolLine } from '../tools/lines/NativeChatToolLine'
 import { NativeChatCommandOutputProvider } from './native-chat-command-output-context'
 
+const CLAUDE_LIVE_OUTPUT = { tools: ['Bash'] }
+
 const TEST_OUTPUT = [
   '\x1b[1m RUN \x1b[0m v5.0.5 /work/orca',
   '\x1b[32m ✓\x1b[0m src/shared/text/own-retained-string.test.ts \x1b[2m(4 tests)\x1b[0m',
@@ -68,6 +70,7 @@ function Pane({ children }: { children: React.ReactNode }) {
         paneKey="fixture:pane"
         tasks={[]}
         settledTasks={[]}
+        liveOutput={CLAUDE_LIVE_OUTPUT}
       >
         {children}
       </NativeChatCommandOutputProvider>

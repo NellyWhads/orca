@@ -1,3 +1,4 @@
+import type { CommandOutputBuffer } from '../../../native-chat/agent-session-wire/command-output/command-output-buffer'
 import type { CodexProviderInvocationDeps } from './codex-provider-session-rename'
 import type { CodexAppliedSettings } from '../catalog/codex-structured-applied-settings'
 import type { StructuredAgentSessionChildWorkProducer } from '../../../native-chat/agent-session-wire/observations/structured-agent-session-subagent-rows'
@@ -199,6 +200,8 @@ export type CodexSession = Pick<CodexBotLaunchOptions, 'readOnly'> & {
   translator: CodexJournalTranslator | null
   /** Ephemeral compatibility roster; durable child records own runtime state. */
   backgroundTasks: CodexBackgroundTaskTracker
+  /** Commands' live output, made on its first use. */
+  commandOutput?: CommandOutputBuffer
   skillReport?: CodexSkillReport
   unbindReadingControl?: () => void
   /** Terminates this exact child as an unexpected death and enters host recovery. */

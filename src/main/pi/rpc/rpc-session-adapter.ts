@@ -1,4 +1,5 @@
 import { stopAgentSessionProviderRoot } from '../../native-chat/agent-session-wire/termination/structured-agent-session-provider-exit-proof'
+import { bufferedCommandOutputs } from '../../native-chat/agent-session-wire/command-output/command-output-buffer'
 import { randomUUID } from 'node:crypto'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
@@ -211,6 +212,7 @@ export class PiRpcSessionAdapter implements StructuredAgentSessionAdapter {
   readOptions: NonNullable<StructuredAgentSessionAdapter['readOptions']> = async (input) =>
     this.session(input.sessionId, input.fence).readOptions()
   readCommands = (id: string) => this.sessions.get(id)?.startup.commands
+  commandOutputs = bufferedCommandOutputs((id) => this.sessions.get(id)?.commandOutput)
   /** Pi's /name uses the owned running session; at-rest startup/teardown is not implemented. */
   renameProviderSession: NonNullable<StructuredAgentSessionAdapter['renameProviderSession']> =
     async ({ record, providerSessionId, name }) => {

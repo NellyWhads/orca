@@ -20,6 +20,16 @@ const resultSchema = lazyZodSchema(() =>
     content: z.array(z.object({ type: z.string(), text: z.string().optional() }))
   })
 )
+/** A tool result's text blocks, joined; null when it is not Pi's content shape. */
+export function piToolResultText(result: unknown): string | null {
+  const content = resultSchema.safeParse(result)
+  return content.success
+    ? content.data.content
+        .flatMap((block) => (block.text === undefined ? [] : [block.text]))
+        .join('\n')
+    : null
+}
+
 const fileInputSchema = lazyZodSchema(() =>
   z.object({ path: z.string().min(1), content: z.string().optional() })
 )
@@ -183,15 +193,8 @@ export class PiRpcMessages {
     const previous = this.tools.get(event.toolCallId)
     const held = this.whole.get(event.toolCallId)
     const result = event.result ?? event.partialResult
-    const content = resultSchema.safeParse(result)
     const output =
-      result === undefined
-        ? held?.output
-        : content.success
-          ? content.data.content
-              .flatMap((block) => (block.text === undefined ? [] : [block.text]))
-              .join('\n')
-          : JSON.stringify(result)
+      result === undefined ? held?.output : (piToolResultText(result) ?? JSON.stringify(result))
     const state =
       event.type === 'tool_execution_end' ? (event.isError ? 'failed' : 'completed') : 'running'
     const input = event.args === undefined ? held?.input : event.args

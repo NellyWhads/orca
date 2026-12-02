@@ -44,6 +44,17 @@ export type CodexBackgroundCommandChange =
     }
   | { type: 'ended'; threadId: string; taskId: string }
 
+/** The roster's id for a command, which live output readers name it by too. */
+export function codexCommandTaskId(
+  primaryThreadId: string,
+  threadId: string,
+  itemId: string
+): string {
+  return threadId === primaryThreadId
+    ? codexPrimaryCommandTaskId(itemId)
+    : `codex-command:thread:${encodeURIComponent(threadId)}:${encodeURIComponent(itemId)}`
+}
+
 export class CodexBackgroundCommandTracker {
   private readonly commands = new Map<string, Command>()
   private readonly byThread = new Map<string, Set<string>>()
@@ -240,10 +251,7 @@ export class CodexBackgroundCommandTracker {
       turnId,
       backgrounded: turnId !== null && this.settled.has(this.turnKey(event.threadId, turnId)),
       task: {
-        id:
-          event.threadId === this.primaryThreadId
-            ? codexPrimaryCommandTaskId(item.id)
-            : `codex-command:thread:${encodeURIComponent(event.threadId)}:${encodeURIComponent(item.id)}`,
+        id: codexCommandTaskId(this.primaryThreadId, event.threadId, item.id),
         kind: 'command' as const,
         ...(description ? { description } : {})
       },

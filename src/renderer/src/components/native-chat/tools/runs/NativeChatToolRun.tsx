@@ -1,5 +1,6 @@
 import { useContext, useMemo } from 'react'
 import { NativeChatLiveCommandTail } from '../../commands/NativeChatLiveCommandTail'
+import { useNativeChatLiveCommandOutput } from '../../commands/native-chat-command-output-context'
 import {
   nativeChatShellCommandLabel,
   runningShellCalls
@@ -98,6 +99,7 @@ export function NativeChatToolRun({
       : `run:${disclosureId}:${expandSignal}:${revealedDiff?.requestId ?? '-'}`
   const { open, setOpen } = useNativeChatDisclosure(runKey, revealedDiff ? true : expandSignal)
   const transcriptScroll = useContext(NativeChatTranscriptScrollContext)
+  const liveOutput = useNativeChatLiveCommandOutput()
 
   // Share the renderability predicate with slot selection so childless groups cannot create empty margin wrappers.
   const subagentRows = subagentGroups
@@ -226,7 +228,7 @@ export function NativeChatToolRun({
       />
       {/* A collapsed run still shows what its running commands print; open, each row shows its own. */}
       {!open && live
-        ? runningShellCalls(blocks).map((call) => (
+        ? runningShellCalls(blocks, liveOutput).map((call) => (
             <NativeChatLiveCommandTail
               key={call.callId}
               toolUseId={call.callId}

@@ -3,6 +3,7 @@
 import { createContext, use, useMemo } from 'react'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { AgentSessionBackgroundTask } from '../../../../../shared/agent-session/background-tasks/agent-session-background-task-wire'
+import type { AgentSessionLiveCommandOutput } from '../../../../../shared/agent-session/capabilities/agent-session-capabilities'
 import { openNativeChatCommand } from './native-chat-open-command'
 
 export type NativeChatCommandOutputScope = {
@@ -18,6 +19,11 @@ export type NativeChatCommandOutputScope = {
 }
 
 const NativeChatCommandOutputContext = createContext<NativeChatCommandOutputScope | null>(null)
+
+// Apart from the scope, so the roster changing never re-renders every tool row that asks.
+const NativeChatLiveCommandOutputContext = createContext<AgentSessionLiveCommandOutput | undefined>(
+  undefined
+)
 
 const NO_READABLE: ReadonlyMap<string, AgentSessionBackgroundTask> = new Map()
 
@@ -41,6 +47,7 @@ export function NativeChatCommandOutputProvider({
   paneKey,
   tasks,
   settledTasks,
+  liveOutput,
   children
 }: {
   target: RuntimeClientTarget
@@ -48,6 +55,8 @@ export function NativeChatCommandOutputProvider({
   paneKey: string
   tasks: readonly AgentSessionBackgroundTask[]
   settledTasks: readonly AgentSessionBackgroundTask[]
+  /** The tools whose running calls this chat's agent streams, as its host declares them. */
+  liveOutput: AgentSessionLiveCommandOutput | undefined
   children: React.ReactNode
 }): React.JSX.Element {
   const readable = useMemo(() => readableCommands(tasks, settledTasks), [tasks, settledTasks])
@@ -69,10 +78,21 @@ export function NativeChatCommandOutputProvider({
     }),
     [paneKey, readable, sessionId, stableTarget]
   )
-  return <NativeChatCommandOutputContext value={scope}>{children}</NativeChatCommandOutputContext>
+  return (
+    <NativeChatCommandOutputContext value={scope}>
+      <NativeChatLiveCommandOutputContext value={liveOutput}>
+        {children}
+      </NativeChatLiveCommandOutputContext>
+    </NativeChatCommandOutputContext>
+  )
 }
 
 /** Null outside a structured chat that can read command output. */
 export function useNativeChatCommandOutputScope(): NativeChatCommandOutputScope | null {
   return use(NativeChatCommandOutputContext)
+}
+
+/** Undefined when the chat's agent streams no command's output, or its host does not say. */
+export function useNativeChatLiveCommandOutput(): AgentSessionLiveCommandOutput | undefined {
+  return use(NativeChatLiveCommandOutputContext)
 }
