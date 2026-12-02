@@ -1,3 +1,4 @@
+import { isForkIdentityActive } from '../../../shared/fork-identity/nellywhads-orca-identity'
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
@@ -193,7 +194,8 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       })
     }
 
-    if (!app.isPackaged) {
+    // Fork identity: no release feed, so the updater never stages an official Orca over this build.
+    if (!app.isPackaged || isForkIdentityActive()) {
       return
     }
 

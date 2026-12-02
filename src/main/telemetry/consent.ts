@@ -1,5 +1,6 @@
 // Centralize runtime consent precedence. Environment/CI overrides never mutate persisted preference, so removing them restores user intent.
 
+import { isForkIdentityActive } from '../../shared/fork-identity/nellywhads-orca-identity'
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import type { TelemetryConsentState } from '../../shared/telemetry/telemetry-consent-types'
 import type { Store } from '../persistence/loading-store/store'
@@ -50,6 +51,10 @@ function isEnvVarTruthy(name: string): boolean {
 }
 
 function resolveEnvOverride(): ConsentState | null {
+  // Fork identity: a modified build never reports as an official install.
+  if (isForkIdentityActive()) {
+    return { effective: 'disabled', reason: 'orca_disabled' }
+  }
   if (
     getActiveManagedPolicy()?.disableTelemetry === true ||
     getActiveTeamCapabilities()?.teamPolicy?.disableTelemetry === true
