@@ -7,6 +7,7 @@ import { CURSOR_MINIMUM_VERSIONS } from '../acp/launch/acp-minimum-versions'
 import { deliverCursorInstructions } from '../acp/launch/acp-instructions'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import type { StructuredAgentSessionHistory } from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
+import { CURSOR_TRANSCRIPT_IMPORT } from './cursor-transcript-import'
 
 // `--resume <id>` reads the terminal store; it cannot open a chat's ACP session.
 const CURSOR_SESSION_HISTORY: StructuredAgentSessionHistory = {
@@ -42,7 +43,7 @@ export const CURSOR_LAUNCH_SPEC: AcpLaunchSpec = {
   },
   instructions: deliverCursorInstructions,
   instructionsInWorkspace: true,
-  transcriptImport: null,
+  transcriptImport: CURSOR_TRANSCRIPT_IMPORT,
   sessionHistory: CURSOR_SESSION_HISTORY,
   // No session/close or delete: a naming task's session would stay in the user's Cursor history.
   keepsEverySession: true
