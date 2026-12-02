@@ -1,3 +1,4 @@
+import { refusesSystemClaudePath } from '../../fork-identity/system-claude-sign-in-guard'
 import { randomUUID } from 'node:crypto'
 import { chmod, lstat, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { posix, resolve, win32 } from 'node:path'
@@ -241,6 +242,10 @@ export async function grantClaudeWorkspaceTrust(
   workspacePath: string,
   extraPaths: readonly string[] = []
 ): Promise<ClaudeFolderTrustOutcome> {
+  // Fork identity: never write this Mac's own ~/.claude.json; only an added account's config.
+  if (refusesSystemClaudePath(target.configFile)) {
+    return 'unchanged'
+  }
   const toClaudePath = target.toClaudePath ?? ((hostPath: string) => hostPath)
   const keys = new Set<string>()
   for (const candidate of [workspacePath, ...extraPaths]) {

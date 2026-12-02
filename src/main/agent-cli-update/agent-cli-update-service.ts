@@ -1,6 +1,10 @@
 // Finds and runs updates for the user's own agent CLIs on this host.
 
 import { installedVersion, forgetInstalledVersion } from './agent-cli-installed-version'
+import {
+  refusesSystemClaudeProcess,
+  SYSTEM_CLAUDE_REFUSAL
+} from '../fork-identity/system-claude-sign-in-guard'
 import { homedir } from 'node:os'
 import {
   getActiveAgentCliPolicy,
@@ -240,6 +244,9 @@ async function updateAgentCli(
     return { ok: false, output: `Run this to update:\n${plan.command}` }
   }
   const command = planCommand(cli, plan)
+  if (agent === 'claude' && refusesSystemClaudeProcess(cli.program, plan.args, cli.env)) {
+    return { ok: false, output: SYSTEM_CLAUDE_REFUSAL, command }
+  }
   let result: UpdaterRun
   const release = await installers.acquire(() => (run.manual ? 0 : 1), run.auto?.signal)
   try {
