@@ -40,6 +40,13 @@ fi
 
 CONTENTS="$APP_PATH/Contents"
 ELECTRON="$CONTENTS/MacOS/Orca"
+# FORK-ONLY: NellyWhads Orca names its executable and agents helper with its own prefix
+# (config/fork-identity/nellywhads-orca-identity.cjs).
+FORK_PREFIX=""
+if [ ! -x "$ELECTRON" ] && [ -x "$CONTENTS/MacOS/NellyWhads Orca" ]; then
+	ELECTRON="$CONTENTS/MacOS/NellyWhads Orca"
+	FORK_PREFIX="NellyWhads "
+fi
 CLI="$CONTENTS/Resources/app.asar.unpacked/out/cli/index.js"
 
 export ORCA_NODE_OPTIONS="${NODE_OPTIONS-}"
@@ -92,8 +99,8 @@ function supports_packaged_node() {
 	return 0
 }
 
-NODE_CONTENTS="$CONTENTS/Helpers/Orca Agents.app/Contents"
-NODE="$NODE_CONTENTS/MacOS/Orca Agents"
+NODE_CONTENTS="$CONTENTS/Helpers/${FORK_PREFIX}Orca Agents.app/Contents"
+NODE="$NODE_CONTENTS/MacOS/${FORK_PREFIX}Orca Agents"
 if [ -x "$NODE" ] && supports_packaged_node; then
 	export ORCA_CLI_ELECTRON_EXECUTABLE="$ELECTRON"
 	unset ELECTRON_RUN_AS_NODE

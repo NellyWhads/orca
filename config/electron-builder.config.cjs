@@ -9,6 +9,8 @@ const {
 } = require('node:fs')
 const { execFileSync } = require('node:child_process')
 const { join, resolve } = require('node:path')
+// FORK-ONLY: nested helper apps carry the NellyWhads name (config/fork-identity).
+const { forkHelperAppName } = require('./fork-identity/nellywhads-orca-identity.cjs')
 const {
   MACOS_FOLDER_USAGE_DESCRIPTIONS,
   applyMacHelperFolderUsageDescriptions
@@ -723,8 +725,11 @@ module.exports = {
       }
       // Strip unreachable foreign CPU slices from host-macOS fat binaries before signing.
       thinMacFatResourceBinaries(resourcesDir, macSliceArch(context.arch, 'macOS binary thinning'))
-      await signMacComputerUseHelper(join(resourcesDir, 'Orca Computer Use.app'), context.packager)
-      const menuBarApp = join(resourcesDir, 'Orca Menu Bar.app')
+      await signMacComputerUseHelper(
+        join(resourcesDir, `${forkHelperAppName('Orca Computer Use')}.app`),
+        context.packager
+      )
+      const menuBarApp = join(resourcesDir, `${forkHelperAppName('Orca Menu Bar')}.app`)
       if (!existsSync(join(menuBarApp, 'Contents', 'MacOS', 'orca-menu-bar'))) {
         throw new Error('Missing Orca Menu Bar helper app')
       }
@@ -850,7 +855,7 @@ module.exports = {
       // afterPack signs it before the orcad template hashes it.
       '/Contents/Resources/agent-browser-darwin-[^/]+$',
       // afterPack signs this permission-free nested app before sealing the outer bundle.
-      '/Contents/Resources/Orca Menu Bar\\.app(?:/|$)',
+      `/Contents/Resources/${forkHelperAppName('Orca Menu Bar')}\\.app(?:/|$)`,
       ...macTerminalHostSignIgnore,
       ...macRustTerminalHostSignIgnore
     ],
@@ -872,11 +877,11 @@ module.exports = {
       },
       {
         from: 'native/computer-use-macos/.build/release/Orca Computer Use.app',
-        to: 'Orca Computer Use.app'
+        to: `${forkHelperAppName('Orca Computer Use')}.app`
       },
       {
         from: 'native/menu-bar-macos/.build/release/Orca Menu Bar.app',
-        to: 'Orca Menu Bar.app'
+        to: `${forkHelperAppName('Orca Menu Bar')}.app`
       },
       featureWallResources
     ],

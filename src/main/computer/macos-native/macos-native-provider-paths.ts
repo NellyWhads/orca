@@ -1,3 +1,4 @@
+import { macHelperAppName } from '../../../shared/fork-identity/nellywhads-orca-identity'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -12,7 +13,9 @@ export function resolveMacOSComputerUseAppPath(): string | null {
   }
 
   const layout = currentWorkerEntryLayout(__dirname)
-  const packaged = layout.resourcesPath ? [join(layout.resourcesPath, 'Orca Computer Use.app')] : []
+  const packaged = layout.resourcesPath
+    ? [join(layout.resourcesPath, `${macHelperAppName('Orca Computer Use')}.app`)]
+    : []
   // Resolve dev builds from the bundle dir (never process.cwd()), and omit them in packaged builds.
   const checkoutRoot = resolveDevCheckoutRoot(layout)
   const dev = checkoutRoot

@@ -1,6 +1,8 @@
 const { execFileSync } = require('node:child_process')
 const { chmodSync, existsSync, renameSync, rmSync, statSync } = require('node:fs')
 const { join } = require('node:path')
+// FORK-ONLY: the computer-use helper carries the NellyWhads name (config/fork-identity).
+const { forkHelperAppName } = require('../../../fork-identity/nellywhads-orca-identity.cjs')
 
 const LIPO_ARCH_BY_ELECTRON_ARCH = {
   arm64: 'arm64',
@@ -11,7 +13,12 @@ const LIPO_ARCH_BY_ELECTRON_ARCH = {
 // Intentionally excludes serve-sim's PLATFORM_IOSSIMULATOR binaries (libSimCameraInjector.dylib,
 // serve-sim-duo-hid, serve-sim-ax-settings) so Rosetta x86_64 iOS Simulators on Apple Silicon keep working.
 const MACOS_HOST_FAT_RESOURCE_BINARIES = [
-  join('Orca Computer Use.app', 'Contents', 'MacOS', 'orca-computer-use-macos'),
+  join(
+    `${forkHelperAppName('Orca Computer Use')}.app`,
+    'Contents',
+    'MacOS',
+    'orca-computer-use-macos'
+  ),
   join('node_modules', 'serve-sim', 'dist', 'native', 'serve-sim-native.node'),
   join('node_modules', 'serve-sim', 'dist', 'simduo', 'serve-sim-duo-render'),
   join('node_modules', 'serve-sim', 'dist', 'simcam', 'serve-sim-camera-helper')

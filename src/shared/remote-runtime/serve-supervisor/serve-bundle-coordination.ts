@@ -1,9 +1,15 @@
 /** Keep bundle-keyed coordination outside the macOS app being replaced so desktop installs can park supervised serve processes. */
+import {
+  FORK_SERVE_LAUNCHD_LABEL_PREFIX,
+  isForkIdentityActive
+} from '../../fork-identity/nellywhads-orca-identity'
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
 
 /** launchd label prefix `orca serve service install` writes; only those supervisors register. */
-export const SERVE_LAUNCHD_LABEL_PREFIX = 'com.stablyai.orca.serve'
+export const SERVE_LAUNCHD_LABEL_PREFIX = isForkIdentityActive()
+  ? FORK_SERVE_LAUNCHD_LABEL_PREFIX
+  : 'com.stablyai.orca.serve'
 export const SERVE_COORDINATION_PROTOCOL = 1
 /** orcad restarts its own browser helper; under the serve prefix so older installers park it too. */
 export const ORCAD_BROWSER_PARK_LABEL = `${SERVE_LAUNCHD_LABEL_PREFIX}.orcad-browser`
