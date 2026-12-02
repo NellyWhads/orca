@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { chmodSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { MACOS_DEPLOYMENT_TARGET } from '../posix/build-provider-exec.mjs'
+import forkIdentity from '../../../fork-identity/nellywhads-orca-identity.cjs'
 
 const repoRoot = path.resolve(import.meta.dirname, '../../../..')
 const packagePath = path.join(repoRoot, 'native', 'computer-use-macos')
@@ -15,7 +16,8 @@ const entitlementsPath = path.join(
   'build',
   'entitlements.computer-use.mac.plist'
 )
-const bundleId = process.env.ORCA_COMPUTER_MACOS_BUNDLE_ID ?? 'com.stablyai.orca.computer-use'
+const bundleId =
+  process.env.ORCA_COMPUTER_MACOS_BUNDLE_ID ?? forkIdentity.FORK_COMPUTER_USE_BUNDLE_ID
 const displayName = 'Orca Computer Use'
 const signingIdentity = resolveSigningIdentity()
 const universalTriples = ['arm64-apple-macosx', 'x86_64-apple-macosx']

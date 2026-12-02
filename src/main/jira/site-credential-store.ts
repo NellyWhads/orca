@@ -1,3 +1,4 @@
+import { orcaHomeStateDirName } from '../../shared/fork-identity/nellywhads-orca-identity'
 import {
   inCredentialFileOrder,
   credentialFileExists,
@@ -33,7 +34,7 @@ export async function getCredentialError(siteId: string): Promise<string | undef
 }
 
 function getOrcaDir(): string {
-  return join(homedir(), '.orca')
+  return join(homedir(), orcaHomeStateDirName())
 }
 
 function getSiteFilePath(): string {

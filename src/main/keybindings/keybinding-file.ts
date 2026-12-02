@@ -1,3 +1,4 @@
+import { orcaHomeStateDirName } from '../../shared/fork-identity/nellywhads-orca-identity'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -31,7 +32,7 @@ import {
 } from './keybinding-file-parser'
 
 export function getUserKeybindingsPath(homePath: string): string {
-  return join(homePath, '.orca', 'keybindings.json')
+  return join(homePath, orcaHomeStateDirName(), 'keybindings.json')
 }
 
 export type KeybindingReadOptions = {
