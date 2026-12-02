@@ -35,7 +35,9 @@ function canHostProviderSpawn(): boolean {
   ) {
     return false
   }
-  return process.execPath.endsWith('/Orca Agents.app/Contents/MacOS/Orca Agents')
+  return /\/(?:NellyWhads )?Orca Agents\.app\/Contents\/MacOS\/(?:NellyWhads )?Orca Agents$/.test(
+    process.execPath
+  )
 }
 
 export async function runRelayDaemonEntry(argv = process.argv.slice(2)): Promise<void> {

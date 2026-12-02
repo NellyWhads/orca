@@ -18,7 +18,7 @@ const entitlementsPath = path.join(
 )
 const bundleId =
   process.env.ORCA_COMPUTER_MACOS_BUNDLE_ID ?? forkIdentity.FORK_COMPUTER_USE_BUNDLE_ID
-const displayName = 'Orca Computer Use'
+const displayName = forkIdentity.forkHelperAppName('Orca Computer Use')
 const signingIdentity = resolveSigningIdentity()
 const universalTriples = ['arm64-apple-macosx', 'x86_64-apple-macosx']
 

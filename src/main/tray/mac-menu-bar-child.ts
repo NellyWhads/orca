@@ -1,3 +1,4 @@
+import { macHelperAppName } from '../../shared/fork-identity/nellywhads-orca-identity'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
@@ -14,7 +15,7 @@ export function spawnMenuBarChild(
         dirname(process.execPath),
         '..',
         'Resources',
-        'Orca Menu Bar.app',
+        `${macHelperAppName('Orca Menu Bar')}.app`,
         'Contents',
         'MacOS',
         'orca-menu-bar'
