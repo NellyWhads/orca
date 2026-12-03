@@ -29,6 +29,8 @@ import { checkedWorkerOrigin, withCheckedWorkerOrigin } from '../../bots-items-w
 import { decideStartMode, noteTerminalFallbackOnItem } from './start/worker-chat-lineage'
 import { withKeepOpenDefault } from './start/worker-keep-open-default'
 import { withRetryWorkerLaunchDefaults } from './start/worker-retry-launch-defaults'
+// oxfmt-ignore
+import { refuseLocalOnlyWorkerStartFlagsWithOn, withRetryWorkerAccount } from './start/launch/worker-account-choice'
 import type { WorkerStartInput } from './start/worker-start-input'
 import { withTerminalUsage } from './start/worker-start-terminal-usage'
 import { snapshotCoordinatorChatPermission } from './start/worker-chat-permission'
@@ -69,13 +71,7 @@ export async function startWorker(
   startFollowUp?: WorkerFollowUp
 ): Promise<unknown> {
   const { runtime, orchestrationMutation, orchestrationCaller } = ctx
-  if (startParams.origin !== undefined && startParams.on) {
-    throw new OrchestrationError(
-      'invalid_argument',
-      "--item can't be combined with --on: worker-start --item starts workers on this computer, where the item is. No effects were applied.",
-      { effectsApplied: false }
-    )
-  }
+  refuseLocalOnlyWorkerStartFlagsWithOn(startParams)
   // A permission switch during preflight must not change the choice this start inherits.
   const parentPermission =
     startParams.on || startParams.terminal
@@ -295,6 +291,7 @@ export async function prepareWorkerStart(
     await assertWorkerStartTaskSpecWithinPromptBudget(spec)
   } else {
     params = await withRetryWorkerLaunchDefaults(runtime, db, existingTask?.id, params)
+    params = withRetryWorkerAccount(db, params)
     if (params.worktree === undefined && params.retryOf) {
       assertPeerWorkerPlacement(orchestrationCaller, followUp, params, 'current')
     }

@@ -108,11 +108,11 @@ describe('Claude structured launch account auth', () => {
   it('drops an inherited OAuth token for a saved account and keeps it for System default', async () => {
     const inherited = { CLAUDE_CODE_OAUTH_TOKEN: 'account-a', ANTHROPIC_AUTH_TOKEN: 'gateway' }
     const managedEnv = { ...inherited }
-    await prepareClaudeLaunchAccount(router('profile:b'), managedEnv, '/saved')
+    await prepareClaudeLaunchAccount(router('profile:b'), managedEnv, { recordHome: '/saved' })
     expect(managedEnv).toEqual({ ANTHROPIC_AUTH_TOKEN: 'gateway', CLAUDE_CONFIG_DIR: '/homes/b' })
 
     const systemEnv = { ...inherited }
-    await prepareClaudeLaunchAccount(router('system'), systemEnv, '/saved')
+    await prepareClaudeLaunchAccount(router('system'), systemEnv, { recordHome: '/saved' })
     expect(systemEnv).toEqual(inherited)
   })
 })

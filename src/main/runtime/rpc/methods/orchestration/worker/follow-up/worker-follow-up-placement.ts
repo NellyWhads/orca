@@ -1,5 +1,6 @@
 import { resolveResumeLaunchRecipe } from '../../../../../../../shared/agent-launch/choices/resume-launch-recipe'
 import type { AgentLaunchPreferences } from '../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
+import { claudeAccountRequestEnv } from '../../../../../../../shared/agent-accounts/agent-account-choice'
 import type { OrcaRuntimeService } from '../../../../../orca-runtime'
 import type { OrchestrationDb } from '../../../../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../../../../orchestration/orchestration-error'
@@ -63,16 +64,22 @@ export async function reopenWorkerTerminal(
   worktreeId: string,
   session: WorkerResumeSession,
   dispatchId: string,
-  launchPreferences?: AgentLaunchPreferences
+  launchPreferences?: AgentLaunchPreferences,
+  /** The Claude account the worker ran on; the resumed pane runs there, not on the selection. */
+  accountId?: string
 ): Promise<ReopenedWorker | null> {
+  const recipe = resolveResumeLaunchRecipe(
+    session.launchConfig,
+    session.agent,
+    session.providerSession
+  )
   const resumed = await runtime.resumeAgentSessionInWorkspace(worktreeId, {
     ...session,
     // Why always a recipe: without its own note the worker resumes unrecorded, never with another pane's.
-    launchConfig: resolveResumeLaunchRecipe(
-      session.launchConfig,
-      session.agent,
-      session.providerSession
-    ),
+    launchConfig:
+      accountId && session.agent === 'claude'
+        ? { ...recipe, agentEnv: { ...recipe.agentEnv, ...workerAccountEnv(accountId) } }
+        : recipe,
     ...(launchPreferences ? { launchPreferences } : {}),
     // A retry of this follow-up reconciles the pane it may have started.
     mutationId: dispatchId
@@ -244,4 +251,9 @@ export function workerChatTabVisible(
   running: RunningStructuredSession
 ): boolean {
   return running.lineage.some((sessionId) => host.isSessionTabVisible(sessionId))
+}
+
+/** The account a worker's work began on, kept as it began: a WSL lane keeps following its selection. */
+function workerAccountEnv(accountId: string): Record<string, string> {
+  return claudeAccountRequestEnv({ accountId, source: 'selection' })
 }

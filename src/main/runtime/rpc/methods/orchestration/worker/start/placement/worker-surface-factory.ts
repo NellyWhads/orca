@@ -1,4 +1,5 @@
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
+import type { AgentAccountChoice } from '../../../../../../../../shared/agent-accounts/agent-account-choice'
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
 import { workerTabPerson } from '../../../../../../../bots/team-share/chat-tab-person'
@@ -23,6 +24,8 @@ type WorkerSurfaceFactoryArgs = {
   taskId: string
   parentPermission?: CoordinatorChatPermission
   launch: { preferences?: AgentLaunchPreferences }
+  /** The account the worker runs on; absent, it follows the selection. */
+  accountChoice?: AgentAccountChoice
   effects: WorkerEffect[]
 }
 
@@ -54,6 +57,7 @@ export function workerSurfaceFactory(
         dispatchId: args.dispatchId,
         parentPermission: args.parentPermission,
         ...(args.launch.preferences ? { launchPreferences: args.launch.preferences } : {}),
+        ...(args.accountChoice ? { accountChoice: args.accountChoice } : {}),
         effects: args.effects,
         person: workerTabPerson(args.runtime.bots.list(), dispatch, worktreeId)
       })
@@ -72,6 +76,7 @@ export function workerSurfaceFactory(
         worktreeId,
         agent,
         ...(args.launch.preferences ? { launchPreferences: args.launch.preferences } : {}),
+        ...(args.accountChoice ? { accountChoice: args.accountChoice } : {}),
         ...(startupPrompt ? { startupPrompt } : {}),
         ...(onStartupPromptCarry ? { onStartupPromptCarry } : {}),
         taskId: args.taskId,

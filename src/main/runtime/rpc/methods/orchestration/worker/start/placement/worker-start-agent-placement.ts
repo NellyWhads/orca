@@ -3,6 +3,7 @@ import type { RuntimeTerminalCreate } from '../../../../../../../../shared/termi
  * Keep worker lineage/effects and background presentation in factories; caller passes the pre-decided mode.
  * Structured create refusals fail start through the worker error contract instead of silently downgrading. */
 
+import type { AgentAccountChoice } from '../../../../../../../../shared/agent-accounts/agent-account-choice'
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
 import type { CoordinatorChatPermission } from '../worker-chat-permission'
@@ -68,6 +69,8 @@ type WorkerAgentPlacementArgs = {
     preferences: AgentLaunchPreferences | undefined
     receipt: OrchestrationWorkerLaunchReceipt
   }
+  /** The account the worker runs on; absent, it follows the selection. */
+  accountChoice?: AgentAccountChoice
   effects: WorkerEffect[]
   /** Attributes a throw to the step that was running, the way the caller's own stages do. */
   onStage: (stage: string) => void
@@ -199,6 +202,7 @@ async function launchWorkerAgent(
             ...(args.launch.preferences ? { launchPreferences: args.launch.preferences } : {}),
             ...(startupPrompt ? { startupPrompt } : {}),
             ...(onStartupPromptCarry ? { onStartupPromptCarry } : {}),
+            ...(args.accountChoice ? { accountChoice: args.accountChoice } : {}),
             effects: args.effects
           })
           return {

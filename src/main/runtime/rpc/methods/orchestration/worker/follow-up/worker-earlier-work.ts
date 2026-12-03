@@ -5,6 +5,7 @@ import type { OrchestrationDb } from '../../../../../orchestration/db/orchestrat
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { DispatchContextRow } from '../../../../../orchestration/db/orchestration-records'
 import { parseRecordedWorkerLaunchOptions } from '../start/launch/worker-launch-preferences'
+import { recordedWorkerAccount } from '../start/launch/worker-account-choice'
 
 const EARLIER_WORK_CLIP = 2_000
 
@@ -29,12 +30,14 @@ export function parseStartOptions(raw: string): {
   agent?: string
   model?: string
   effort?: string
+  account?: string
 } {
   const parsed = parseRecordedWorkerLaunchOptions(raw)
   return {
     agent: isTuiAgent(parsed.agent) ? parsed.agent : undefined,
     model: parsed.model,
-    effort: parsed.effort
+    effort: parsed.effort,
+    account: recordedWorkerAccount(raw)
   }
 }
 
