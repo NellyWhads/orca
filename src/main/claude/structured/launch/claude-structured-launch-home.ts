@@ -14,7 +14,7 @@ export async function resolveClaudeStructuredLaunchHome(
   env: Record<string, string>,
   recordHome: string
 ): Promise<string> {
-  return (await prepareClaudeLaunchAccount(router, env, recordHome)).home
+  return (await prepareClaudeLaunchAccount(router, env, { recordHome })).home
 }
 
 /** Where the chat last ran; launches follow the selection, so it can differ from the record's home. */

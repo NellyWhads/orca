@@ -35,12 +35,11 @@ export async function copyClaudeConversation(
   const recordHome = requireLegacyAgentSessionAccountHome(input.accountHome).path
   const router = getClaudeProfileRouter()
   // A branch is a new chat: write its fork where its launch will look.
-  const destinationHome = await claudeLaunchAccountHome(
-    router,
-    launchEnv,
+  const destinationHome = await claudeLaunchAccountHome(router, launchEnv, {
     recordHome,
-    await followsDesktopClaudeSelection(launchEnv)
-  )
+    ...(input.record?.accountChoice ? { choice: input.record.accountChoice } : {}),
+    followDesktopSelection: await followsDesktopClaudeSelection(launchEnv)
+  })
   const lastLaunchedHome = input.record && claudeLastLaunchedHome(input.record)
   const homes = new Set([
     destinationHome,
