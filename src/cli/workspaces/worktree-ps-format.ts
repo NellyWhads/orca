@@ -109,27 +109,46 @@ function agentLines(agent: RuntimeWorktreePsSummary['agents'][number], now: numb
 }
 
 // Which workspace started which: a coordinator's own exchanges rarely say what its children work on.
-function lineageLines(row: RuntimeWorktreePsSummary, names: ReadonlyMap<string, string>): string[] {
+function lineageLines(
+  row: RuntimeWorktreePsSummary,
+  names: ReadonlyMap<string, string>,
+  repos: ReadonlyMap<string, string>
+): string[] {
   // The sidebar's precedence: worktree, then folder workspace, then another machine.
+  const folderParent = row.workspaceLineage?.parentWorkspaceKey
   const parent =
     (row.parentWorktreeId ? names.get(row.parentWorktreeId) : undefined) ??
-    row.workspaceLineage?.parentWorkspaceKey ??
+    (folderParent ? (names.get(folderParent) ?? folderParent) : undefined) ??
     (row.crossStoreParent
       ? `${row.crossStoreParent.parent.workspaceKey} on another machine`
       : undefined)
   const children = row.childWorktreeIds ?? []
-  const named = children.flatMap((id) => names.get(id) ?? []).slice(0, CHILDREN_NAMED)
+  // A folder workspace's children were nested under it, not started from it, and often share a name.
+  const isFolder = row.workspaceKind === 'folder-workspace'
+  const named = children
+    .flatMap((id) => {
+      const name = names.get(id)
+      const repo = repos.get(id)
+      return name === undefined ? [] : [isFolder && repo ? `${name} (${repo})` : name]
+    })
+    .slice(0, CHILDREN_NAMED)
   const more = children.length - named.length
   const list = named.length ? `: ${named.join(', ')}${more ? ` and ${more} more` : ''}` : ''
+  const verb = isFolder ? 'holds' : 'started'
   return [
     ...(parent ? [`under ${parent}`] : []),
     ...(children.length
-      ? [`started ${children.length} ${children.length === 1 ? 'workspace' : 'workspaces'}${list}`]
+      ? [`${verb} ${children.length} ${children.length === 1 ? 'workspace' : 'workspaces'}${list}`]
       : [])
   ]
 }
 
-function formatRow(row: PsRow, now: number, names: ReadonlyMap<string, string>): string {
+function formatRow(
+  row: PsRow,
+  now: number,
+  names: ReadonlyMap<string, string>,
+  repos: ReadonlyMap<string, string>
+): string {
   const owner = row.botHome ? `home of bot ${row.bot}` : row.bot ? `under bot ${row.bot}` : null
   const active = ago(worktreePsLastActive(row), now)
   const header = [
@@ -145,7 +164,7 @@ function formatRow(row: PsRow, now: number, names: ReadonlyMap<string, string>):
   return [
     header,
     `--worktree id:${row.worktreeId}${row.workspaceKind === 'folder-workspace' ? `  ${row.path}` : ''}${annotation ? `${formatParentLine(annotation)}${formatAddressLines(annotation)}` : ''}`,
-    ...lineageLines(row, names),
+    ...lineageLines(row, names, repos),
     // What its agents are doing now leads; a branch's PR can be long merged while they moved on.
     ...(agents.length ? agents.flatMap((agent) => agentLines(agent, now)) : ['no agent open']),
     ...(links ? [links] : []),
@@ -178,8 +197,9 @@ export function formatWorktreePs(
   const names = new Map(
     result.worktrees.map((row) => [row.worktreeId, row.displayName || row.branch])
   )
+  const repos = new Map(result.worktrees.map((row) => [row.worktreeId, row.repo]))
   const body = [
-    ...result.worktrees.map((row) => formatRow(row, now, names)),
+    ...result.worktrees.map((row) => formatRow(row, now, names, repos)),
     ...(otherBots.length ? [formatOtherBots(otherBots)] : [])
   ].join('\n\n')
   const bodyWithScope = `${body}\n\n${scope}`
