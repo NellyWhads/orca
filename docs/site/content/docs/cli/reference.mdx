@@ -163,6 +163,26 @@ orca workspace cleanup report --json
 
 `preview` shows what your cleanup rules would remove now and why every other workspace stays. `run` applies the rules now: each workspace is checked again right before removal and nothing is forced. `report` lists recent runs and when the next one is due. With no rule on, nothing is removed. With **Delete Orca chats when a workspace is deleted** (Settings > Agents, on by default for new installs) on, `run` also deletes Orca chats from workspaces that no longer exist; **Delete Claude Code and Codex history when a workspace is deleted** does the same for those agents' transcripts. Rules are set in Orca settings; these commands never change them. Add `--environment <id>` to run them on a paired server.
 
+### Workspace groups
+
+A workspace group is one task across several repos: a folder workspace for the task's notes, with a worktree from each repo nested under it.
+
+```bash
+orca workspace group create --name checkout-v2 --context-folder ~/tasks/checkout-v2 --repo name:api --repo name:web --json
+orca workspace group add --group folder:<folderId> --repo name:docs --json
+orca workspace group add --group folder:<folderId> --worktree path:/work/api-hotfix --json
+orca workspace group remove --group folder:<folderId> --worktree id:<worktreeId> --json
+orca workspace group show --group folder:<folderId> --json
+```
+
+`create` makes the folder workspace, then a worktree named `--name` in each `--repo`, nested under it. `--context-folder` must already exist. Without `--project-group`, the group is filed under a manual project group named **Tasks**, created the first time. `--branch` and `--base-branch` apply to every repo. If a repo fails, the others and the folder stay: the result lists each repo's outcome and the command exits 1. Retry the failed repo with `add --repo`.
+
+`add --worktree` nests an existing worktree under the group; a worktree has one parent, so it moves from any it had. `remove` takes a worktree out of the group and leaves the worktree, its branch and its files alone. `show` lists the context folder and each member's repo, branch, path and PR. `--group` takes `folder:<folderId>`, or `current` from a terminal in the context folder.
+
+`create`, `add` and `remove` write `.orca/task-members.json` in the context folder: each member's repo, branch, path and worktree id, so an agent working in the context folder can find every checkout. Orca does not update it when members change in the app; `show` always reads the current list.
+
+Each member keeps its own Source Control and PR checks. In `orca worktree ps`, the folder row lists its members and each member says `under <group name>`. With `--environment <id>` the group, its members and the manifest are all on that server.
+
 ## Ports
 
 ```bash
