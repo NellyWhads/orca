@@ -50,6 +50,7 @@ import {
   stageAgentSessionPendingProviderSwitch,
   type AgentSessionProviderSwitchCommit
 } from './agent-session-record-provider-switch'
+import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
 import type { AgentSessionPendingProviderSwitch } from '../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 
 type WithoutRecord<F extends (...args: never[]) => unknown> = Omit<Parameters<F>[0], 'record'>
@@ -65,6 +66,7 @@ export type AgentSessionRecordCommand =
       now: number
     }
   | { kind: 'launch-directory'; launchDirectory: string; now: number }
+  | { kind: 'account-choice'; accountChoice: AgentAccountChoice | null; now: number }
   | { kind: 'options'; args: AgentSessionOptionsReplacement }
   | { kind: 'pick-option'; args: AgentSessionOptionPick }
   | { kind: 'ran-options'; args: AgentSessionRanOptions }
@@ -144,6 +146,13 @@ export function applyAgentSessionRecordCommand(
     case 'launch-directory':
       next = pinAgentSessionRecordLaunchDirectory(record, command.launchDirectory, command.now)
       break
+    case 'account-choice': {
+      const { accountChoice: _previous, ...without } = record
+      next = command.accountChoice
+        ? { ...without, accountChoice: command.accountChoice, updatedAt: command.now }
+        : { ...without, updatedAt: command.now }
+      break
+    }
     case 'options':
       next = replaceAgentSessionRecordOptions(record, command.args)
       break

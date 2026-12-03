@@ -10,7 +10,7 @@ export async function resolveClaudeStructuredLaunchHome(
   env: Record<string, string>,
   recordHome: string
 ): Promise<string> {
-  return (await prepareClaudeLaunchAccount(router, env, recordHome)).home
+  return (await prepareClaudeLaunchAccount(router, env, { recordHome })).home
 }
 
 async function claudeTranscriptExists(input: {

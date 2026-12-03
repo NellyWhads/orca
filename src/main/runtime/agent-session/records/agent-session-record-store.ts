@@ -1,4 +1,5 @@
 import type * as usageLimitContinue from '../../../../shared/agent-session/lifecycle/stopping/agent-session-usage-limit-continue'
+import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
 import { AgentSessionClearIndex } from './agent-session-record-lineage'
 import type { createAgentSessionOwnerProof } from '../ownership/agent-session-owner-proof'
 import { backfillAgentSessionPermissionModes } from '../ownership/agent-session-permission-backfill'
@@ -215,6 +216,13 @@ export class AgentSessionRecordStore extends AgentSessionRecordForgets {
 
   pinLaunchDirectory = (sessionId: string, launchDirectory: string): Promise<AgentSessionRecord> =>
     this.updateRecord(sessionId, { kind: 'launch-directory', launchDirectory, now: Date.now() })
+
+  /** Pins every later launch of this session to one account; null makes it follow the selection. */
+  setAccountChoice = (
+    sessionId: string,
+    accountChoice: AgentAccountChoice | null
+  ): Promise<AgentSessionRecord> =>
+    this.updateRecord(sessionId, { kind: 'account-choice', accountChoice, now: Date.now() })
 
   /** Unreadable records still count as present and can never grant writers. */
   isSessionUnreadable = (sessionId: string): boolean => this.state.unreadableRecords.has(sessionId)
