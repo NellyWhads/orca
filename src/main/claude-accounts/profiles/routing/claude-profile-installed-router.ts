@@ -5,6 +5,11 @@ import type { ClaudeProfileRouter } from './claude-profile-router'
 import type { ClaudeWslProfileRouter } from '../wsl/claude-profile-wsl-router'
 import type { ClaudeAccountSelectionTarget } from '../../selection/runtime-selection'
 import type { ClaudeObservedConfigDirs } from './claude-observed-config-dirs'
+import {
+  CLAUDE_ACCOUNT_REQUEST_ENV,
+  decodeAgentAccountRequest,
+  type AgentAccountChoice
+} from '../../../../shared/agent-accounts/agent-account-choice'
 
 let installed: ClaudeProfileRouter | undefined
 
@@ -39,10 +44,27 @@ export function getClaudeWslProfileRouter(): ClaudeWslProfileRouter | undefined 
 
 export function withClaudeProfileTerminalEnv<Env extends Record<string, string> | undefined>(
   env: Env,
-  target: ClaudeAccountSelectionTarget
+  target: ClaudeAccountSelectionTarget,
+  choice?: AgentAccountChoice
 ): Env | Record<string, string> {
-  const profileEnv = installed?.terminalEnv(target)
+  // WSL lanes route through their guest pointer; a host pin there would name a host path.
+  const profileEnv = installed?.terminalEnv(target, target.runtime === 'wsl' ? undefined : choice)
   return profileEnv ? { ...env, ...profileEnv } : env
+}
+
+/** Splits a spawn's account request off its env, so the pane never passes it to its own children. */
+export function takeClaudeAccountRequest(env: Record<string, string> | undefined): {
+  env: Record<string, string> | undefined
+  accountChoice: AgentAccountChoice | undefined
+} {
+  if (!env || !Object.hasOwn(env, CLAUDE_ACCOUNT_REQUEST_ENV)) {
+    return { env, accountChoice: undefined }
+  }
+  const { [CLAUDE_ACCOUNT_REQUEST_ENV]: accountId, ...rest } = env
+  return {
+    env: rest,
+    accountChoice: decodeAgentAccountRequest(accountId)
+  }
 }
 
 /** The user's CLAUDE_CONFIG_DIR from the login shell, folders Orca saw Claude use, and account homes. */

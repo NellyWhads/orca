@@ -14,6 +14,7 @@ import {
   readClaudeFolderLoginAsync
 } from '../../sign-in/claude-account-folder'
 import type { ClaudeProfileDescriptor } from '../claude-profile-paths'
+import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
 
 /** Non-blocking mismatch check for active rate-limit fetches. */
 export async function isClaudeAccountFolderMismatchedAsync(
@@ -92,15 +93,16 @@ export function claudeHostLaunchEnv(
 
 export function claudeHostLaunchPreparation(
   router: Pick<ClaudeProfileRouter, 'routedHome' | 'systemDefaultHome' | 'launchEnv'>,
-  profile: ClaudeProfileDescriptor | null
+  profile: ClaudeProfileDescriptor | null,
+  choice?: AgentAccountChoice
 ): ClaudeRuntimeAuthPreparation {
-  const home = router.routedHome()
+  const home = router.routedHome('checked', choice)
   return {
     configDir: home ?? router.systemDefaultHome(),
     runtime: 'host',
     wslDistro: null,
     wslLinuxConfigDir: null,
-    envPatch: router.launchEnv(),
+    envPatch: router.launchEnv(choice),
     provenance: home ? `profile:${profile?.accountId}` : 'system',
     readingAccount: {
       accountId: home && profile ? profile.accountId : null,
