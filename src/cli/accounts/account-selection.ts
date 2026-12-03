@@ -9,6 +9,7 @@ import type {
 } from '../../shared/agent-accounts/managed-account-types'
 import { getWslAccountTarget } from './account-wsl-location'
 import { getManagedAccountLookupNames } from '../../shared/agent-accounts/managed-account-display-names'
+import { matchManagedAccountId } from '../../shared/agent-accounts/agent-account-choice'
 import { formatAccountsBlock, formatDataAccounts } from './account-list-format'
 import { antigravityAccounts } from './antigravity-account-commands'
 import { assertDataAccountsSupported, listDataAccounts } from './data-account-commands'
@@ -201,23 +202,14 @@ function resolveSavedAccountId(
   accounts: readonly AccountChoice[],
   query: string
 ): string {
-  const byId = accounts.find((account) => account.id === query)
-  if (byId) {
-    return byId.id
+  const match = matchManagedAccountId(accounts, query)
+  if (match.kind === 'match') {
+    return match.id
   }
-  const needle = query.toLowerCase()
-  const byName = accounts.filter((account) =>
-    account.names.some((name) => name?.toLowerCase() === needle)
-  )
-  if (byName.length === 1) {
-    return byName[0].id
-  }
-  if (byName.length > 1) {
+  if (match.kind === 'ambiguous') {
     throw new RuntimeClientError(
       'invalid_argument',
-      `Several ${label} accounts match "${query}"; pass one of their ids: ${byName
-        .map((account) => account.id)
-        .join(', ')}.`
+      `Several ${label} accounts match "${query}"; pass one of their ids: ${match.ids.join(', ')}.`
     )
   }
   throw new RuntimeClientError(
