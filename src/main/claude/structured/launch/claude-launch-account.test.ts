@@ -17,13 +17,34 @@ describe('Claude chat resume on a desktop-managed WSL host', () => {
 
   it('uses the desktop selection for both the probe and the restart', async () => {
     const managed = { CLAUDE_CONFIG_DIR: managedHome }
-    expect((await prepareClaudeLaunchAccount(undefined, managed, savedHome, true)).home).toBe(
-      managedHome
-    )
+    expect(
+      (
+        await prepareClaudeLaunchAccount(undefined, managed, {
+          recordHome: savedHome,
+          followDesktopSelection: true
+        })
+      ).home
+    ).toBe(managedHome)
 
-    expect((await prepareClaudeLaunchAccount(undefined, {}, savedHome, true)).home).toBe(systemHome)
-    expect(await withClaudeLaunchAccountPin(undefined, {}, savedHome, true)).toEqual({})
-    expect((await prepareClaudeLaunchAccount(undefined, {}, savedHome)).home).toBe(savedHome)
+    expect(
+      (
+        await prepareClaudeLaunchAccount(
+          undefined,
+          {},
+          { recordHome: savedHome, followDesktopSelection: true }
+        )
+      ).home
+    ).toBe(systemHome)
+    expect(
+      await withClaudeLaunchAccountPin(
+        undefined,
+        {},
+        { recordHome: savedHome, followDesktopSelection: true }
+      )
+    ).toEqual({})
+    expect((await prepareClaudeLaunchAccount(undefined, {}, { recordHome: savedHome })).home).toBe(
+      savedHome
+    )
   })
 
   it('keeps the saved account unless a WSL host received the desktop selection', async () => {
@@ -34,8 +55,10 @@ describe('Claude chat resume on a desktop-managed WSL host', () => {
         await prepareClaudeLaunchAccount(
           undefined,
           {},
-          savedHome,
-          await followsDesktopClaudeSelection(...gate)
+          {
+            recordHome: savedHome,
+            followDesktopSelection: await followsDesktopClaudeSelection(...gate)
+          }
         )
       ).home
 
