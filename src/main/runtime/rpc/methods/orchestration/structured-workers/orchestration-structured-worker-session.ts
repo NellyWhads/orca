@@ -5,6 +5,7 @@ import {
 /** Create structured workers directly; attach is not readiness, so hold the preamble until the agent takes it.
  * Open dispatches retain agents through the idle sweep; settled workers rest and restart on mail. The preamble is a turn, never keystrokes. */
 
+import type { AgentAccountChoice } from '../../../../../../shared/agent-accounts/agent-account-choice'
 import { randomUUID } from 'node:crypto'
 import { isDefinitiveAgentSessionCreateRefusal } from '../../../../../../shared/agent-session/failures/agent-session-definitive-refusal'
 import type { AgentMessageSource } from '../../../../../../shared/agent-session/journal/agent-session-message-source'
@@ -123,6 +124,8 @@ export async function createStructuredWorkerSession(args: {
   dispatchId: string
   /** The dispatch's model, effort and inherited chat permission seeds. */
   options?: Readonly<Record<string, string>>
+  /** The account the worker runs on; pinned before its first launch so no turn runs elsewhere. */
+  accountChoice?: AgentAccountChoice
 }): Promise<{
   identity: StructuredWorkerIdentity
   host: StructuredAgentSessionHost
@@ -182,6 +185,9 @@ export async function createStructuredWorkerSession(args: {
         'agent_unconfigured',
         'A structured worker must run on the local execution host outside WSL.'
       )
+    }
+    if (args.accountChoice) {
+      await host.deps.store.setAccountChoice(sessionId, args.accountChoice)
     }
     const options = await seedListedAntigravityFamily(host, record)
     ensureStructuredWorkerSessionBinding(identity)

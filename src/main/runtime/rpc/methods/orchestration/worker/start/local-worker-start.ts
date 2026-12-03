@@ -135,7 +135,7 @@ export async function startLocalWorker(args: {
   if (followUp?.retainedChat) {
     await runtime.ensureStructuredAgentSessionHost()
   }
-  const { run, started, retained, effects } = createLocalWorkerStartDispatch(args, {
+  const { run, started, retained, effects, accountChoice } = createLocalWorkerStartDispatch(args, {
     params,
     requestedWorktree,
     createsWorktree,
@@ -196,6 +196,7 @@ export async function startLocalWorker(args: {
       parentPermission: args.parentPermission,
       agent,
       launch,
+      accountChoice,
       effects,
       onStage,
       followUp:

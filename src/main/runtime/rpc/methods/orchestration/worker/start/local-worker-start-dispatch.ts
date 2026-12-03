@@ -1,4 +1,5 @@
 import type { TuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent'
+import { resolveWorkerAccountChoice } from './launch/worker-account-choice'
 import type { AgentLaunchModeReceipt as WorkerStartModeReceipt } from '../../../../../../../shared/agent-launch/contracts/agent-launch-intent'
 import {
   reusedWorkerLaunchReceipt,
@@ -48,6 +49,11 @@ export function createLocalWorkerStartDispatch(
     launchReceipt: OrchestrationWorkerLaunchReceipt
   }
 ) {
+  const accountChoice = resolveWorkerAccountChoice(() => runtime.requireStore().getSettings(), {
+    ...params,
+    agent,
+    followUp: Boolean(followUp)
+  })
   const retainedRun = followUp?.retainedChat ? bindRun() : undefined
   if (retainedRun && followUp) {
     qualifyLiveWorkerFollowUp(
@@ -101,6 +107,8 @@ export function createLocalWorkerStartDispatch(
           resolveDispatchAssigneeParty(params.terminal, db)
         )
       : launchReceipt,
+    // Follow-ups and retries read it back, so they run where this work began.
+    account: accountChoice ?? null,
     timeoutMs: params.timeoutMs ?? 60_000,
     setup: createsWorktree ? (params.setup ?? 'run') : 'not_applicable',
     setupSource: createsWorktree
@@ -149,5 +157,5 @@ export function createLocalWorkerStartDispatch(
     ...(params.forQuestion ? { forMessageId: params.forQuestion } : {}),
     ...(chatLineage ? { chatLineage } : {})
   })
-  return { run, started, retained, effects }
+  return { run, started, retained, effects, accountChoice }
 }

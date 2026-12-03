@@ -235,6 +235,7 @@ export function resolveFederatedWorkerLaunchReceipt(
 const RecordedStartOptions = lazyZodSchema(() =>
   z.looseObject({
     agent: z.string().nullish(),
+    account: z.looseObject({ accountId: z.string() }).nullish(),
     launch: z
       .looseObject({
         requested: z
@@ -254,6 +255,8 @@ export type RecordedWorkerLaunchOptions = {
   requestedAgent?: string
   model?: string
   effort?: string
+  /** The Claude account the worker ran on. */
+  account?: string
 }
 
 function nonEmptyOption(value: string | null | undefined): string | undefined {
@@ -278,6 +281,7 @@ export function parseRecordedWorkerLaunchOptions(raw: string): RecordedWorkerLau
     agent: nonEmptyOption(parsed.data.agent) ?? requestedAgent,
     requestedAgent,
     model: nonEmptyOption(requested?.model),
-    effort: nonEmptyOption(requested?.effort)
+    effort: nonEmptyOption(requested?.effort),
+    account: nonEmptyOption(parsed.data.account?.accountId)
   }
 }

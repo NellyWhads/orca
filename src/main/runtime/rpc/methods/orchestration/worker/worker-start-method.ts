@@ -76,6 +76,13 @@ export async function startWorker(
       { effectsApplied: false }
     )
   }
+  if (startParams.account !== undefined && startParams.on) {
+    throw new OrchestrationError(
+      'invalid_argument',
+      "--account can't be combined with --on: account ids belong to the computer that runs the worker. No effects were applied.",
+      { effectsApplied: false }
+    )
+  }
   // A permission switch during preflight must not change the choice this start inherits.
   const parentPermission =
     startParams.on || startParams.terminal

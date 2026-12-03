@@ -28,6 +28,7 @@ export function withRetryWorkerLaunchDefaults<
     agent?: string
     model?: string
     effort?: string
+    account?: string
     inheritedLaunchPreferences?: boolean
   }
 >(
@@ -61,12 +62,15 @@ export function withRetryWorkerLaunchDefaults<
   const callerSpecifiedPreferences = params.model !== undefined || params.effort !== undefined
   const inheritPreferences =
     !callerSpecifiedPreferences && sameAgent && Boolean(prior.model || prior.effort)
-  if (agent === params.agent && !inheritPreferences) {
+  // A retry runs where the failed work ran unless the caller names another account.
+  const account = params.account ?? (sameAgent ? prior.account : undefined)
+  if (agent === params.agent && !inheritPreferences && account === params.account) {
     return params
   }
   return {
     ...params,
     ...(agent !== undefined ? { agent } : {}),
+    ...(account !== undefined ? { account } : {}),
     ...(inheritPreferences && prior.model !== undefined ? { model: prior.model } : {}),
     ...(inheritPreferences && prior.effort !== undefined ? { effort: prior.effort } : {}),
     ...(inheritPreferences ? { inheritedLaunchPreferences: true } : {})
