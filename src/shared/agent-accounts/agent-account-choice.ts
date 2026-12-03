@@ -71,3 +71,8 @@ export function matchManagedAccountId(
     ? { kind: 'ambiguous', ids: byName.map((account) => account.id) }
     : { kind: 'none' }
 }
+
+/** The spawn-env request a Claude terminal's host honours as that terminal's account. */
+export function claudeAccountRequestEnv(choice: AgentAccountChoice): Record<string, string> {
+  return { [CLAUDE_ACCOUNT_REQUEST_ENV]: encodeAgentAccountRequest(choice) }
+}

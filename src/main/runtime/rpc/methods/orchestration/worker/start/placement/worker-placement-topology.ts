@@ -4,6 +4,9 @@ import {
   homeTabListOf,
   type NewChatTabPerson
 } from '../../../../../../../bots/team-share/teammate-rules'
+// oxfmt-ignore
+import { claudeAccountRequestEnv, type AgentAccountChoice } from '../../../../../../../../shared/agent-accounts/agent-account-choice'
+import { pinWorkerSessionAccount } from '../launch/worker-account-choice'
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import {
   narrowStructuredLaunchSeedOptions,
@@ -87,6 +90,7 @@ export async function createExistingWorktreeWorkerTerminal(args: {
   launchPreferences?: AgentLaunchPreferences
   startupPrompt?: string
   onStartupPromptCarry?: (carried: boolean) => void
+  accountChoice?: AgentAccountChoice
   taskId: string
   effects: WorkerEffect[]
   /** Whom the worker's tab is for (`workerTabPerson`): a teammate's joins their own workspace. */
@@ -103,6 +107,7 @@ export async function createExistingWorktreeWorkerTerminal(args: {
   const list = homeTabListOf(args.person, args.worktreeId, args.runtime.bots.list())
   const terminal = await args.runtime.createTerminal(`id:${args.worktreeId}`, {
     ...(list !== 'host' ? { holder: list } : {}),
+    ...(args.accountChoice ? { env: claudeAccountRequestEnv(args.accountChoice) } : {}),
     // Resolve ids through agent config; cursor alone opens the desktop app, its CLI is cursor-agent.
     startupAgent: args.agent,
     launchSource: 'orchestration',
@@ -134,6 +139,7 @@ export async function createStructuredWorkerSessionForWorktree(args: {
   parentPermission: CoordinatorChatPermission | undefined
   /** `--model`/`--effort`, matching a new chat picked onto that model; without `--model`, overlays the new-chat seed. */
   launchPreferences?: AgentLaunchPreferences
+  accountChoice?: AgentAccountChoice
   effects: WorkerEffect[]
   person: NewChatTabPerson
 }): Promise<Awaited<ReturnType<typeof createStructuredWorkerSession>>> {
@@ -166,6 +172,7 @@ export async function createStructuredWorkerSessionForWorktree(args: {
     person: args.person,
     ...(options ? { options } : {})
   })
+  await pinWorkerSessionAccount(created, args.accountChoice)
   args.effects.push({
     kind: 'terminal',
     role: 'agent',

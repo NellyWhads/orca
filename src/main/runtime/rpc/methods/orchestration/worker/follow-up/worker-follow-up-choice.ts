@@ -51,6 +51,8 @@ export type WorkerFollowUpPlacement = {
   effort?: string
   inheritedLaunchPreferences?: true
   reopensTerminal?: true
+  /** The Claude account the worker ran on; its follow-up runs there too, or is refused. */
+  account?: string
   /** Earlier task and report, for a fresh agent that cannot reopen the conversation. */
   earlierWork?: string
   reopen?: WorkerFollowUp['reopen']
@@ -86,6 +88,7 @@ export async function chooseWorkerFollowUpPlacement(
     )
   }
   const options = parseStartOptions(worker.start_options)
+  const account = options.account ? { account: options.account } : {}
   const resource = found && (releaseInProgress(found) ? await settledRelease(db, found) : found)
   assertWorkerFollowUpUnclaimed(db, latest.id)
   if (resource && chat) {
@@ -94,7 +97,7 @@ export async function chooseWorkerFollowUpPlacement(
     if (observeChatAssignee(chat, db).status === 'exited') {
       throw notRestartable(latest.id)
     }
-    return { delivery: 'follow_up', worktreeId, terminal: resource.terminal_handle }
+    return { delivery: 'follow_up', worktreeId, terminal: resource.terminal_handle, ...account }
   }
   if (resource && structured) {
     refuseUnsettledWorkerTerminalRelease(resource)
@@ -105,12 +108,14 @@ export async function chooseWorkerFollowUpPlacement(
         delivery: 'follow_up',
         worktreeId,
         terminal: handle,
+        ...account,
         ...(resource.ownership_state === 'owned' ? { retainedChat } : {})
       }
     }
     return {
       delivery: 'reopened',
       worktreeId,
+      ...account,
       ...(options.agent ? { agent: options.agent } : {}),
       ...(released(resource) || resource.ownership_state !== 'owned'
         ? { reopen: () => reopenWorkerChat(runtime, db, handle, !released(resource)) }
@@ -122,23 +127,31 @@ export async function chooseWorkerFollowUpPlacement(
       ? await openWorkerTerminal(runtime, db, resource, release)
       : null
   if (open) {
-    return { delivery: 'follow_up', worktreeId, terminal: open }
+    return { delivery: 'follow_up', worktreeId, terminal: open, ...account }
   }
   // Read after any close above, which saves the conversation the pane last reported.
   const session = readWorkerResumeSession(resource && db.getWorkerTerminalResource(resource.id))
   if (session && isResumableTuiAgent(session.agent)) {
     const userTab = await userTabHoldingSession(runtime, session)
     return userTab
-      ? { delivery: 'follow_up', worktreeId, terminal: userTab }
+      ? { delivery: 'follow_up', worktreeId, terminal: userTab, ...account }
       : {
           delivery: 'reopened',
           worktreeId,
           agent: session.agent,
           ...inheritedLaunchPreferencesFor(session.agent, options),
+          ...account,
           reopensTerminal: true,
           earlierWork: earlierWork(db, latest),
           reopen: (dispatchId, launchPreferences) =>
-            reopenWorkerTerminal(runtime, worktreeId, session, dispatchId, launchPreferences)
+            reopenWorkerTerminal(
+              runtime,
+              worktreeId,
+              session,
+              dispatchId,
+              launchPreferences,
+              options.account
+            )
         }
   }
   if (!options.agent) {
@@ -149,6 +162,7 @@ export async function chooseWorkerFollowUpPlacement(
     worktreeId,
     agent: options.agent,
     ...inheritedLaunchPreferencesFor(options.agent, options),
+    ...account,
     earlierWork: earlierWork(db, latest)
   }
 }
