@@ -154,6 +154,7 @@ export function buildRuntimeWorktreePsSummaries(args: {
       agents: []
     })
   }
+  const folderChildIds = folderChildIdsByKey(args.resolvedWorktrees, workspaceLineage)
   const projectGroupById = new Map(
     (args.store?.getProjectGroups?.() ?? []).map((group) => [group.id, group])
   )
@@ -185,7 +186,7 @@ export function buildRuntimeWorktreePsSummaries(args: {
       ...botOf(folderWorkspaceKey(folderWorkspace.id), worktree),
       ...(worktree.instanceId !== undefined ? { worktreeInstanceId: worktree.instanceId } : {}),
       parentWorktreeId: null,
-      childWorktreeIds: [],
+      childWorktreeIds: folderChildIds.get(folderWorkspaceKey(folderWorkspace.id)) ?? [],
       displayName: worktree.displayName,
       workspaceStatus: worktree.workspaceStatus ?? DEFAULT_WORKSPACE_STATUS_ID,
       sortOrder: worktree.sortOrder ?? 0,
@@ -214,6 +215,34 @@ export function buildRuntimeWorktreePsSummaries(args: {
     })
   }
   return summaries
+}
+
+/** Worktrees nested under each folder workspace, read from every row so a filtered listing still
+ * counts them. A worktree parent outranks a folder edge, as in the sidebar. */
+function folderChildIdsByKey(
+  worktrees: readonly ResolvedWorktree[],
+  workspaceLineage: ReturnType<NonNullable<RuntimeStore['getAllWorkspaceLineage']>> | undefined
+): Map<string, string[]> {
+  const children = new Map<string, string[]>()
+  if (!workspaceLineage) {
+    return children
+  }
+  for (const worktree of worktrees) {
+    if (worktree.parentWorktreeId) {
+      continue
+    }
+    const edge = folderLineageEdgeOf(
+      workspaceLineage[worktreeWorkspaceKey(worktree.id)],
+      worktree.instanceId
+    )
+    if (edge) {
+      children.set(edge.parentWorkspaceKey, [
+        ...(children.get(edge.parentWorkspaceKey) ?? []),
+        worktree.id
+      ])
+    }
+  }
+  return children
 }
 
 /** The bot a workspace is under: the nearest bot home among the folders the sidebar's own parent
