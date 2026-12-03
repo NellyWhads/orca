@@ -15,6 +15,9 @@ import {
   CLAUDE_USER_CONFIG_DIR_ENV
 } from '../../../../shared/agent-accounts/claude/claude-profile-routing'
 import { claudeProfileMissing } from './claude-profile-launch-errors'
+import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
+// oxfmt-ignore
+import { claudeLaunchPointer, claudeLaunchProfile, claudeSystemDefaultRunsAnotherAccount, noteClaudeLaunchAccount, refusePinnedClaudePointer } from './claude-profile-account-choice'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { ClaudeManagedAccount } from '../../../../shared/agent-accounts/managed-account-types'
 import { probeRecentClaudeCliVersion } from '../../../claude/cli-capabilities/claude-hook-event-versions'
@@ -93,7 +96,7 @@ export class ClaudeProfileRouter {
     return id ? this.describe(id) : null
   }
 
-  private routedProfile(): ClaudeProfileDescriptor | null {
+  routedProfile(): ClaudeProfileDescriptor | null {
     const profile = this.selectedProfile()
     return profile && !this.coveredBySystemDefault(profile.accountId) ? profile : null
   }
@@ -126,8 +129,8 @@ export class ClaudeProfileRouter {
 
   /** Never fall back from a missing folder: that would run the wrong account. `identity` names
    *  the selected route before its folder exists; launches and reads still check availability. */
-  routedHome(availability: 'checked' | 'identity' = 'checked'): string | null {
-    const home = this.routedProfile()?.home ?? null
+  routedHome(availability: 'checked' | 'identity' = 'checked', choice?: AgentAccountChoice) {
+    const home = claudeLaunchProfile(this, choice)?.home ?? null
     if (availability === 'checked' && home !== null && !isDirectory(home)) {
       throw claudeProfileMissing()
     }
@@ -167,28 +170,29 @@ export class ClaudeProfileRouter {
   }
 
   /** Initial setup must succeed; later refreshes may time out without blocking launch. */
-  async prepareLaunch(): Promise<ClaudeRuntimeAuthPreparation> {
-    const selected = this.selectedProfile()
+  async prepareLaunch(choice?: AgentAccountChoice): Promise<ClaudeRuntimeAuthPreparation> {
+    const accountId = choice?.accountId ?? this.selectedProfile()?.accountId
     // Only fallback routing needs the shell env; account setup waits for it separately.
-    if (!selected || !this.accountLogin(selected.accountId)) {
+    if (!accountId || !this.accountLogin(accountId)) {
       await this.envReady
     }
     // Login changes since publication can change the route.
     this.writePointer()
-    const profile = this.routedProfile()
+    const profile = claudeLaunchProfile(this, choice)
+    await noteClaudeLaunchAccount(this.pointerPath, choice, profile)
     if (!profile) {
       // Fork identity: no launch on this Mac's own Claude sign-in; an added account is required.
       if (isForkIdentityActive()) {
         throw new Error(SYSTEM_CLAUDE_REFUSAL)
       }
-      return this.preparation()
+      return this.preparation(choice)
     }
     await prepareClaudeProfileForLaunch(
       profile,
       (value) => this.setUp(value),
       this.args.refreshWaitMs
     )
-    return this.preparation()
+    return this.preparation(choice)
   }
 
   accountHome(accountId: string): string {
@@ -208,6 +212,7 @@ export class ClaudeProfileRouter {
   async removeAccount(accountId: string): Promise<void> {
     await this.setups.get(accountId)?.catch(() => {})
     await removeClaudeAccountFolder(this.args.dataRoot, accountId)
+    await refusePinnedClaudePointer(this.pointerPath, accountId)
   }
 
   /** A legacy snapshot records copy-based account switching. */
@@ -219,7 +224,7 @@ export class ClaudeProfileRouter {
     return readUserClaudeConfigDir(this.env)
   }
 
-  private describe(accountId: string): ClaudeProfileDescriptor {
+  describe(accountId: string): ClaudeProfileDescriptor {
     return describeClaudeProfile(this.args.dataRoot, accountId, {
       executionHostId: 'local',
       runtime: 'host'
@@ -269,25 +274,26 @@ export class ClaudeProfileRouter {
     return report
   }
 
-  launchEnv(): ClaudeEnvPatch {
-    const home = this.routedHome()
+  launchEnv(choice?: AgentAccountChoice): ClaudeEnvPatch {
+    const home = this.routedHome('checked', choice)
     return {
-      [CLAUDE_PROFILE_POINTER_ENV]: this.pointerPath,
+      [CLAUDE_PROFILE_POINTER_ENV]: claudeLaunchPointer(this.pointerPath, choice),
       // Preserve the user's inherited CLAUDE_CONFIG_DIR for System default.
       ...(home ? { CLAUDE_CONFIG_DIR: home, [CLAUDE_INJECTED_CONFIG_DIR_ENV]: home } : {})
     }
   }
 
   /** A broken account selection must not prevent opening a terminal. */
-  terminalEnv(target?: ClaudeAccountSelectionTarget): ClaudeEnvPatch {
+  terminalEnv(target?: ClaudeAccountSelectionTarget, choice?: AgentAccountChoice): ClaudeEnvPatch {
     // Pass the pointer without waiting on the guest.
     if (target?.runtime === 'wsl') {
       return { [CLAUDE_PROFILE_POINTER_ENV]: `~/${wslClaudeProfilePointer(this.args.dataRoot)}` }
     }
     // Save the user's value so the shell function can restore it on System default.
     const userConfigDir = readUserClaudeConfigDirAsSet(this.env)
+    // A pinned pane never reads the selection's pointer, even before routing can resolve.
     const base: ClaudeEnvPatch = {
-      [CLAUDE_PROFILE_POINTER_ENV]: this.pointerPath,
+      [CLAUDE_PROFILE_POINTER_ENV]: claudeLaunchPointer(this.pointerPath, choice),
       ...(userConfigDir ? { [CLAUDE_USER_CONFIG_DIR_ENV]: userConfigDir } : {})
     }
     // Defer routing until the shell env resolves; the shell function will read the updated pointer.
@@ -297,25 +303,25 @@ export class ClaudeProfileRouter {
     try {
       this.writePointer()
       // Refresh without delaying terminal creation.
-      const profile = this.routedProfile()
+      const profile = claudeLaunchProfile(this, choice)
       if (profile) {
         this.setUpInBackground(profile)
       }
-      return { ...base, ...this.launchEnv() }
+      return { ...base, ...this.launchEnv(choice) }
     } catch {
       return base
     }
   }
 
-  preparation(): ClaudeRuntimeAuthPreparation {
-    const profile = this.routedProfile()
-    const home = this.routedHome()
+  preparation(choice?: AgentAccountChoice): ClaudeRuntimeAuthPreparation {
+    const profile = claudeLaunchProfile(this, choice)
+    const home = this.routedHome('checked', choice)
     return {
       configDir: home ?? this.systemDefaultHome(),
       runtime: 'host',
       wslDistro: null,
       wslLinuxConfigDir: null,
-      envPatch: this.launchEnv(),
+      envPatch: this.launchEnv(choice),
       provenance: home ? `profile:${profile?.accountId}` : 'system',
       readingAccount: {
         accountId: home && profile ? profile.accountId : null,
@@ -325,17 +331,8 @@ export class ClaudeProfileRouter {
     }
   }
 
-  /** Compare pre-routing terminals against the selection; null means no account is selected. */
   systemDefaultRunsAnotherAccount(): boolean | null {
-    const profile = this.selectedProfile()
-    if (!profile) {
-      return null
-    }
-    const selected =
-      this.accountLogin(profile.accountId) ??
-      findClaudeAccount(this.args.getSettings(), profile.accountId)
-    const systemDefault = this.systemDefaultLogin(5_000)
-    return !selected || !systemDefault || !isSameClaudeLogin(selected, systemDefault)
+    return claudeSystemDefaultRunsAnotherAccount(this, this.args.getSettings())
   }
 
   routesToAccount(): boolean {
