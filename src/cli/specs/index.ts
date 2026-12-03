@@ -46,6 +46,7 @@ import { PAIR_COMMAND_SPECS } from './pair'
 import { PLUGIN_VIEW_COMMAND_SPECS } from './plugin-view'
 import { PLUGIN_INSTALL_COMMAND_SPECS } from './plugin-install'
 import { WORKSPACE_CLEANUP_COMMAND_SPECS } from './workspace-cleanup'
+import { WORKSPACE_GROUP_COMMAND_SPECS } from './workspace-group'
 import { MCP_COMMAND_SPECS } from './mcp'
 
 export const COMMAND_SPECS: CommandSpec[] = [
@@ -58,6 +59,7 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...FILE_COMMAND_SPECS,
   ...AUTOMATION_COMMAND_SPECS,
   ...WORKSPACE_CLEANUP_COMMAND_SPECS,
+  ...WORKSPACE_GROUP_COMMAND_SPECS,
   ...BROWSER_BASIC_COMMAND_SPECS,
   ...BROWSER_ADVANCED_COMMAND_SPECS,
   ...ORCHESTRATION_COMMAND_SPECS.map(withFullRecordFlag),
