@@ -11,6 +11,7 @@ import {
   type AgentAccountChoice
 } from '../../../../shared/agent-accounts/agent-account-choice'
 import { claudeAccountRequestUnreadable } from './claude-profile-launch-errors'
+import { pinClaudeLaunchPointer } from './claude-profile-account-choice'
 
 let installed: ClaudeProfileRouter | undefined
 
@@ -68,6 +69,17 @@ export function takeClaudeAccountRequest(env: Record<string, string> | undefined
     throw claudeAccountRequestUnreadable()
   }
   return { env: rest, accountChoice }
+}
+
+/** Points a pinned host pane at its account before its shell can run `claude`; a WSL pane keeps
+ *  its guest pointer. */
+export async function pinClaudeTerminalPointer(
+  choice: AgentAccountChoice | undefined,
+  target: ClaudeAccountSelectionTarget
+): Promise<void> {
+  if (choice && installed && target.runtime !== 'wsl') {
+    await pinClaudeLaunchPointer(installed, choice, installed.envReady)
+  }
 }
 
 /** The user's CLAUDE_CONFIG_DIR from the login shell, folders Orca saw Claude use, and account homes. */
