@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
 import { withRetryWorkerLaunchDefaults } from '../worker-retry-launch-defaults'
 import { resolveWorkerAccountChoice } from './worker-account-choice'
+import { resolveWorkerRepo } from '../placement/folder-worktree-placement'
 
 function account(id: string) {
   return {
@@ -76,4 +77,30 @@ it('picks a worker account as --account, then the project default, then the sele
   // A project default naming a removed account falls back to the selection instead of refusing.
   settings.claudeManagedAccounts = [account('work')]
   expect(resolve(inPublic)).toEqual({ accountId: 'work', source: 'selection' })
+})
+
+it('gives a worker in a new worktree its project default, however the repo was named', async () => {
+  const repo = { id: 'public-repo', path: '/checkouts/public', displayName: 'orca' }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the repo lookup reads only showRepo.
+  const runtime = {
+    showRepo: async (selector: string) =>
+      [repo.id, `id:${repo.id}`, 'name:orca'].includes(selector)
+        ? repo
+        : Promise.reject(new Error('repo_not_found'))
+  } as unknown as Parameters<typeof resolveWorkerRepo>[0]
+  const defaults = {
+    ...settings(),
+    claudeAccountDefaultsByRepo: { 'public-repo': 'personal' }
+  }
+  // new-child with no --repo names the caller's repo by its bare id; --repo name: names it by name.
+  for (const repoSelector of ['public-repo', 'name:orca']) {
+    const workerRepo = await resolveWorkerRepo(runtime, { repoSelector }, undefined)
+    expect(
+      resolveWorkerAccountChoice(() => defaults, {
+        agent: 'claude',
+        followUp: false,
+        workspaceId: workerRepo?.id
+      })
+    ).toEqual({ accountId: 'personal', source: 'workspace' })
+  }
 })
