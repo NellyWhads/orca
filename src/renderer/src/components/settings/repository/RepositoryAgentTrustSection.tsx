@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store'
+import { RepositoryClaudeAccountSection } from './RepositoryClaudeAccountSection'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { AgentWorkspaceTrustDecision } from '../../../../../shared/agent-launch/permissions/agent-workspace-trust-decision'
 import { agentWorkspaceTrustDecisionCopy as copy } from '../../agent-workspace-trust/agent-workspace-trust-decision-copy'
@@ -32,34 +33,38 @@ export function RepositoryAgentTrustSection({
   const entry = getRepositoryAgentTrustSearchEntry()
   const value = repo.agentWorkspaceTrust ?? 'pre-trust'
   return (
-    <SearchableSetting
-      title={entry.title}
-      description={entry.description}
-      keywords={[repo.displayName, ...(entry.keywords ?? [])]}
-      className="space-y-3"
-      forceVisible={forceVisible}
-    >
-      <div className="space-y-1">
-        <div className="text-sm font-semibold">{entry.title}</div>
-        <p className="text-xs text-muted-foreground">{entry.description}</p>
-      </div>
-      <SettingsSegmentedControl<AgentWorkspaceTrustDecision>
-        value={value}
-        onChange={(next) => {
-          if (next !== value) {
-            void updateRepo(repo.id, { agentWorkspaceTrust: next })
-          }
-        }}
-        ariaLabel={entry.title}
-        size="sm"
-        options={[
-          { value: 'pre-trust', label: copy.trustRepository() },
-          { value: 'agent-asks', label: copy.letAgentsAsk() }
-        ]}
-      />
-      {!globalTrustEnabled ? (
-        <p className="text-xs text-muted-foreground">{copy.settingGlobalOff()}</p>
-      ) : null}
-    </SearchableSetting>
+    <>
+      <SearchableSetting
+        title={entry.title}
+        description={entry.description}
+        keywords={[repo.displayName, ...(entry.keywords ?? [])]}
+        className="space-y-3"
+        forceVisible={forceVisible}
+      >
+        <div className="space-y-1">
+          <div className="text-sm font-semibold">{entry.title}</div>
+          <p className="text-xs text-muted-foreground">{entry.description}</p>
+        </div>
+        <SettingsSegmentedControl<AgentWorkspaceTrustDecision>
+          value={value}
+          onChange={(next) => {
+            if (next !== value) {
+              void updateRepo(repo.id, { agentWorkspaceTrust: next })
+            }
+          }}
+          ariaLabel={entry.title}
+          size="sm"
+          options={[
+            { value: 'pre-trust', label: copy.trustRepository() },
+            { value: 'agent-asks', label: copy.letAgentsAsk() }
+          ]}
+        />
+        {!globalTrustEnabled ? (
+          <p className="text-xs text-muted-foreground">{copy.settingGlobalOff()}</p>
+        ) : null}
+      </SearchableSetting>
+      {/* The other per-project agent setting: which Claude account its new sessions run on. */}
+      <RepositoryClaudeAccountSection repo={repo} forceVisible={forceVisible} />
+    </>
   )
 }

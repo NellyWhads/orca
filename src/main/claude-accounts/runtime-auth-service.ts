@@ -53,9 +53,9 @@ export class ClaudeRuntimeAuthService {
     choice?: AgentAccountChoice
   ): Promise<ClaudeRuntimeAuthPreparation> {
     const wsl = this.wslRouteFor(target)
-    // A WSL lane routes through its guest pointer: it keeps following its selection, and refuses
-    // only an account someone named, which it cannot run yet.
-    if (wsl && choice && choice.source !== 'selection') {
+    // A WSL lane routes through its guest pointer: it keeps following its selection (over a kept
+    // pin or a project default), and refuses only an account someone named, which it can't run yet.
+    if (wsl && choice?.source === 'explicit') {
       return Promise.reject(new Error(CLAUDE_WSL_ACCOUNT_CHOICE_REFUSAL))
     }
     return wsl ? wsl.router.prepareLaunch(wsl.distro) : this.router.prepareLaunch(choice)

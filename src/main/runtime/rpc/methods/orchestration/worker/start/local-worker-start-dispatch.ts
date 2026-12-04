@@ -60,7 +60,10 @@ export function createLocalWorkerStartDispatch(
     ...params,
     agent,
     followUp: Boolean(followUp),
-    remote: workerRepo !== undefined && isRemoteExecutionHostId(getRepoExecutionHostId(workerRepo))
+    remote: workerRepo !== undefined && isRemoteExecutionHostId(getRepoExecutionHostId(workerRepo)),
+    workspaceId:
+      resolvedWorktreeId ??
+      (repoSelector?.startsWith('id:') ? repoSelector.slice('id:'.length) : undefined)
   })
   const retainedRun = followUp?.retainedChat ? bindRun() : undefined
   if (retainedRun && followUp) {
