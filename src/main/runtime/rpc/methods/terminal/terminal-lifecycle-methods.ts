@@ -105,7 +105,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
             terminalImageViewerSupported: terminalImageViewerSupported(context),
             ...(params.shell ? { shellOverride: params.shell } : {}),
             startupCommandDelivery: params.startupCommandDelivery,
-            env: params.env,
+            env: runtime.terminalCreateEnv(params.env, params.account),
             envToDelete: params.envToDelete,
             ...(params.launchConfig ? { launchConfig: params.launchConfig } : {}),
             ...(params.resumeProviderSession

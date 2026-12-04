@@ -1,5 +1,6 @@
 import { prepareWorktreeModelStartupInputs } from './runtime-worktree-model-startup'
 import { withAntigravityAgentViewOnStart } from '../../../antigravity/antigravity-cli-settings'
+import { withClaudeStartupAccount } from '../../../../shared/agent-accounts/claude/claude-launch-config-account'
 import { isWslShellName } from '../../../../shared/shell/launch/local-windows-terminal-runtime'
 import type { SessionOptionValue } from '../../../../shared/native-chat/input/native-chat-session-options'
 import { agentStartedTelemetry } from '../../../agent-launch/agent-started-telemetry'
@@ -313,9 +314,6 @@ export async function resolveWorktreeCreateAgentStartup(
     ...(args.startupPromptCarry === 'force-line' ? { forceLine: true as const } : {})
   })
   return args.startupAccountEnv
-    ? {
-        ...built,
-        startup: { ...built.startup, env: { ...built.startup.env, ...args.startupAccountEnv } }
-      }
+    ? { ...built, startup: withClaudeStartupAccount(built.startup, args.startupAccountEnv) }
     : built
 }
