@@ -107,7 +107,7 @@ export async function createExistingWorktreeWorkerTerminal(args: {
   const list = homeTabListOf(args.person, args.worktreeId, args.runtime.bots.list())
   const terminal = await args.runtime.createTerminal(`id:${args.worktreeId}`, {
     ...(list !== 'host' ? { holder: list } : {}),
-    ...(args.accountChoice ? { env: claudeAccountRequestEnv(args.accountChoice) } : {}),
+    ...(args.accountChoice ? { accountEnv: claudeAccountRequestEnv(args.accountChoice) } : {}),
     // Resolve ids through agent config; cursor alone opens the desktop app, its CLI is cursor-agent.
     startupAgent: args.agent,
     launchSource: 'orchestration',

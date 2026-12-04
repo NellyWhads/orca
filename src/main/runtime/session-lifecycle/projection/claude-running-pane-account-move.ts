@@ -1,4 +1,5 @@
 import { OrcaRuntimeWithRestartAgentPaneInPlace } from './restart-agent-pane-in-place'
+import { claudePtyAccountPin } from '../../../../shared/agent-accounts/claude/claude-launch-config-account'
 import { HEADLESS_RUNTIME_WINDOW_ID } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { isRemoteRuntimePtyId } from '../../../../shared/remote-runtime/remote-runtime-pty-id'
 import {
@@ -210,7 +211,8 @@ export abstract class OrcaRuntimeWithClaudeRunningPaneAccountMove extends OrcaRu
     const row = this.getAgentStatusRowsForPane(recorded).find(
       (candidate) => candidate.agentType === 'claude'
     )
-    if (row?.structuredHost) {
+    // A pane pinned to its own account stays there whatever is selected.
+    if (row?.structuredHost || claudePtyAccountPin(pty)) {
       return null
     }
     const record = this.getWorkspaceSessionForWorktree(pty.worktreeId)
