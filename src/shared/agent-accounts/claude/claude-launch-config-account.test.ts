@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { resolveResumeLaunchRecipe } from '../../agent-launch/choices/resume-launch-recipe'
 import {
   claudePtyAccountPin,
   withClaudeLaunchConfigAccountPin
@@ -16,4 +17,8 @@ it("reads a running agent pane's pin from its own recipe once its saved resume r
     source: 'explicit'
   })
   expect(claudePtyAccountPin({ launchConfig: null })).toBeUndefined()
+  // A restart or resume relaunches from the recipe, so its spawn asks for the same account.
+  expect(resolveResumeLaunchRecipe(recipe, 'claude', null).agentEnv.ORCA_CLAUDE_ACCOUNT_ID).toBe(
+    'explicit:personal'
+  )
 })
