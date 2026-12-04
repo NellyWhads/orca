@@ -1,4 +1,5 @@
 import type { RuntimeAccountController } from '../../agent-session/environment/runtime-account-controller'
+import { withClaudeLaunchConfigAccountPin } from '../../../../shared/agent-accounts/claude/claude-launch-config-account'
 import { applyRemoteViewerLaunchEnv } from './remote-viewer-launch-env'
 import type { SessionOptionValue } from '../../../../shared/native-chat/input/native-chat-session-options'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
@@ -247,7 +248,7 @@ async function buildRuntimeAgentTerminalStartupOptions(
     ...opts,
     command: startupPlan.launchCommand,
     ...(env ? { env } : {}),
-    launchConfig: startupPlan.launchConfig,
+    launchConfig: withClaudeLaunchConfigAccountPin(startupPlan.launchConfig, opts.accountEnv),
     launchAgent: agent,
     startupCommandDelivery: startupPlan.startupCommandDelivery,
     // A bare command the user typed stays out of launch accounting, as before.

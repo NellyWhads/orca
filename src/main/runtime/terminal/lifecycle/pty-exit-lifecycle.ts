@@ -1,3 +1,4 @@
+import { getClaudePaneAccountPins } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { RuntimeTerminalWorkerModelWait } from './terminal-worker-model-wait'
 
 import type { PtyIncarnationId } from '../../../../shared/terminal/pty/lifecycle/pty-incarnation'
@@ -79,6 +80,10 @@ export abstract class OrcaRuntimeWithOnPtyExit extends RuntimeTerminalWorkerMode
       exitCode < 0 &&
       options.hostExitConfirmed !== true
     forgetAgyTerminalAuthority(ptyId)
+    // A pane starting again in place keeps its account; any other exit ends the pin.
+    if (!options.paneRespawning && !options.hostLost) {
+      void getClaudePaneAccountPins()?.forget(ptyId)
+    }
     // Why: collect before retirePtyAgentLaunchAuthority, which deletes the restored-authority
     // receipt a receipt-only pane's key comes from.
     const exitPaneKeys = this.collectAgentStatusPaneKeysForPty(ptyId)

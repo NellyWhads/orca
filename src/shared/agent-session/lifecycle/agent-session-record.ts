@@ -1,4 +1,5 @@
 import { isOptionalUsageLimitContinueCancel } from './stopping/agent-session-usage-limit-continue'
+import type { AgentAccountChoice } from '../../agent-accounts/agent-account-choice'
 import type { AgentSessionDeathEvidence } from './leases/agent-session-death-evidence'
 import {
   isAgentSessionRewindRecord,
@@ -133,6 +134,8 @@ export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
   lastRunPlacement?: AgentSessionRunPlacement
   /** Optional host-written construction observation; checked independently of record readability. */
   acquiredAccount?: unknown
+  /** The account every launch of this session runs on; absent, launches follow the selection. */
+  accountChoice?: AgentAccountChoice
   /** Initial launch directory in host path syntax. Floating sessions resume here; worktree/folder IDs resolve their durable location. */
   launchDirectory?: string
   /** Provider options the user chose, replayed whenever a new owner starts the session. */

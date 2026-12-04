@@ -82,6 +82,8 @@ export type ClaudeAccountsApi = {
     change: ClaudeHostSelectionChange
     heldPtyIds: string[]
   }) => Promise<ClaudeHostRunningSessionsMove | undefined>
+  /** Panes on this desktop's host that were spawned pinned to an account; a switch leaves them. */
+  pinnedPtyIds?: () => Promise<string[]>
   onSelectedElsewhere?: (callback: (change: ClaudeAccountSelectionChange) => void) => () => void
 }
 

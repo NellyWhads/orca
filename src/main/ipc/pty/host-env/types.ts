@@ -7,6 +7,7 @@ import type { CodexAccountSelectionTarget } from '../../../../shared/agent-accou
 import type { CodexPaneHomeRoute } from '../../../codex/configuration/homes/codex-pane-account-registry-types'
 import type { CodexSessionResumePreparation } from '../../../codex/history/resume/codex-session-resume-home'
 import type { WslHookRelayManager } from '../../../agent-hooks/wsl-relay/wsl-hook-relay-manager'
+import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
 
 export type BuildPtyHostEnvOptions = {
   isPackaged: boolean
@@ -76,5 +77,7 @@ export function allocatePtyLifecycleSequence(): number {
 }
 
 export type PrepareClaudeAuth = (
-  target?: ClaudeAccountSelectionTarget
+  target?: ClaudeAccountSelectionTarget,
+  /** A session's own account; absent, the selection. */
+  choice?: AgentAccountChoice
 ) => Promise<ClaudeRuntimeAuthPreparation>
