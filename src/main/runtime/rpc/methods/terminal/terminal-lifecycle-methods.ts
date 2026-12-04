@@ -1,4 +1,5 @@
 import { bindTerminalToCallingWorker } from '../../../orchestration/workers/lifecycle/worker-created-terminal-owner'
+import { claudeTerminalAccountEnv } from '../../../../claude-accounts/selection/claude-account-selector'
 import { terminalCreateFeatureRequirement } from '../../startup/agent-launch-feature-requirement'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
 import { TERMINAL_WORKSPACE_STOP_METHODS } from './terminal-workspace-stop-methods'
@@ -81,6 +82,9 @@ export const TERMINAL_LIFECYCLE_METHODS = [
           )
         }
       }
+      const accountEnv = params.account
+        ? claudeTerminalAccountEnv(runtime.requireStore().getSettings(), params.account)
+        : undefined
       const terminal = await runtime.dedupeTerminalCreate(
         pairedDeviceId ?? clientId ?? 'local',
         params.worktree,
@@ -94,7 +98,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
             terminalImageViewerSupported: terminalImageViewerSupported(context),
             ...(params.shell ? { shellOverride: params.shell } : {}),
             startupCommandDelivery: params.startupCommandDelivery,
-            env: params.env,
+            env: accountEnv ? { ...params.env, ...accountEnv } : params.env,
             envToDelete: params.envToDelete,
             ...(params.launchConfig ? { launchConfig: params.launchConfig } : {}),
             ...(params.resumeProviderSession

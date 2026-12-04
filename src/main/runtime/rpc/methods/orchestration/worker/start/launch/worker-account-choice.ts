@@ -1,13 +1,10 @@
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
-import {
-  matchManagedAccountId,
-  type AgentAccountChoice,
-  type AgentAccountChoiceSource
+import type {
+  AgentAccountChoice,
+  AgentAccountChoiceSource
 } from '../../../../../../../../shared/agent-accounts/agent-account-choice'
-import {
-  getManagedAccountDisplayName,
-  type ManagedAccountNameSettings
-} from '../../../../../../../../shared/agent-accounts/managed-account-display-names'
+import { matchSavedClaudeAccount } from '../../../../../../../claude-accounts/selection/claude-account-selector'
+import type { ManagedAccountNameSettings } from '../../../../../../../../shared/agent-accounts/managed-account-display-names'
 import type { GlobalSettings } from '../../../../../../../../shared/settings/global-settings-types'
 import { getSelectedClaudeAccountIdForTarget } from '../../../../../../../claude-accounts/selection/runtime-selection'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
@@ -87,16 +84,7 @@ function resolveSavedClaudeAccountId(
   query: string,
   followUp: boolean
 ): string {
-  const accounts = settings.claudeManagedAccounts
-    .filter((account) => account.managedAuthRuntime !== 'wsl')
-    .map(({ id, email }) => ({
-      id,
-      names: [
-        email,
-        getManagedAccountDisplayName(settings.managedAccountDisplayNames, 'claude', id)
-      ]
-    }))
-  const match = matchManagedAccountId(accounts, query)
+  const match = matchSavedClaudeAccount(settings, query)
   if (match.kind === 'match') {
     return match.id
   }
