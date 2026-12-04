@@ -25307,6 +25307,12 @@
         "seconds": "{{seconds}}s",
         "minutesSeconds": "{{minutes}}m {{seconds}}s",
         "hoursMinutesSeconds": "{{hours}}h {{minutes}}m {{seconds}}s"
+      },
+      "account": {
+        "followsSelection": "Selected account",
+        "menuLabel": "Account for this chat: {{account}}",
+        "heading": "Account for this chat",
+        "followSelection": "Follow the selected account"
       }
     },
     "tab": {

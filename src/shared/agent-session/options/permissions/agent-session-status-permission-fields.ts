@@ -1,3 +1,5 @@
+import type { AgentAccountChoice } from '../../../agent-accounts/agent-account-choice'
+
 /** Permission choices of the currently fenced provider child. */
 export type AgentSessionChildPermissionFields = {
   /** Permission choice used to start the child. */
@@ -11,4 +13,7 @@ export type AgentSessionStatusPermissionFields = AgentSessionChildPermissionFiel
   /** The chat's saved permission mode; a client re-reads options when it or `model` moves. */
   permissionMode?: string
   runtimePermission?: { fence: number; mode: string | null } | null
+  /** Who the chat runs as: the account it alone is pinned to; absent while it follows the
+   *  selection, or on older hosts. */
+  accountChoice?: AgentAccountChoice
 }
