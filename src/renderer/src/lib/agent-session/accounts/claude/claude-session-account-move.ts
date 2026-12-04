@@ -167,6 +167,8 @@ export async function findClaudeSwitchSessions(args: {
   if (args.owner.kind !== 'local') {
     return found
   }
+  // Read first: the store below must be no older than the pins it is checked against.
+  const pinned = new Set((await window.api.claudeAccounts.pinnedPtyIds?.()) ?? [])
   const state = useAppStore.getState()
   const hostSwitch = isHostTarget(args.target)
   const scanArgs = {
@@ -177,7 +179,7 @@ export async function findClaudeSwitchSessions(args: {
     toAccountId: args.toAccountId,
     hooksEnabled: isAgentStatusHooksEnabledForAgent(state.settings, 'claude')
   }
-  const scanned = [...localClaudePanes(state, args.owner, args.target)].flatMap((pane) => {
+  const scanned = [...localClaudePanes(state, args.owner, args.target, pinned)].flatMap((pane) => {
     const row = scanPane(pane, scanArgs)
     return row ? [row] : []
   })
