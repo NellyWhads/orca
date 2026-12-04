@@ -1,3 +1,4 @@
+import { parseWslPath } from '../../wsl/filesystem/unc-path-access'
 import {
   CLAUDE_ACCOUNT_REQUEST_ENV,
   encodeAgentAccountRequest,
@@ -32,11 +33,18 @@ export function matchSavedClaudeAccount(
   return matchManagedAccountId(accounts, query)
 }
 
-/** `terminal create --account`: the spawn-env request its host pins the terminal with. */
+/** `terminal create --account`: the spawn-env request its host pins the terminal with. A WSL or
+ *  remote terminal runs its own Claude sign-in, so naming an account there refuses. */
 export function claudeTerminalAccountEnv(
   settings: ClaudeAccountSelectorSettings,
-  query: string
+  query: string,
+  workspace: { connectionId: string | null; path: string }
 ): Record<string, string> {
+  if (workspace.connectionId !== null || parseWslPath(workspace.path)) {
+    throw new Error(
+      "--account can't apply to a WSL or remote terminal: it runs that machine's own Claude sign-in."
+    )
+  }
   const match = matchSavedClaudeAccount(settings, query)
   if (match.kind !== 'match') {
     throw new Error(

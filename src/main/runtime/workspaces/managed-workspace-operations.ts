@@ -1,3 +1,4 @@
+import { terminalCreateEnv } from '../rpc/methods/terminal/terminal-create-account-env'
 import {
   parseWorkspaceKey,
   worktreeWorkspaceKey
@@ -239,5 +240,14 @@ export abstract class OrcaRuntimeWithListManagedWorktrees extends RuntimeWorkspa
     worktreeSelector: string
   ): Promise<TerminalWorkspaceLaunchScope> {
     return await this.resolveTerminalWorkspaceLaunchScope(worktreeSelector)
+  }
+
+  /** `terminal create`'s spawn env, with `--account` checked against where the terminal runs. */
+  terminalCreateEnv(params: {
+    account?: string
+    worktree?: string
+    env?: Record<string, string>
+  }): Promise<Record<string, string> | undefined> {
+    return terminalCreateEnv(this, params)
   }
 }
