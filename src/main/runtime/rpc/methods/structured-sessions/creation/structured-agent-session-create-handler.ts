@@ -113,7 +113,6 @@ async function resolveAndCommitStructuredAgentSessionCreate(
   ctx: RpcContext,
   capture?: (surface: StructuredSessionSurface) => void
 ) {
-  let pin = async (): Promise<void> => {}
   // Before attach, return refusals instead of throwing so clients can distinguish no effects from unknown outcomes.
   const prepared = await resolveUncommittedStructuredCreate(async () => {
     if ('worktree' in params) {
@@ -150,9 +149,7 @@ async function resolveAndCommitStructuredAgentSessionCreate(
           ctx.clientCapabilities?.includes(AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY)
         )
       })
-      const pinned = withCreateAccountPin(created, accountChoice, params.forkFrom?.sessionId)
-      pin = pinned.pin
-      return pinned.prepared
+      return withCreateAccountPin(created, accountChoice, params.forkFrom?.sessionId)
     }
     const { host, attachParams } = await resolveClientSuppliedAttach(params, ctx)
     return { host, attachParams, tab: null }
@@ -188,9 +185,6 @@ async function resolveAndCommitStructuredAgentSessionCreate(
         ? { tabPlacement: params.tabPlacement }
         : {})
     })
-    if (created.ok) {
-      await pin()
-    }
     if (!selects && created.ok && workspaceId && ctx.pairedDeviceId) {
       await pickForCaller(ctx, workspaceId, created.value.sessionId)
     }

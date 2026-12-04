@@ -1,4 +1,5 @@
 import type { AgentSessionConversationView } from '../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
+import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
 import type { JournalSqlForkCopy } from '../../agent-session-journal/journal-sql-fork-copy'
 import type { NativeCopyOrigin } from '../../agent-session-journal/context-epochs/journal-history-origin'
 import { activeProviderContext } from '../../../../shared/agent-session/conversation-context/agent-session-provider-context'
@@ -64,6 +65,8 @@ export type AgentSessionAttachParams = {
     conversationName?: string
   }
   options?: Readonly<Record<string, string>>
+  /** Host-only: the account a created chat is pinned to, written with its record. */
+  accountChoice?: AgentAccountChoice
   /** Exclude tab placement from conversation identity/fingerprints. */
   surfaceTabId?: string
   /** False: the new chat's tab is a teammate's own, so it founds no host tab row. */
@@ -240,6 +243,7 @@ export function reserveRequestFor(input: {
     location: params.location,
     provider: params.provider,
     accountHome: params.accountHome,
+    ...(params.accountChoice ? { accountChoice: params.accountChoice } : {}),
     ...(params.options ? { options: params.options, models: input.models } : {}),
     ...(params.envelope.expectedRuntimeFence === null && params.surfaceTabId
       ? { surfaceTabId: params.surfaceTabId }
