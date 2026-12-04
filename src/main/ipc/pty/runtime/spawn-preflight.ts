@@ -1,4 +1,9 @@
-import { withClaudeProfileTerminalEnv } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
+import {
+  pinClaudeTerminalPointer,
+  takeClaudeAccountRequest,
+  withClaudeProfileTerminalEnv
+} from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
+import { claudeWorkspaceDefaultChoice } from '../../../../shared/agent-accounts/claude/claude-workspace-account-defaults'
 import type { PtySpawnResult } from '../../../providers/pty/spawn-result'
 import { LocalPtyProvider } from '../../../providers/local-pty/local-pty-provider'
 import { isValidTerminalTabId } from '../../../../shared/workspace-layout/terminal-surfaces/terminal-tab-id'
@@ -100,10 +105,16 @@ export async function prepareRuntimePtySpawn(
   ctx.expectedWslDistro = target.expectedWslDistro
   ctx.wslHoldReadAnchor = target.wslHoldReadAnchor
   ctx.codexSelectionTarget = target.codexSelectionTarget
-  args.env = withClaudeProfileTerminalEnv(args.env, ctx.codexSelectionTarget)
+  const { env: requestedEnv, accountChoice } = takeClaudeAccountRequest(
+    args.env,
+    claudeWorkspaceDefaultChoice(ctx.deps.getSettings?.(), args.worktreeId)
+  )
+  args.env = withClaudeProfileTerminalEnv(requestedEnv, ctx.codexSelectionTarget, accountChoice)
+  await pinClaudeTerminalPointer(accountChoice, ctx.codexSelectionTarget)
+  ctx.claudeAccountChoice = ctx.codexSelectionTarget.runtime === 'wsl' ? undefined : accountChoice
   ctx.claudeAuth =
     ctx.isClaudeLaunch && ctx.deps.prepareClaudeAuth
-      ? await ctx.deps.prepareClaudeAuth(ctx.codexSelectionTarget)
+      ? await ctx.deps.prepareClaudeAuth(ctx.codexSelectionTarget, accountChoice)
       : null
 
   ctx.shouldPersistHostSessionBinding = args.persistHostSessionBinding === true

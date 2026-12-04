@@ -78,6 +78,14 @@ export const RemoveAccountParams = lazyZodSchema(() =>
 )
 
 // Blank clears the name; the service enforces the length limit with a readable error.
+/** A project's default Claude account; `account` null clears it. */
+export const SetClaudeWorkspaceDefaultParams = lazyZodSchema(() =>
+  z.object({
+    repo: z.string().min(1, 'Missing repo'),
+    account: z.string().min(1).nullable()
+  })
+)
+
 export const RenameAccountParams = lazyZodSchema(() =>
   z.object({
     accountId: z.string().min(1, 'Missing accountId'),

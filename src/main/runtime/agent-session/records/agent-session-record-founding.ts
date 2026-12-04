@@ -18,6 +18,7 @@ export type AgentSessionRecordIdentity = Pick<
   | 'forkedFrom'
   | 'conversationName'
   | 'conversationNameSource'
+  | 'accountChoice'
 >
 
 export function agentSessionRecordIdentityFields(
@@ -35,6 +36,8 @@ export function agentSessionRecordIdentityFields(
     provider: identity.provider,
     accountHome: identity.accountHome,
     ...(identity.forkedFrom ? { forkedFrom: identity.forkedFrom } : {}),
+    // A pinned chat keeps its account across /clear and a provider switch's new record.
+    ...(identity.accountChoice ? { accountChoice: identity.accountChoice } : {}),
     ...(Object.keys(options).length > 0 ? { options } : {}),
     ...(permissionMode ? { permissionMode } : {}),
     ...(identity.launchArgs ? { launchArgs: [...identity.launchArgs] } : {}),

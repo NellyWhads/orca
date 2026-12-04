@@ -50,6 +50,8 @@ export const TerminalCreateParams = lazyZodSchema(() =>
     startupCommandDelivery: z.enum(['fast', 'shell-ready']).optional(),
     env: z.record(z.string(), z.string()).optional(),
     envToDelete: z.array(z.string().min(1).max(256)).max(32).optional(),
+    /** A saved Claude account (id, email or label) the terminal's `claude` runs on; older hosts drop it. */
+    account: OptionalString,
     launchConfig: z
       .object({
         agentCommand: z.string().optional(),

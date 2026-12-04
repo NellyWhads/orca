@@ -1,4 +1,9 @@
-import { withClaudeProfileTerminalEnv } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
+import {
+  pinClaudeTerminalPointer,
+  takeClaudeAccountRequest,
+  withClaudeProfileTerminalEnv
+} from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
+import { claudeWorkspaceDefaultChoice } from '../../../../shared/agent-accounts/claude/claude-workspace-account-defaults'
 import { mintPtySessionId } from '../../../daemon/sessions/pty-session-id'
 import { LocalPtyProvider } from '../../../providers/local-pty/local-pty-provider'
 import {
@@ -116,10 +121,16 @@ export async function preparePtyIpcSpawnPreflight(ctx: PtyIpcSpawnState): Promis
   ctx.wslHoldReadAnchor = target.wslHoldReadAnchor
   ctx.codexSelectionTarget = target.codexSelectionTarget
   ctx.spawnTiming.mark('preflight')
-  args.env = withClaudeProfileTerminalEnv(args.env, ctx.codexSelectionTarget)
+  const { env: requestedEnv, accountChoice } = takeClaudeAccountRequest(
+    args.env,
+    claudeWorkspaceDefaultChoice(ctx.deps.getSettings?.(), args.worktreeId)
+  )
+  args.env = withClaudeProfileTerminalEnv(requestedEnv, ctx.codexSelectionTarget, accountChoice)
+  await pinClaudeTerminalPointer(accountChoice, ctx.codexSelectionTarget)
+  ctx.claudeAccountChoice = ctx.codexSelectionTarget.runtime === 'wsl' ? undefined : accountChoice
   ctx.claudeAuth =
     ctx.isClaudeLaunch && ctx.deps.prepareClaudeAuth
-      ? await ctx.deps.prepareClaudeAuth(ctx.codexSelectionTarget)
+      ? await ctx.deps.prepareClaudeAuth(ctx.codexSelectionTarget, accountChoice)
       : null
   ctx.spawnTiming.mark('auth')
 }

@@ -1,4 +1,5 @@
 import type { TuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent'
+import { resolveWorkerAccountChoice } from './launch/worker-account-choice'
 import type { AgentLaunchModeReceipt as WorkerStartModeReceipt } from '../../../../../../../shared/agent-launch/contracts/agent-launch-intent'
 import {
   reusedWorkerLaunchReceipt,
@@ -13,6 +14,11 @@ import { qualifyLiveWorkerFollowUp } from './admission/worker-start-authority'
 import { prepareRetainedWorkerChat } from '../follow-up/worker-follow-up-placement'
 import { assertWorkerFollowUpUnclaimed } from '../../../../../orchestration/db/dispatch-context/worker-follow-up-lineage'
 import type { WorkerEffect } from './placement/worker-placement-topology'
+import type { Repo } from '../../../../../../../shared/repository/repo-types'
+import {
+  getRepoExecutionHostId,
+  isRemoteExecutionHostId
+} from '../../../../../../../shared/execution-host/execution-host'
 
 export function createLocalWorkerStartDispatch(
   {
@@ -30,6 +36,7 @@ export function createLocalWorkerStartDispatch(
   }: Parameters<typeof startLocalWorker>[0],
   {
     params,
+    workerRepo,
     requestedWorktree,
     createsWorktree,
     mode,
@@ -39,6 +46,7 @@ export function createLocalWorkerStartDispatch(
     launchReceipt
   }: {
     params: WorkerStartInput
+    workerRepo: Repo | undefined
     requestedWorktree: string
     createsWorktree: boolean
     mode: WorkerStartModeReceipt
@@ -48,6 +56,14 @@ export function createLocalWorkerStartDispatch(
     launchReceipt: OrchestrationWorkerLaunchReceipt
   }
 ) {
+  const accountChoice = resolveWorkerAccountChoice(() => runtime.requireStore().getSettings(), {
+    ...params,
+    agent,
+    followUp: Boolean(followUp),
+    remote: workerRepo !== undefined && isRemoteExecutionHostId(getRepoExecutionHostId(workerRepo)),
+    // A new worktree has no id yet; its repo, resolved from any selector, names the project default.
+    workspaceId: resolvedWorktreeId ?? workerRepo?.id
+  })
   const retainedRun = followUp?.retainedChat ? bindRun() : undefined
   if (retainedRun && followUp) {
     qualifyLiveWorkerFollowUp(
@@ -101,6 +117,8 @@ export function createLocalWorkerStartDispatch(
           resolveDispatchAssigneeParty(params.terminal, db)
         )
       : launchReceipt,
+    // Follow-ups and retries read it back, so they run where this work began.
+    account: accountChoice ?? null,
     timeoutMs: params.timeoutMs ?? 60_000,
     setup: createsWorktree ? (params.setup ?? 'run') : 'not_applicable',
     setupSource: createsWorktree
@@ -149,5 +167,5 @@ export function createLocalWorkerStartDispatch(
     ...(params.forQuestion ? { forMessageId: params.forQuestion } : {}),
     ...(chatLineage ? { chatLineage } : {})
   })
-  return { run, started, retained, effects }
+  return { run, started, retained, effects, accountChoice }
 }

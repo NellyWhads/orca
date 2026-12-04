@@ -1,4 +1,5 @@
 /** Local terminal panes that run Claude, found from status rows, saved records, process reads or launches. */
+import { claudeLaunchConfigAccountPin } from '../../../../../../shared/agent-accounts/claude/claude-launch-config-account'
 import {
   confirmRuntimeTerminalForegroundProcess,
   inspectRuntimeTerminalProcess
@@ -96,7 +97,9 @@ function hasRowlessClaudeEvidence(
 export function* localClaudePanes(
   state: AppState,
   owner: RuntimeClientTarget,
-  target: CodexAccountSelectionTarget
+  target: CodexAccountSelectionTarget,
+  /** Panes the host spawned pinned to an account, plain shells included. */
+  pinnedPtyIds: ReadonlySet<string> = new Set()
 ): Generator<LocalClaudePane> {
   const isLaneInScope = getCodexAccountSwitchLaneMatcher({ owner, target })
   for (const [worktreeId, tabs] of Object.entries(state.tabsByWorktree)) {
@@ -120,6 +123,14 @@ export function* localClaudePanes(
         }
         // Why the record: a dismissed row leaves the saved session the restart itself resumes.
         const record = state.sleepingAgentSessionsByPaneKey[paneKey]
+        // A pane pinned to its own account stays there whatever is selected.
+        if (
+          pinnedPtyIds.has(ptyId) ||
+          claudeLaunchConfigAccountPin(record?.launchConfig) ||
+          claudeLaunchConfigAccountPin(entry && state.getAgentLaunchConfigForStatusEntry(entry))
+        ) {
+          continue
+        }
         const saved = record?.agent === 'claude' ? record.providerSession : undefined
         const hasClaudeEvidence = hasRowlessClaudeEvidence(state, paneKey, launchAgent)
         if (!entry && !saved && !hasClaudeEvidence) {

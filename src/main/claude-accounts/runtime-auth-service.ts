@@ -15,6 +15,10 @@ import {
 import { ClaudeObservedConfigDirs } from './profiles/routing/claude-observed-config-dirs'
 import type { ClaudeAccountSelectionTarget } from './selection/runtime-selection'
 import type { ClaudeRuntimeAuthPreparation } from './runtime-auth/runtime-auth-types'
+import type { AgentAccountChoice } from '../../shared/agent-accounts/agent-account-choice'
+
+const CLAUDE_WSL_ACCOUNT_CHOICE_REFUSAL =
+  'A Claude session in WSL runs on the selected account; choosing one per session works on this computer only.'
 
 /** `readPath` exposes a guest configDir to the host through UNC on WSL. */
 export type ClaudeAccountFolder = { configDir: string; readPath: string }
@@ -45,10 +49,16 @@ export class ClaudeRuntimeAuthService {
   }
 
   prepareForClaudeLaunch(
-    target?: ClaudeAccountSelectionTarget
+    target?: ClaudeAccountSelectionTarget,
+    choice?: AgentAccountChoice
   ): Promise<ClaudeRuntimeAuthPreparation> {
     const wsl = this.wslRouteFor(target)
-    return wsl ? wsl.router.prepareLaunch(wsl.distro) : this.router.prepareLaunch()
+    // A WSL lane routes through its guest pointer: it keeps following its selection (over a kept
+    // pin or a project default), and refuses only an account someone named, which it can't run yet.
+    if (wsl && choice?.source === 'explicit') {
+      return Promise.reject(new Error(CLAUDE_WSL_ACCOUNT_CHOICE_REFUSAL))
+    }
+    return wsl ? wsl.router.prepareLaunch(wsl.distro) : this.router.prepareLaunch(choice)
   }
 
   async prepareForRateLimitFetch(
