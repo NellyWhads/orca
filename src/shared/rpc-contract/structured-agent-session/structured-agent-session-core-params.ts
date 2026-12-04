@@ -138,7 +138,9 @@ export const CreateIntentParams = lazyZodSchema(() =>
         .strict()
         .optional(),
       options: AgentSessionOptions.optional(),
-      optionsMode: z.literal('replace-model-selection').optional()
+      optionsMode: z.literal('replace-model-selection').optional(),
+      /** A saved Claude account every launch of this chat runs on; requires `agentSession.create.account.v1`. */
+      accountId: Identifier('Invalid account id').optional()
     })
     .strict()
 )
