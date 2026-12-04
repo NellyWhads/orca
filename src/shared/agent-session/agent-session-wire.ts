@@ -1,4 +1,5 @@
 import type { AgentSessionForkNaming } from './conversation-naming/agent-session-fork-name'
+import type { AgentAccountChoice } from '../agent-accounts/agent-account-choice'
 import type { AgentSessionContextUsage } from './conversation-context/agent-session-context-usage'
 import type { AgentSessionFrameFields } from './view/live-read/agent-session-frame-fields'
 import type { AgentSessionUsageLimitContinue } from './lifecycle/stopping/agent-session-usage-limit-continue-wire'
@@ -265,6 +266,8 @@ export type AgentSessionStatusSummary = {
   /** The newest async question row the person skipped: clients hide it and every earlier question.
    *  Older hosts omit it, and their clients hide a skipped card on that screen only. */
   asyncQuestionsSkippedThrough?: string
+  /** The account this chat alone runs on; absent while it follows the selection, or on older hosts. */
+  accountChoice?: AgentAccountChoice
   /** The first prompt waiting on the person, when it is an approval; set only while `status` is
    *  'attention'. Older hosts omit it. */
   awaitsApproval?: AgentSessionAwaitedApproval

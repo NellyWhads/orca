@@ -95,6 +95,7 @@ export function structuredAgentSessionStatusSummary({
       ? { awaitsAnswer: true as const, awaitsQuestion: openAsyncQuestion }
       : {}),
     ...(skippedThrough ? { asyncQuestionsSkippedThrough: skippedThrough } : {}),
+    ...(record?.accountChoice ? { accountChoice: record.accountChoice } : {}),
     runtimePermission: structuredAgentSessionRuntimePermission(session.child ?? undefined),
     // Only a working session is still being stopped; any other status already ended that work.
     ...(stopping && projected.status === 'working' ? { stopping: true as const } : {}),
