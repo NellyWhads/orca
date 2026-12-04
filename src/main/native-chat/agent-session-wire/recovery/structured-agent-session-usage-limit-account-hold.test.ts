@@ -414,3 +414,48 @@ it('keeps a moved cut schedulable when the only room reading is older than a day
   expect(holds.ready('chat', cut, now + 20_000)).toBe(false)
   expect(refreshes).toBe(1)
 })
+
+it('reads a pinned chat and an unpinned chat on their own launch homes in one pass', async () => {
+  const holds = new UsageLimitAccountHolds()
+  const records: Record<string, object> = {
+    pinned: { accountChoice: { accountId: 'personal', source: 'explicit' } },
+    unpinned: {}
+  }
+  const pinnedHome: LegacyAgentSessionAccountHome = { variable: 'CODEX_HOME', path: '/homes/pin' }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: attribution reads only these fields
+  const host = {
+    store: {
+      getRecord: (id: string) => ({
+        provider: 'codex',
+        location: { wslDistro: null },
+        launchedAccount: { fence: 3, accountHome: HIT },
+        lease: { runtimeFence: 3 },
+        ...records[id]
+      })
+    },
+    launchAccountHome: async (record: { accountChoice?: unknown }) =>
+      record.accountChoice ? pinnedHome : NEXT,
+    usageLimitAutoContinue: {
+      accountUsage: async (_provider: string, home: LegacyAgentSessionAccountHome) => ({
+        scope: home.path,
+        account: {
+          key: home.path,
+          read: () =>
+            reading({
+              usedPercent: home.path === NEXT.path ? 100 : 10,
+              resetsAt: SWITCHED + 3_600_000
+            }),
+          refresh: () => true
+        }
+      })
+    }
+  } as unknown as Parameters<UsageLimitAccountHolds['attribute']>[1]
+  holds.beginPass(SWITCHED)
+  await holds.attribute('pinned', host, CUT, SWITCHED)
+  await holds.attribute('unpinned', host, CUT, SWITCHED)
+  const unpinned = { ...holds.withSwitchReset('unpinned', CUT), resetsAt: SWITCHED }
+  const pinned = { ...holds.withSwitchReset('pinned', CUT), resetsAt: SWITCHED }
+  // The unpinned chat moved to a spent account; it must not borrow the pinned chat's room.
+  expect(holds.ready('unpinned', unpinned, SWITCHED + 20_000)).toBe(false)
+  expect(holds.ready('pinned', pinned, SWITCHED + 20_000)).toBe(true)
+})
