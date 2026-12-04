@@ -1,0 +1,44 @@
+import { afterEach, expect, it } from 'vitest'
+import type { AgentAccountChoice } from '../../../../../../shared/agent-accounts/agent-account-choice'
+import type { ClaudeProfileRouter } from '../../../../../claude-accounts/profiles/routing/claude-profile-router'
+import { installClaudeProfileRouter } from '../../../../../claude-accounts/profiles/routing/claude-profile-installed-router'
+import type { PreparedStructuredAgentSessionCreate } from './structured-agent-session-create'
+import { withCreateAccountPin } from './structured-agent-session-create-account'
+
+const PERSONAL: AgentAccountChoice = { accountId: 'personal', source: 'explicit' }
+const WORK: AgentAccountChoice = { accountId: 'work', source: 'explicit' }
+
+afterEach(() => installClaudeProfileRouter(undefined))
+
+function prepared(saved: string[], source?: AgentAccountChoice, wslDistro: string | null = null) {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a create's pin reads only savedAccount.
+  const router = {
+    savedAccount: (id: string) => (saved.includes(id) ? { id } : undefined)
+  } as unknown as ClaudeProfileRouter
+  installClaudeProfileRouter(router)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the pin reads only these fields.
+  return {
+    host: {
+      deps: { store: { getRecord: () => (source ? { accountChoice: source } : undefined) } }
+    },
+    attachParams: { agent: 'claude', location: { wslDistro } },
+    tab: null
+  } as unknown as PreparedStructuredAgentSessionCreate
+}
+
+it('founds a fork on its source account unless it names its own', () => {
+  const fork = withCreateAccountPin(prepared(['personal', 'work'], PERSONAL), undefined, 'source')
+  expect(fork.attachParams.accountChoice).toEqual(PERSONAL)
+  const named = withCreateAccountPin(prepared(['personal', 'work'], PERSONAL), WORK, 'source')
+  expect(named.attachParams.accountChoice).toEqual(WORK)
+  expect(withCreateAccountPin(prepared([]), undefined, undefined).attachParams.accountChoice).toBe(
+    undefined
+  )
+})
+
+it('refuses at create a fork whose source account is gone, and any pin in WSL', () => {
+  expect(() => withCreateAccountPin(prepared(['work'], PERSONAL), undefined, 'source')).toThrow()
+  expect(() =>
+    withCreateAccountPin(prepared(['personal'], undefined, 'Ubuntu'), PERSONAL, undefined)
+  ).toThrow()
+})
