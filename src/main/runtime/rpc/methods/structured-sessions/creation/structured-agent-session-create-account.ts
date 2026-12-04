@@ -29,8 +29,12 @@ export function withCreateAccountPin(
   forkFrom: string | undefined
 ): PreparedStructuredAgentSessionCreate {
   const { attachParams, host } = prepared
-  const choice =
-    requested ?? (forkFrom ? host.deps.store.getRecord(forkFrom)?.accountChoice : undefined)
+  const inherited = forkFrom ? host.deps.store.getRecord(forkFrom)?.accountChoice : undefined
+  // An inherited pin is checked now, so a fork of a chat whose account is gone refuses at create.
+  if (!requested && inherited) {
+    structuredCreateAccountChoice(attachParams.agent, inherited.accountId)
+  }
+  const choice = requested ?? inherited
   if (!choice) {
     return prepared
   }
