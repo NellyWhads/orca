@@ -126,3 +126,12 @@ it('never leaves a pinned pane pointer empty or missing, which the shell reads a
   routed()
   await vi.waitFor(() => expect(readFileSync(removed, 'utf8')).toBe('account-removed'))
 })
+
+it("takes the project's default only for a spawn that names no account", () => {
+  const projectDefault = { accountId: 'personal', source: 'workspace' } as const
+  expect(takeClaudeAccountRequest({}, projectDefault).accountChoice).toEqual(projectDefault)
+  expect(
+    takeClaudeAccountRequest({ ORCA_CLAUDE_ACCOUNT_ID: 'explicit:work' }, projectDefault)
+      .accountChoice
+  ).toEqual({ accountId: 'work', source: 'explicit' })
+})
