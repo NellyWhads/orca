@@ -27247,6 +27247,12 @@
       "web": {
         "pairFromTerminal": "To pair a phone with this server, open a terminal and run `orca pair --mobile`."
       }
+    },
+    "RepositoryClaudeAccountSection": {
+      "title": "Claude account",
+      "description": "New Claude chats, terminals and workers in this project run on this account unless they choose their own. Running sessions keep theirs.",
+      "selectLabel": "Account for new sessions",
+      "followSelection": "Selected account"
     }
   },
   "dashboardPopout": {

@@ -25,6 +25,7 @@ import {
   claudeProviderHandle,
   codexProviderHandle
 } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
+import { setAgentSessionAccountChoice } from './agent-session-account-choice'
 
 const NOW = 1_800_000_000_000
 
@@ -169,9 +170,9 @@ describe('acquisition path', () => {
     const reserved = await store.reserveOwner(reserveRequest())
     const { sessionId } = reserved.record
     const personal = { accountId: 'personal', source: 'explicit' } as const
-    await store.setAccountChoice(sessionId, personal)
+    await setAgentSessionAccountChoice(store, sessionId, personal)
     expect(store.getRecord(sessionId)?.accountChoice).toEqual(personal)
-    await store.setAccountChoice(sessionId, null)
+    await setAgentSessionAccountChoice(store, sessionId, null)
     await closeTestAgentSessionRecordStores()
     // Unpinned is absent, not an empty choice: the chat follows the selection again.
     expect((await open()).getRecord(sessionId)).not.toHaveProperty('accountChoice')
