@@ -10,7 +10,8 @@ import {
   getManagedAccountDisplayName,
   getManagedAccountInlineLabel
 } from '../../../../../shared/agent-accounts/managed-account-display-names'
-import { withClaudeWorkspaceAccountDefault } from '../../../../../shared/agent-accounts/claude/claude-workspace-account-defaults'
+import { toast } from 'sonner'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 
@@ -30,7 +31,6 @@ export function RepositoryClaudeAccountSection({
   const accounts = useAppStore((s) => s.settings?.claudeManagedAccounts)
   const names = useAppStore((s) => s.settings?.managedAccountDisplayNames)
   const defaults = useAppStore((s) => s.settings?.claudeAccountDefaultsByRepo)
-  const updateSettings = useAppStore((s) => s.updateSettings)
   const choices = (accounts ?? []).filter((account) => account.managedAuthRuntime !== 'wsl')
   // Account ids belong to the computer that runs the session; a paired host keeps its own.
   if (getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID || choices.length === 0) {
@@ -65,13 +65,15 @@ export function RepositoryClaudeAccountSection({
           value={value}
           onValueChange={(next) => {
             const accountId = next === SELECTION_VALUE ? null : next
-            void updateSettings({
-              claudeAccountDefaultsByRepo: withClaudeWorkspaceAccountDefault(
-                defaults,
-                repo.id,
-                accountId
+            void setClaudeProjectDefault(repo.id, accountId).catch((error: unknown) =>
+              toast.error(
+                t(
+                  'components.RepositoryClaudeAccountSection.saveFailed',
+                  "Couldn't save this project's Claude account"
+                ),
+                { description: error instanceof Error ? error.message : String(error) }
               )
-            })
+            )
           }}
         >
           <SelectTrigger size="sm" className="w-full" aria-labelledby={selectLabelId}>
@@ -107,4 +109,14 @@ export function RepositoryClaudeAccountSection({
       </div>
     </SearchableSetting>
   )
+}
+
+/** The host edits one project's entry against its current map, so two edits close together (this
+ *  row and `orca account default`) can't overwrite each other's projects. */
+async function setClaudeProjectDefault(repoId: string, accountId: string | null): Promise<void> {
+  await callRuntimeRpc({ kind: 'local' }, 'accounts.setClaudeWorkspaceDefault', {
+    repo: `id:${repoId}`,
+    account: accountId
+  })
+  await useAppStore.getState().fetchSettings({ deferOwnerWorktreeVisibilityDefaults: true })
 }
