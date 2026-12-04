@@ -7,7 +7,7 @@ import {
   CLAUDE_ACCOUNT_REQUEST_UNREADABLE_MESSAGE
 } from '../../../../shared/agent-accounts/claude/claude-profile-routing'
 import { ClaudeProfileRouter } from './claude-profile-router'
-import { pinnedClaudePointerPath } from './claude-profile-account-choice'
+import { pinClaudeLaunchPointer, pinnedClaudePointerPath } from './claude-profile-account-choice'
 import { takeClaudeAccountRequest } from './claude-profile-installed-router'
 import type * as AccountFolder from '../../sign-in/claude-account-folder'
 import type { ClaudeProfileSetupReport } from '../setup/claude-profile-setup'
@@ -106,4 +106,23 @@ it('refuses a spawn whose account request cannot be read instead of running the 
   expect(() => takeClaudeAccountRequest({ ORCA_CLAUDE_ACCOUNT_ID: '../personal' })).toThrow(
     CLAUDE_ACCOUNT_REQUEST_UNREADABLE_MESSAGE
   )
+})
+
+it('never leaves a pinned pane pointer empty or missing, which the shell reads as System default', async () => {
+  const { router, settings } = routerWith(['personal', 'work'], 'work')
+  let routed: () => void = () => {}
+  const pinPointer = async (accountId: string) => {
+    const choice = { accountId, source: 'explicit' } as const
+    await pinClaudeLaunchPointer(router, choice, new Promise<void>((resolve) => (routed = resolve)))
+    return pinnedClaudePointerPath(router.pointerPath, accountId)
+  }
+  const pinned = await pinPointer('personal')
+  // Before routing settles, a shell that reads the pin refuses instead of running System default.
+  expect(readFileSync(pinned, 'utf8')).toBe('account-pending')
+  routed()
+  await vi.waitFor(() => expect(readFileSync(pinned, 'utf8')).toBe(router.accountHome('personal')))
+  settings.claudeManagedAccounts = [account('work')]
+  const removed = await pinPointer('gone')
+  routed()
+  await vi.waitFor(() => expect(readFileSync(removed, 'utf8')).toBe('account-removed'))
 })

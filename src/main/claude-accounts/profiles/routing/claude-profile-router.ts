@@ -17,7 +17,7 @@ import {
 import { claudeProfileMissing } from './claude-profile-launch-errors'
 import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
 // oxfmt-ignore
-import { claudeLaunchPointer, claudeLaunchProfile, claudeSystemDefaultRunsAnotherAccount, noteClaudeLaunchAccount, refusePinnedClaudePointer } from './claude-profile-account-choice'
+import { claudeLaunchPointer, claudeLaunchProfile, claudeSystemDefaultRunsAnotherAccount, noteClaudeLaunchAccount, pinClaudeLaunchPointer, refusePinnedClaudePointer } from './claude-profile-account-choice'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { ClaudeManagedAccount } from '../../../../shared/agent-accounts/managed-account-types'
 import { probeRecentClaudeCliVersion } from '../../../claude/cli-capabilities/claude-hook-event-versions'
@@ -311,6 +311,11 @@ export class ClaudeProfileRouter {
     } catch {
       return base
     }
+  }
+
+  /** Writes a pinned pane's pointer before its shell starts; see pinClaudeLaunchPointer. */
+  pinLaunchPointer(choice: AgentAccountChoice): Promise<void> {
+    return pinClaudeLaunchPointer(this, choice, this.envReady)
   }
 
   preparation(choice?: AgentAccountChoice): ClaudeRuntimeAuthPreparation {

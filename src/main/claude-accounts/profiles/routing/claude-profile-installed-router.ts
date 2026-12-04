@@ -70,6 +70,17 @@ export function takeClaudeAccountRequest(env: Record<string, string> | undefined
   return { env: rest, accountChoice }
 }
 
+/** Points a pinned host pane at its account before its shell can run `claude`; a WSL pane keeps
+ *  its guest pointer. */
+export async function pinClaudeTerminalPointer(
+  choice: AgentAccountChoice | undefined,
+  target: ClaudeAccountSelectionTarget
+): Promise<void> {
+  if (choice && installed && target.runtime !== 'wsl') {
+    await installed.pinLaunchPointer(choice)
+  }
+}
+
 /** The user's CLAUDE_CONFIG_DIR from the login shell, folders Orca saw Claude use, and account homes. */
 export function claudeProfileHistoryDirs(surface: 'projects' | 'transcripts'): string[] {
   const homes = [
