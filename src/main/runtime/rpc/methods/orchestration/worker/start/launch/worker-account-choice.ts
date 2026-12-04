@@ -7,6 +7,10 @@ import { matchSavedClaudeAccount } from '../../../../../../../claude-accounts/se
 import type { ManagedAccountNameSettings } from '../../../../../../../../shared/agent-accounts/managed-account-display-names'
 import type { GlobalSettings } from '../../../../../../../../shared/settings/global-settings-types'
 import { getSelectedClaudeAccountIdForTarget } from '../../../../../../../claude-accounts/selection/runtime-selection'
+import {
+  claudeWorkspaceDefaultChoice,
+  type ClaudeWorkspaceAccountDefaultSettings
+} from '../../../../../../../../shared/agent-accounts/claude/claude-workspace-account-defaults'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 
 type ClaudeAccountSettings = Pick<
@@ -16,10 +20,13 @@ type ClaudeAccountSettings = Pick<
   | 'activeClaudeManagedAccountIdsByRuntime'
 >
 
-export type WorkerAccountSettings = Partial<ClaudeAccountSettings> & ManagedAccountNameSettings
+export type WorkerAccountSettings = Partial<ClaudeAccountSettings> &
+  ManagedAccountNameSettings &
+  ClaudeWorkspaceAccountDefaultSettings
 
 /**
- * The Claude account a worker runs on, in order: `--account`, then the account selected now. The
+ * The Claude account a worker runs on, in order: `--account`, its project's default account, then
+ * the account selected now. The
  * worker keeps it, so a follow-up sent after a switch still runs where the work began.
  */
 export function resolveWorkerAccountChoice(
@@ -33,6 +40,8 @@ export function resolveWorkerAccountChoice(
     remote?: boolean
     /** `account` came from the retried work rather than the caller: it keeps how it was chosen. */
     inheritedAccountSource?: AgentAccountChoiceSource
+    /** The worker's workspace, whose project may name a default account. */
+    workspaceId?: string
   }
 ): AgentAccountChoice | undefined {
   const { account, agent } = args
@@ -74,6 +83,10 @@ export function resolveWorkerAccountChoice(
       accountId,
       source: args.inheritedAccountSource ?? (args.followUp ? 'selection' : 'explicit')
     }
+  }
+  const workspaceDefault = claudeWorkspaceDefaultChoice(settings, args.workspaceId)
+  if (workspaceDefault) {
+    return workspaceDefault
   }
   const selected = getSelectedClaudeAccountIdForTarget(settings, { runtime: 'host' })
   return selected ? { accountId: selected, source: 'selection' } : undefined

@@ -54,3 +54,26 @@ it('retries a worker on its account as it was chosen, so a WSL selection pin is 
     })
   ).toEqual({ accountId: 'personal', source: 'selection' })
 })
+
+it('picks a worker account as --account, then the project default, then the selection', () => {
+  const settings = {
+    claudeManagedAccounts: [account('personal'), account('work'), account('other')],
+    activeClaudeManagedAccountId: 'work',
+    claudeAccountDefaultsByRepo: { 'public-repo': 'personal' }
+  }
+  const resolve = (overrides: { account?: string; workspaceId?: string }) =>
+    resolveWorkerAccountChoice(() => settings, { agent: 'claude', followUp: false, ...overrides })
+  const inPublic = { workspaceId: 'public-repo::/checkouts/public' }
+  expect(resolve({ ...inPublic, account: 'other@example.com' })).toEqual({
+    accountId: 'other',
+    source: 'explicit'
+  })
+  expect(resolve(inPublic)).toEqual({ accountId: 'personal', source: 'workspace' })
+  expect(resolve({ workspaceId: 'private-repo::/checkouts/private' })).toEqual({
+    accountId: 'work',
+    source: 'selection'
+  })
+  // A project default naming a removed account falls back to the selection instead of refusing.
+  settings.claudeManagedAccounts = [account('work')]
+  expect(resolve(inPublic)).toEqual({ accountId: 'work', source: 'selection' })
+})

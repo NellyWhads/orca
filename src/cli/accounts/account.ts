@@ -1,4 +1,5 @@
 import { spawnProcess } from '@orca/process-host'
+import { setClaudeWorkspaceDefault } from './account-workspace-default'
 import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -301,6 +302,10 @@ export const ACCOUNT_HANDLERS: Record<string, CommandHandler> = {
   'account select': async (ctx) => {
     rejectAccountRemoteSelectionFlags(ctx, 'orca account select')
     await selectAgentAccount(ctx)
+  },
+  'account default': async (ctx) => {
+    rejectAccountRemoteSelectionFlags(ctx, 'orca account default')
+    await setClaudeWorkspaceDefault(ctx)
   },
   'account rm': async (ctx) => {
     rejectAccountRemoteSelectionFlags(ctx, 'orca account rm')

@@ -10,6 +10,7 @@ import {
 
 const PERSONAL: AgentAccountChoice = { accountId: 'personal', source: 'explicit' }
 const WORK: AgentAccountChoice = { accountId: 'work', source: 'explicit' }
+const NO_DEFAULTS = () => ({})
 
 afterEach(() => installClaudeProfileRouter(undefined))
 
@@ -30,19 +31,36 @@ function prepared(saved: string[], source?: AgentAccountChoice, wslDistro: strin
 }
 
 it('founds a fork on its source account unless it names its own', () => {
-  const fork = withCreateAccountPin(prepared(['personal', 'work'], PERSONAL), undefined, 'source')
-  expect(fork.attachParams.accountChoice).toEqual(PERSONAL)
-  const named = withCreateAccountPin(prepared(['personal', 'work'], PERSONAL), WORK, 'source')
-  expect(named.attachParams.accountChoice).toEqual(WORK)
-  expect(withCreateAccountPin(prepared([]), undefined, undefined).attachParams.accountChoice).toBe(
-    undefined
+  const fork = withCreateAccountPin(
+    prepared(['personal', 'work'], PERSONAL),
+    undefined,
+    'source',
+    NO_DEFAULTS
   )
+  expect(fork.attachParams.accountChoice).toEqual(PERSONAL)
+  const named = withCreateAccountPin(
+    prepared(['personal', 'work'], PERSONAL),
+    WORK,
+    'source',
+    NO_DEFAULTS
+  )
+  expect(named.attachParams.accountChoice).toEqual(WORK)
+  expect(
+    withCreateAccountPin(prepared([]), undefined, undefined, NO_DEFAULTS).attachParams.accountChoice
+  ).toBe(undefined)
 })
 
 it('refuses at create a fork whose source account is gone, and any pin in WSL', () => {
-  expect(() => withCreateAccountPin(prepared(['work'], PERSONAL), undefined, 'source')).toThrow()
   expect(() =>
-    withCreateAccountPin(prepared(['personal'], undefined, 'Ubuntu'), PERSONAL, undefined)
+    withCreateAccountPin(prepared(['work'], PERSONAL), undefined, 'source', NO_DEFAULTS)
+  ).toThrow()
+  expect(() =>
+    withCreateAccountPin(
+      prepared(['personal'], undefined, 'Ubuntu'),
+      PERSONAL,
+      undefined,
+      NO_DEFAULTS
+    )
   ).toThrow()
 })
 
