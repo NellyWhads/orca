@@ -1,23 +1,19 @@
 import { expect, it } from 'vitest'
 import {
-  claudeLaunchConfigAccountPin,
+  claudePtyAccountPin,
   withClaudeLaunchConfigAccountPin
 } from './claude-launch-config-account'
 
-it('keeps a pane pinned to its account in the recipe its restarts launch again', () => {
-  const recipe = { agentArgs: '--model opus', agentEnv: { FOO: '1' } }
-  expect(claudeLaunchConfigAccountPin(recipe)).toBeUndefined()
-  const pinned = withClaudeLaunchConfigAccountPin(recipe, {
-    ORCA_CLAUDE_ACCOUNT_ID: 'explicit:personal'
-  })
-  expect(pinned.agentEnv.FOO).toBe('1')
-  expect(claudeLaunchConfigAccountPin(pinned)).toEqual({
+it("reads a running agent pane's pin from its own recipe once its saved resume result is gone", () => {
+  const recipe = withClaudeLaunchConfigAccountPin(
+    { agentArgs: '--model opus', agentEnv: { FOO: '1' } },
+    { ORCA_CLAUDE_ACCOUNT_ID: 'explicit:personal' }
+  )
+  expect(recipe.agentEnv.FOO).toBe('1')
+  // The first Claude hook clears savedTerminalLaunchResult; the switch must still see the pin.
+  expect(claudePtyAccountPin({ launchConfig: recipe })).toEqual({
     accountId: 'personal',
     source: 'explicit'
   })
-  // Restarting from the saved recipe keeps the pin; a recipe without one follows the selection.
-  expect(claudeLaunchConfigAccountPin(withClaudeLaunchConfigAccountPin(pinned, {}))).toEqual({
-    accountId: 'personal',
-    source: 'explicit'
-  })
+  expect(claudePtyAccountPin({ launchConfig: null })).toBeUndefined()
 })

@@ -1,10 +1,11 @@
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { isDirectory } from '../claude-profile-homes'
 // Keep the router setup graph out of scan workers.
 import type { ClaudeProfileRouter } from './claude-profile-router'
 import type { ClaudeWslProfileRouter } from '../wsl/claude-profile-wsl-router'
 import type { ClaudeAccountSelectionTarget } from '../../selection/runtime-selection'
 import type { ClaudeObservedConfigDirs } from './claude-observed-config-dirs'
+import { ClaudePaneAccountPins } from './claude-pane-account-pins'
 import {
   CLAUDE_ACCOUNT_REQUEST_ENV,
   decodeAgentAccountRequest,
@@ -13,10 +14,23 @@ import {
 import { claudeAccountRequestUnreadable } from './claude-profile-launch-errors'
 
 let installed: ClaudeProfileRouter | undefined
+let paneAccountPins: ClaudePaneAccountPins | undefined
 
 /** Installed only in the desktop process. */
 export function installClaudeProfileRouter(router: ClaudeProfileRouter | undefined): void {
   installed = router
+  paneAccountPins = undefined
+}
+
+/** Panes spawned pinned to an account; a global switch leaves them where they are. */
+export function getClaudePaneAccountPins(): ClaudePaneAccountPins | undefined {
+  const pointer = installed?.pointerPath
+  if (!paneAccountPins && pointer) {
+    paneAccountPins = new ClaudePaneAccountPins(
+      join(dirname(dirname(pointer)), 'claude-profile-pins')
+    )
+  }
+  return paneAccountPins
 }
 
 export function getClaudeProfileRouter(): ClaudeProfileRouter | undefined {

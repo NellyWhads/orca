@@ -5,6 +5,7 @@ import { openAccountSignInLink } from './account-sign-in-link-opener'
 import type { ClaudeHostRunningSessionsMove } from '../../../shared/agent-accounts/managed-account-types'
 import type { ClaudeHostSelectionChange } from '../../../shared/agent-accounts/claude/claude-pane-account-folder'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
+import { getClaudePaneAccountPins } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
 
 /** The host's mover for the running Claude terminals the window doesn't hold. */
 export type MoveUnheldClaudeSessions = (
@@ -45,6 +46,11 @@ export function registerClaudeAccountIpcHandlers(
         ? claudeAccounts.selectAccountForTarget(args.accountId, args)
         : claudeAccounts.selectAccount(args.accountId)
   )
+  ipc.handle('claudeAccounts:pinnedPtyIds', async () => {
+    const pins = getClaudePaneAccountPins()
+    await pins?.loaded
+    return pins?.pinnedPtyIds() ?? []
+  })
   ipc.handle(
     'claudeAccounts:moveUnheldRunningSessions',
     (_event, args: { change: ClaudeHostSelectionChange; heldPtyIds: string[] }) =>

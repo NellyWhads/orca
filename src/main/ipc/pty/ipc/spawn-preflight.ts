@@ -123,6 +123,7 @@ export async function preparePtyIpcSpawnPreflight(ctx: PtyIpcSpawnState): Promis
   const { env: requestedEnv, accountChoice } = takeClaudeAccountRequest(args.env)
   args.env = withClaudeProfileTerminalEnv(requestedEnv, ctx.codexSelectionTarget, accountChoice)
   await pinClaudeTerminalPointer(accountChoice, ctx.codexSelectionTarget)
+  ctx.claudeAccountChoice = ctx.codexSelectionTarget.runtime === 'wsl' ? undefined : accountChoice
   ctx.claudeAuth =
     ctx.isClaudeLaunch && ctx.deps.prepareClaudeAuth
       ? await ctx.deps.prepareClaudeAuth(ctx.codexSelectionTarget, accountChoice)
