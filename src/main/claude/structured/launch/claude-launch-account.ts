@@ -1,19 +1,24 @@
 import type { ClaudeAccountRecipe } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-acquired-account'
+import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
 import type { ClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-router'
 import { applyClaudeEnvPatch } from '../../../claude-accounts/runtime-auth/environment'
 import { claudeConfigDirEnvPatch } from './claude-config-dir-pin'
 import { resolveStructuredClaudeAccountHomePath } from '../../../runtime/agent-session/environment/structured-agent-account-home'
 
-/** The account a launch runs under is the current selection; the receipt records what it used. */
+/** The session's founding home and, when it chose one, the account every launch runs on. */
+export type ClaudeLaunchAccount = { recordHome: string; choice?: AgentAccountChoice }
+
+/** A launch runs under the session's own account when it chose one, else the current selection;
+ *  the receipt records what it used. */
 export async function prepareClaudeLaunchAccount(
   router: ClaudeProfileRouter | undefined,
   env: Record<string, string>,
-  recordHome: string
+  { recordHome, choice }: ClaudeLaunchAccount
 ): Promise<ClaudeAccountRecipe> {
   if (!router) {
     return { route: 'system', home: recordHome, configDir: env.CLAUDE_CONFIG_DIR ?? null }
   }
-  const preparation = await router.prepareLaunch()
+  const preparation = await router.prepareLaunch(choice)
   const home =
     preparation.provenance === 'system'
       ? await resolveStructuredClaudeAccountHomePath({
@@ -33,15 +38,30 @@ export async function prepareClaudeLaunchAccount(
 export async function withClaudeLaunchAccountPin(
   router: ClaudeProfileRouter | undefined,
   env: Record<string, string>,
-  recordHome: string
+  { recordHome, choice }: ClaudeLaunchAccount
 ): Promise<Record<string, string>> {
-  const home = router
-    ? await resolveStructuredClaudeAccountHomePath({
-        launchEnv: env,
-        wslDistro: null,
-        purpose: 'identity',
-        getClaudeConfigDirectory: () => router.systemDefaultHome()
-      })
-    : recordHome
+  const chosen = router && choice ? chosenAccountIdentityHome(router, choice) : null
+  const home = chosen
+    ? chosen
+    : router
+      ? await resolveStructuredClaudeAccountHomePath({
+          launchEnv: env,
+          wslDistro: null,
+          purpose: 'identity',
+          getClaudeConfigDirectory: () => router.systemDefaultHome()
+        })
+      : recordHome
   return { ...env, ...claudeConfigDirEnvPatch(home, { env }) }
+}
+
+/** Null when the chosen account is gone; the launch's own preparation refuses it. */
+function chosenAccountIdentityHome(
+  router: ClaudeProfileRouter,
+  choice: AgentAccountChoice
+): string | null {
+  try {
+    return router.routedHome('identity', choice) ?? router.systemDefaultHome()
+  } catch {
+    return null
+  }
 }
