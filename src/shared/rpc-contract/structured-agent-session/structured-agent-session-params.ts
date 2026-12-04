@@ -61,7 +61,8 @@ export const SwitchToChatParams = lazyZodSchema(() =>
           })
           .strict()
           .optional(),
-        create: CreateIntentParams.omit({ firstMessage: true }).optional(),
+        // A switch never names an account: it would be dropped, not honored.
+        create: CreateIntentParams.omit({ firstMessage: true, accountId: true }).optional(),
         source: TerminalClose.required().optional()
       })
       .strict()
