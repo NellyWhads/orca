@@ -32,7 +32,13 @@ export type ClaudeNamingInputs = {
 
 /** Capture the selected policy now; only its independent I/O remains on the naming task. */
 export function claudeNamingInvocation(
-  sources: StructuredAgentLaunchSources,
+  sources: Pick<
+    StructuredAgentLaunchSources,
+    | 'resolveCommandSettings'
+    | 'resolveAgentLaunchEnv'
+    | 'resolveBaseEnvironment'
+    | 'resolveWorkspacePath'
+  >,
   resolveArgs: () => Promise<string[]> | string[],
   resolveCommand?: ClaudeEnvDeps['resolveCommand'],
   profile: ClaudeFamilyProfile = CLAUDE_FAMILY_PROFILE
@@ -49,10 +55,14 @@ export function claudeNamingInvocation(
       ? Promise.resolve(pinned)
       : sources.resolveWorkspacePath(record.location.workspaceId)
     const router = profile.launchRouter()
-    const policy = router?.preparation()
+    // A chat pinned to an account names itself there too; a removed one refuses, never the selection.
+    const preparation = new Promise<
+      ReturnType<NonNullable<typeof router>['preparation']> | undefined
+    >((resolve) => resolve(router?.preparation(record.accountChoice)))
     const systemHome = router?.systemDefaultHome()
     const savedHome = requireLegacyAgentSessionAccountHome(record.accountHome).path
     return (async () => {
+      const policy = await preparation
       const [cwd, baseEnv, configuredArgs] = await Promise.all([directory, inherited, args])
       const resolved = await resolveClaudeChildEnvSources({
         resolveEnv: () => overlay,

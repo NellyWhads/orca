@@ -4,15 +4,15 @@ import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecy
 import type { ClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-router'
 import { AgentSessionPreSpawnError } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import { resolveSessionFilePath } from '../../../native-chat/session-file-resolver'
-import { prepareClaudeLaunchAccount } from './claude-launch-account'
+import { prepareClaudeLaunchAccount, type ClaudeLaunchAccount } from './claude-launch-account'
 
-/** Follow the current account selection and pin its environment for this launch. */
+/** The session's own account when it chose one, else the selection; pins its environment for this launch. */
 export async function resolveClaudeStructuredLaunchHome(
   router: ClaudeProfileRouter | undefined,
   env: Record<string, string>,
-  recordHome: string
+  account: ClaudeLaunchAccount
 ): Promise<string> {
-  return (await prepareClaudeLaunchAccount(router, env, { recordHome })).home
+  return (await prepareClaudeLaunchAccount(router, env, account)).home
 }
 
 /** Where the chat last ran; launches follow the selection, so it can differ from the record's home. */
