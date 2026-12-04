@@ -1,5 +1,4 @@
 import { OrcaRuntimeWithRegisterPty } from '../lifecycle/pty-registration'
-import { claudeTerminalAccountEnv } from '../../../claude-accounts/selection/claude-account-selector'
 
 export abstract class OrcaRuntimeWithPreparePtyExecutionContext extends OrcaRuntimeWithRegisterPty {
   protected abstract disposeHeadlessTerminal(ptyId: string): void
@@ -53,16 +52,5 @@ export abstract class OrcaRuntimeWithPreparePtyExecutionContext extends OrcaRunt
     if (trimmed.length > 0) {
       this.terminalSpawnCommandsByPtyId.set(ptyId, trimmed)
     }
-  }
-
-  /** `terminal create --account`: the caller's env plus the request that pins the terminal's Claude account. */
-  terminalCreateEnv(
-    env: Record<string, string> | undefined,
-    account: string | undefined
-  ): Record<string, string> | undefined {
-    if (!account) {
-      return env
-    }
-    return { ...env, ...claudeTerminalAccountEnv(this.requireStore().getSettings(), account) }
   }
 }

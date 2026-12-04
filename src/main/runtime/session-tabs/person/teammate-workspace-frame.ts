@@ -128,6 +128,15 @@ export abstract class OrcaRuntimeWithTeammateWorkspaceFrame extends OrcaRuntimeW
       : holderOfTabList(selector.slice('id:'.length)).holder
   }
 
+  /** `terminal create`'s tab-list holder and spawn env; `--account` refuses here, before any create. */
+  async terminalCreateTarget(
+    params: { worktree?: string; account?: string; env?: Record<string, string> },
+    scope: RpcCallerScope | undefined
+  ): Promise<{ holder?: TeammateTabListKey; env?: Record<string, string> }> {
+    const holder = await this.tabListHolderOf(params.worktree, scope)
+    return { holder, env: await this.terminalCreateEnv(params) }
+  }
+
   /** The selector a caller's tab write on `worktreeSelector` lands in: their own workspace in their
    *  agent's Home (`resolveTabListTarget`), else the one it names. Physical work (files, git, the
    *  terminal's folder) keeps the selector the caller sent. */
