@@ -14,6 +14,11 @@ import { qualifyLiveWorkerFollowUp } from './admission/worker-start-authority'
 import { prepareRetainedWorkerChat } from '../follow-up/worker-follow-up-placement'
 import { assertWorkerFollowUpUnclaimed } from '../../../../../orchestration/db/dispatch-context/worker-follow-up-lineage'
 import type { WorkerEffect } from './placement/worker-placement-topology'
+import type { Repo } from '../../../../../../../shared/repository/repo-types'
+import {
+  getRepoExecutionHostId,
+  isRemoteExecutionHostId
+} from '../../../../../../../shared/execution-host/execution-host'
 
 export function createLocalWorkerStartDispatch(
   {
@@ -31,6 +36,7 @@ export function createLocalWorkerStartDispatch(
   }: Parameters<typeof startLocalWorker>[0],
   {
     params,
+    workerRepo,
     requestedWorktree,
     createsWorktree,
     mode,
@@ -40,6 +46,7 @@ export function createLocalWorkerStartDispatch(
     launchReceipt
   }: {
     params: WorkerStartInput
+    workerRepo: Repo | undefined
     requestedWorktree: string
     createsWorktree: boolean
     mode: WorkerStartModeReceipt
@@ -52,7 +59,8 @@ export function createLocalWorkerStartDispatch(
   const accountChoice = resolveWorkerAccountChoice(() => runtime.requireStore().getSettings(), {
     ...params,
     agent,
-    followUp: Boolean(followUp)
+    followUp: Boolean(followUp),
+    remote: workerRepo !== undefined && isRemoteExecutionHostId(getRepoExecutionHostId(workerRepo))
   })
   const retainedRun = followUp?.retainedChat ? bindRun() : undefined
   if (retainedRun && followUp) {

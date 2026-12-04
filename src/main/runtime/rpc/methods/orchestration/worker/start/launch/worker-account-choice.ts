@@ -26,9 +26,25 @@ export type WorkerAccountSettings = Partial<ClaudeAccountSettings> & ManagedAcco
  */
 export function resolveWorkerAccountChoice(
   readSettings: () => WorkerAccountSettings,
-  args: { account?: string; agent: TuiAgent | undefined; terminal?: string; followUp: boolean }
+  args: {
+    account?: string
+    agent: TuiAgent | undefined
+    terminal?: string
+    followUp: boolean
+    /** The worktree runs on another computer, whose own Claude sign-in the worker uses. */
+    remote?: boolean
+  }
 ): AgentAccountChoice | undefined {
   const { account, agent } = args
+  if (args.remote) {
+    if (account && !args.followUp) {
+      throw refusal(
+        "--account can't be applied to a worktree on another computer: its worker runs on that computer's own Claude sign-in."
+      )
+    }
+    // Never record an account the worker did not run on.
+    return undefined
+  }
   const stored = readStoredSettings(readSettings, account)
   if (!stored) {
     return undefined
