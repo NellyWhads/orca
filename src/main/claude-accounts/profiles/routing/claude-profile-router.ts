@@ -1,5 +1,4 @@
 import { checkSavedAccounts, checkCopiedAddress } from '../setup/claude-profile-copied-address'
-import { assertRoutedClaudeLaunch } from '../../../fork-identity/system-claude-sign-in-guard'
 import {
   claudeAccountUsagePreparation,
   claudeHostLaunchEnv,
@@ -70,7 +69,8 @@ export class ClaudeProfileRouter {
   private readonly setup: profileLifecycle.ClaudeProfileSetup
   private readonly homesCache: ClaudeProfileHomesCache
   private env: NodeJS.ProcessEnv
-  private readonly envReady: Promise<unknown>
+  /** Settles once the login shell env is read; pinned pointers wait on it (claude-profile-account-choice). */
+  readonly envReady: Promise<unknown>
   private readonly checks = new Map<string, Promise<string>>()
   private envResolved: boolean
   constructor(
@@ -221,9 +221,7 @@ export class ClaudeProfileRouter {
     }
     // Login changes since publication can change the route.
     this.writePointer()
-    let profile = claudeLaunchProfile(this, choice)
-    await noteClaudeLaunchAccount(this.pointerPath, choice, profile)
-    assertRoutedClaudeLaunch(profile)
+    let profile = await noteClaudeLaunchAccount(this.pointerPath, choice, this)
     while (profile) {
       const id = profile.accountId
       const error = await this.prepareManagedLaunch(profile).catch((error: unknown) => error)
@@ -336,6 +334,7 @@ export class ClaudeProfileRouter {
     return claudeHostLaunchPreparation(this, claudeLaunchProfile(this, choice), choice)
   }
 
+  /** Compare pre-routing terminals against the selection; null means no account is selected. */
   systemDefaultRunsAnotherAccount(): boolean | null {
     return claudeSystemDefaultRunsAnotherAccount(this)
   }

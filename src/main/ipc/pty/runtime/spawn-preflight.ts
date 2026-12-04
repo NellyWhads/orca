@@ -1,4 +1,5 @@
 import {
+  pinClaudeTerminalPointer,
   takeClaudeAccountRequest,
   withClaudeProfileTerminalEnv
 } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
@@ -113,6 +114,7 @@ export async function prepareRuntimePtySpawn(
   ctx.codexSelectionTarget = target.codexSelectionTarget
   const { env: requestedEnv, accountChoice } = takeClaudeAccountRequest(args.env)
   args.env = withClaudeProfileTerminalEnv(requestedEnv, ctx.codexSelectionTarget, accountChoice)
+  await pinClaudeTerminalPointer(accountChoice, ctx.codexSelectionTarget)
   ctx.claudeAuth =
     ctx.isClaudeLaunch && ctx.deps.prepareClaudeAuth
       ? await ctx.deps.prepareClaudeAuth(ctx.codexSelectionTarget, accountChoice)

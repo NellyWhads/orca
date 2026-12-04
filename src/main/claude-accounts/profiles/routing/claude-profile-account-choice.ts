@@ -8,9 +8,15 @@ import {
 import type { ClaudeManagedAccount } from '../../../../shared/agent-accounts/managed-account-types'
 import type { ClaudeProfileDescriptor } from '../claude-profile-paths'
 import { claudeAccountRemoved } from './claude-profile-launch-errors'
+import { isForkIdentityActive } from '../../../../shared/fork-identity/f-orca-identity'
+import { assertRoutedClaudeLaunch } from '../../../fork-identity/system-claude-sign-in-guard'
 
 /** Never a path, so the shell function refuses to launch rather than run another account. */
 const REMOVED_ACCOUNT_POINTER = 'account-removed'
+/** Not yet routed: refuses until the pin names its account, never the System default. */
+const PENDING_ACCOUNT_POINTER = 'account-pending'
+/** This fork never runs Claude on the Mac's own sign-in, so a pin onto it refuses. */
+const SYSTEM_SIGN_IN_POINTER = 'account-system-sign-in'
 
 type LaunchRouter = {
   routedProfile(): ClaudeProfileDescriptor | null
@@ -46,17 +52,53 @@ export function claudeLaunchPointer(selectedPointer: string, choice?: AgentAccou
   return choice ? pinnedClaudePointerPath(selectedPointer, choice.accountId) : selectedPointer
 }
 
-/** Logs every launch's account, and points a pinned terminal at it before it can run `claude`. */
+/** Resolves, logs and returns a launch's account, pointing a pinned terminal at it before it can
+ *  run `claude`. */
 export async function noteClaudeLaunchAccount(
   selectedPointer: string,
   choice: AgentAccountChoice | undefined,
-  profile: ClaudeProfileDescriptor | null
-): Promise<void> {
+  router: LaunchRouter
+): Promise<ClaudeProfileDescriptor | null> {
+  const profile = claudeLaunchProfile(router, choice)
   const source = agentAccountLaunchSource(choice)
   console.info(`[claude-profile] launch account=${profile?.accountId ?? 'system'} source=${source}`)
   if (choice) {
-    await writePointerFile(claudeLaunchPointer(selectedPointer, choice), profile?.home ?? '')
+    await writePointerFile(
+      claudeLaunchPointer(selectedPointer, choice),
+      pinnedPointerContent(profile)
+    )
   }
+  // Fork identity: no launch on this Mac's own Claude sign-in; an added account is required.
+  return assertRoutedClaudeLaunch(profile)
+}
+
+/** An empty pin means System default to the shell function; under the fork that refuses instead. */
+function pinnedPointerContent(profile: ClaudeProfileDescriptor | null): string {
+  return profile?.home ?? (isForkIdentityActive() ? SYSTEM_SIGN_IN_POINTER : '')
+}
+
+/** A pinned pane's pointer exists before its shell can read it: refusing until routing names its
+ *  account, then that account, or refusing when it was removed. A missing file reads as System default. */
+export async function pinClaudeLaunchPointer(
+  router: LaunchRouter & { pointerPath: string },
+  choice: AgentAccountChoice,
+  routed: Promise<unknown>
+): Promise<void> {
+  const path = claudeLaunchPointer(router.pointerPath, choice)
+  if ((await readFile(path, 'utf8').catch(() => null)) === null) {
+    await writePointerFile(path, PENDING_ACCOUNT_POINTER)
+  }
+  void routed
+    .then(() => {
+      let content: string
+      try {
+        content = pinnedPointerContent(claudeLaunchProfile(router, choice))
+      } catch {
+        content = REMOVED_ACCOUNT_POINTER
+      }
+      return writePointerFile(path, content)
+    })
+    .catch((error: unknown) => console.warn('[claude-profile] Pinned pointer write failed:', error))
 }
 
 /** Panes pinned to a removed account then refuse to launch Claude; a missing pin stays missing. */
