@@ -1,3 +1,5 @@
+import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
+import { getClaudePaneAccountPins } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { readTerminalStartFailure } from '../../../../shared/terminal/pty/lifecycle/terminal-start-failure'
 import type { PtySpawnSizeSeed } from './spawn-size-seed'
 import { makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
@@ -38,6 +40,7 @@ import { savePtySpawnPaneBinding, type PtySpawnPaneBinding } from './spawn-commi
 import { publishCommittedPtySpawn, type PtySpawnPaneKeyAliases } from './spawn-commit-publication'
 
 export type PtySpawnCommitState = {
+  claudeAccountChoice?: AgentAccountChoice
   deps: {
     runtime?: OrcaRuntimeService
     getSettings?: () => GlobalSettings | undefined
@@ -132,6 +135,9 @@ export async function commitPtySpawn(input: PtySpawnCommitInput): Promise<PtySpa
   // Seed before the first disk await so live output appends to the restored history.
   seedHeadlessTerminalFromSpawnResult(runtime, result)
   seedTerminalRestoreRecordsFromSpawnResult(runtime, result)
+  if (state.claudeAccountChoice && result.isReattach !== true) {
+    void getClaudePaneAccountPins()?.note(result.id, state.claudeAccountChoice)
+  }
   const providerReattachLaunchIdentity = admitProviderReattachLaunchIdentity(result)
   if (input.adoptedAgentSession) {
     return commitAdoptedAgentSession(

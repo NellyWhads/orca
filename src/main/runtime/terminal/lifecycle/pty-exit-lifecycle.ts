@@ -1,4 +1,5 @@
 import { mainPaneRecordFacts, noteMainPaneRecordChange } from '../surface/main-pane-record-change'
+import { forgetClaudePaneAccountPin } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { RuntimeTerminalWorkerModelWait } from './terminal-worker-model-wait'
 
 import type { PtyIncarnationId } from '../../../../shared/terminal/pty/lifecycle/pty-incarnation'
@@ -82,6 +83,7 @@ export abstract class OrcaRuntimeWithOnPtyExit extends RuntimeTerminalWorkerMode
       exitCode < 0 &&
       options.hostExitConfirmed !== true
     forgetAgyTerminalAuthority(ptyId)
+    forgetClaudePaneAccountPin(ptyId, options)
     // Why: collect before retirePtyAgentLaunchAuthority, which deletes the restored-authority
     // receipt a receipt-only pane's key comes from.
     const exitPaneKeys = this.collectAgentStatusPaneKeysForPty(ptyId)

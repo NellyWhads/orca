@@ -12,11 +12,16 @@ export function claudeLaunchConfigAccountPin(
   return decodeAgentAccountRequest(config?.agentEnv?.[CLAUDE_ACCOUNT_REQUEST_ENV])
 }
 
-/** A running pane's pin, from the recipe its own spawn recorded. */
+/** A running agent pane's pin, from the recipe its restarts reuse; a plain shell has none, so the
+ *  host's pane pin registry answers for it. */
 export function claudePtyAccountPin(pty: {
+  launchConfig: SleepingAgentLaunchConfig | null
   savedTerminalLaunchResult?: { launchConfig: SleepingAgentLaunchConfig | null }
 }): AgentAccountChoice | undefined {
-  return claudeLaunchConfigAccountPin(pty.savedTerminalLaunchResult?.launchConfig)
+  return (
+    claudeLaunchConfigAccountPin(pty.launchConfig) ??
+    claudeLaunchConfigAccountPin(pty.savedTerminalLaunchResult?.launchConfig)
+  )
 }
 
 /** Keeps a spawn's account request in the recipe a restart, resume or cold restore launches again;

@@ -162,7 +162,6 @@ export type RuntimeStore = {
     claudeOAuthUsageEnabled?: GlobalSettings['claudeOAuthUsageEnabled']
     httpProxyUrl?: GlobalSettings['httpProxyUrl']
     httpProxyBypassRules?: GlobalSettings['httpProxyBypassRules']
-    managedAccountDisplayNames?: GlobalSettings['managedAccountDisplayNames']
     activeClaudeManagedAccountId?: GlobalSettings['activeClaudeManagedAccountId']
     activeClaudeManagedAccountIdsByRuntime?: GlobalSettings['activeClaudeManagedAccountIdsByRuntime']
     activeCodexManagedAccountId?: GlobalSettings['activeCodexManagedAccountId']

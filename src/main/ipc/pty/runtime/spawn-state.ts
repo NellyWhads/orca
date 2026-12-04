@@ -1,4 +1,5 @@
 import type { ReplacedPaneOwner } from '../pane/replaced-pane-owner'
+import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
 import type { TerminalViewAttributes } from '../../../../shared/terminal/protocol/queries/terminal-view-attributes'
 import type { TerminalMcpPaneLaunch } from '../../../mcp-servers/terminal/terminal-mcp-launch'
 import type { PtySpawnSizeSeed } from '../spawn/spawn-size-seed'
@@ -72,6 +73,8 @@ export type RuntimePtySpawnState = {
   antigravityAccountNotice: AntigravityTerminalAccountNotice | undefined
   antigravityLaunchAccountId?: string
   antigravityLaunchSelectionRevision?: number
+  /** The host Claude account this pane was spawned pinned to; a global switch leaves it alone. */
+  claudeAccountChoice?: AgentAccountChoice
   launchCommand: string | undefined
   /** What the host's MCP server list gave the pane, recorded at commit. */
   terminalMcp?: TerminalMcpPaneLaunch | null
