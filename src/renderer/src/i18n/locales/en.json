@@ -24999,7 +24999,7 @@
     },
     "RepositoryClaudeAccountSection": {
       "title": "Claude account",
-      "description": "New Claude chats, terminals and workers in this project run on this account unless they choose their own. Running sessions keep theirs.",
+      "description": "New Claude chats, terminals and workers in this project run on this account unless they choose their own. Chats and workers keep the account they started on; a terminal takes the current default each time it starts or restarts.",
       "selectLabel": "Account for new sessions",
       "followSelection": "Selected account",
       "removed": "Removed account",
