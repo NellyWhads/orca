@@ -1,7 +1,8 @@
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
 import {
   matchManagedAccountId,
-  type AgentAccountChoice
+  type AgentAccountChoice,
+  type AgentAccountChoiceSource
 } from '../../../../../../../../shared/agent-accounts/agent-account-choice'
 import {
   getManagedAccountDisplayName,
@@ -33,11 +34,15 @@ export function resolveWorkerAccountChoice(
     followUp: boolean
     /** The worktree runs on another computer, whose own Claude sign-in the worker uses. */
     remote?: boolean
+    /** `account` came from the retried work rather than the caller: it keeps how it was chosen. */
+    inheritedAccountSource?: AgentAccountChoiceSource
   }
 ): AgentAccountChoice | undefined {
   const { account, agent } = args
+  // Work that already ran on this account keeps it; only a caller's own --account is checked.
+  const named = !args.followUp && !args.inheritedAccountSource
   if (args.remote) {
-    if (account && !args.followUp) {
+    if (account && named) {
       throw refusal(
         "--account can't be applied to a worktree on another computer: its worker runs on that computer's own Claude sign-in."
       )
@@ -54,11 +59,11 @@ export function resolveWorkerAccountChoice(
     claudeManagedAccounts: stored.claudeManagedAccounts ?? [],
     activeClaudeManagedAccountId: stored.activeClaudeManagedAccountId ?? null
   }
-  if (account && args.terminal && !args.followUp) {
+  if (account && args.terminal && named) {
     throw refusal('--account cannot be applied when reusing an existing terminal.')
   }
   if (agent !== 'claude') {
-    if (account && !args.followUp) {
+    if (account && named) {
       throw refusal(
         `--account chooses a Claude account; ${agent ?? 'this'} workers run on their own selected account.`
       )
@@ -66,9 +71,12 @@ export function resolveWorkerAccountChoice(
     return undefined
   }
   if (account) {
-    const accountId = resolveSavedClaudeAccountId(settings, account, args.followUp)
+    const accountId = resolveSavedClaudeAccountId(settings, account, !named)
     // A follow-up keeps the account its work began on, which a WSL lane already ran.
-    return { accountId, source: args.followUp ? 'selection' : 'explicit' }
+    return {
+      accountId,
+      source: args.inheritedAccountSource ?? (args.followUp ? 'selection' : 'explicit')
+    }
   }
   const selected = getSelectedClaudeAccountIdForTarget(settings, { runtime: 'host' })
   return selected ? { accountId: selected, source: 'selection' } : undefined
