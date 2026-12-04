@@ -57,6 +57,8 @@ export type AgentSessionReserveRequest = {
   location: AgentSessionExecutionLocation
   provider: StructuredAgentId
   accountHome: AgentSessionAccountHome
+  /** The account a created session launches on, founded with its record so no launch precedes it. */
+  accountChoice?: AgentSessionRecord['accountChoice']
   /** Arguments pinned on first reservation so owner replacement repeats the same launch. */
   launchArgs?: AgentSessionLaunchArgs
   /** Current launch input validated here but never written to the durable record. */
