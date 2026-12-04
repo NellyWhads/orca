@@ -1,0 +1,96 @@
+import { useId } from 'react'
+import { useAppStore } from '@/store'
+import { useTranslate } from '@/i18n/use-translate'
+import type { Repo } from '../../../../../shared/repository/repo-types'
+import {
+  getRepoExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID
+} from '../../../../../shared/execution-host/execution-host'
+import {
+  getManagedAccountDisplayName,
+  getManagedAccountInlineLabel
+} from '../../../../../shared/agent-accounts/managed-account-display-names'
+import { withClaudeWorkspaceAccountDefault } from '../../../../../shared/agent-accounts/claude/claude-workspace-account-defaults'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
+import { SearchableSetting } from '../section-layout/SearchableSetting'
+
+// Radix forbids empty item values; this one means "follow the selected account".
+const SELECTION_VALUE = '__selected_account__'
+
+/** The Claude account new sessions in this project run on when they name none; this computer only. */
+export function RepositoryClaudeAccountSection({
+  repo,
+  forceVisible = false
+}: {
+  repo: Repo
+  forceVisible?: boolean
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  const selectLabelId = useId()
+  const accounts = useAppStore((s) => s.settings?.claudeManagedAccounts)
+  const names = useAppStore((s) => s.settings?.managedAccountDisplayNames)
+  const defaults = useAppStore((s) => s.settings?.claudeAccountDefaultsByRepo)
+  const updateSettings = useAppStore((s) => s.updateSettings)
+  const choices = (accounts ?? []).filter((account) => account.managedAuthRuntime !== 'wsl')
+  // Account ids belong to the computer that runs the session; a paired host keeps its own.
+  if (getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID || choices.length === 0) {
+    return null
+  }
+  const title = t('components.RepositoryClaudeAccountSection.title', 'Claude account')
+  const description = t(
+    'components.RepositoryClaudeAccountSection.description',
+    'New Claude chats, terminals and workers in this project run on this account unless they choose their own. Running sessions keep theirs.'
+  )
+  const picked = defaults?.[repo.id]
+  const value =
+    picked && choices.some((account) => account.id === picked) ? picked : SELECTION_VALUE
+  return (
+    <SearchableSetting
+      title={title}
+      description={description}
+      keywords={[repo.displayName, 'claude', 'account']}
+      className="space-y-3 py-3"
+      forceVisible={forceVisible}
+    >
+      <div className="min-w-0 space-y-1">
+        <div className="text-sm font-semibold">{title}</div>
+        <p className="text-xs text-muted-foreground">{description}</p>
+      </div>
+      <div className="space-y-1.5">
+        <span id={selectLabelId} className="text-xs text-muted-foreground">
+          {t('components.RepositoryClaudeAccountSection.selectLabel', 'Account for new sessions')}
+        </span>
+        <Select
+          value={value}
+          onValueChange={(next) => {
+            const accountId = next === SELECTION_VALUE ? null : next
+            void updateSettings({
+              claudeAccountDefaultsByRepo: withClaudeWorkspaceAccountDefault(
+                defaults,
+                repo.id,
+                accountId
+              )
+            })
+          }}
+        >
+          <SelectTrigger size="sm" className="w-full" aria-labelledby={selectLabelId}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={SELECTION_VALUE}>
+              {t('components.RepositoryClaudeAccountSection.followSelection', 'Selected account')}
+            </SelectItem>
+            {choices.map((account) => (
+              <SelectItem key={account.id} value={account.id}>
+                {getManagedAccountInlineLabel({
+                  email: account.email,
+                  displayName: getManagedAccountDisplayName(names, 'claude', account.id)
+                })}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </SearchableSetting>
+  )
+}
