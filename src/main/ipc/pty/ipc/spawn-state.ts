@@ -1,3 +1,4 @@
+import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
 import type { PtySpawnSizeSeed } from '../spawn/spawn-options-assembly'
 import type { TerminalMcpPaneLaunch } from '../../../mcp-servers/terminal/terminal-mcp-launch'
 import type { StartupCwdFallback } from '../../../../shared/shell/launch/startup-cwd-fallback'
@@ -83,6 +84,8 @@ export type PtyIpcSpawnState = {
   effectiveShellOverride: string | undefined
   nativeWindowsConptySpawn: boolean
   codexSelectionTarget: CodexAccountSelectionTarget
+  /** The host Claude account this pane was spawned pinned to; a global switch leaves it alone. */
+  claudeAccountChoice?: AgentAccountChoice
   codexResumeLaunch: CodexResumeLaunch
   /** The host's verdict on the spawn's resume; a refused one starts the pane's plain shell. */
   resumeAdmission: ResumeSpawnAdmission | null

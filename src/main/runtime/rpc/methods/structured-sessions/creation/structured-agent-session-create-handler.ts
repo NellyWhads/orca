@@ -1,6 +1,10 @@
 import type { StructuredSessionSurface } from '../../../../agent-session/lifecycle/structured-agent-session-close'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../../../shared/agent-launch/permissions/agent-chat-permission-mode-option-id'
 import type { z } from 'zod'
+import {
+  structuredCreateAccountChoice,
+  withCreateAccountPin
+} from './structured-agent-session-create-account'
 import { agentSessionRefusalError } from '../../../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { agentSessionFingerprintConflict } from '../../../../../../shared/agent-session/lifecycle/operations/agent-session-mutation-envelope'
 import { AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY } from '../../../../../../shared/agent-session/lifecycle/operations/agent-session-create-capabilities'
@@ -91,6 +95,7 @@ async function resolveAndCommitStructuredAgentSessionCreate(
   // Before attach, return refusals instead of throwing so clients can distinguish no effects from unknown outcomes.
   const prepared = await resolveUncommittedStructuredCreate(async () => {
     if ('worktree' in params) {
+      const accountChoice = structuredCreateAccountChoice(params.agent, params.accountId)
       const conflict = agentSessionFingerprintConflict(
         params.envelope,
         structuredAgentSessionCreateIntentFingerprint(params)
@@ -98,7 +103,7 @@ async function resolveAndCommitStructuredAgentSessionCreate(
       if (conflict) {
         return { refusal: conflict }
       }
-      return prepareStructuredAgentSessionCreateForWorktree({
+      const created = await prepareStructuredAgentSessionCreateForWorktree({
         runtime: ctx.runtime,
         ensureHost: async () => {
           await ensureHostInstalled(ctx)
@@ -121,6 +126,7 @@ async function resolveAndCommitStructuredAgentSessionCreate(
           ctx.clientCapabilities?.includes(AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY)
         )
       })
+      return withCreateAccountPin(created, accountChoice, params.forkFrom?.sessionId)
     }
     const { host, attachParams } = await resolveClientSuppliedAttach(params, ctx)
     return { host, attachParams, tab: null }

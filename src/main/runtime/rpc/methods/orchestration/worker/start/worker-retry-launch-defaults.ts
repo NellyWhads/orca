@@ -1,3 +1,4 @@
+import type { AgentAccountChoiceSource } from '../../../../../../../shared/agent-accounts/agent-account-choice'
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import { ORCHESTRATION_WORKER_LAUNCH_PREFERENCES_RUNTIME_CAPABILITY } from '../../../../../../../shared/orchestration/orchestration-runtime-capabilities'
 import type { OrcaRuntimeService } from '../../../../../orca-runtime'
@@ -28,6 +29,8 @@ export function withRetryWorkerLaunchDefaults<
     agent?: string
     model?: string
     effort?: string
+    account?: string
+    inheritedAccountSource?: AgentAccountChoiceSource
     inheritedLaunchPreferences?: boolean
   }
 >(
@@ -61,12 +64,18 @@ export function withRetryWorkerLaunchDefaults<
   const callerSpecifiedPreferences = params.model !== undefined || params.effort !== undefined
   const inheritPreferences =
     !callerSpecifiedPreferences && sameAgent && Boolean(prior.model || prior.effort)
-  if (agent === params.agent && !inheritPreferences) {
+  // A retry runs where the failed work ran, chosen as it was there, unless the caller names another.
+  const inheritAccount =
+    params.account === undefined && sameAgent && !params.on && prior.account !== undefined
+  if (agent === params.agent && !inheritPreferences && !inheritAccount) {
     return params
   }
   return {
     ...params,
     ...(agent !== undefined ? { agent } : {}),
+    ...(inheritAccount
+      ? { account: prior.account, inheritedAccountSource: prior.accountSource ?? 'selection' }
+      : {}),
     ...(inheritPreferences && prior.model !== undefined ? { model: prior.model } : {}),
     ...(inheritPreferences && prior.effort !== undefined ? { effort: prior.effort } : {}),
     ...(inheritPreferences ? { inheritedLaunchPreferences: true } : {})

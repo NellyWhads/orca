@@ -29,6 +29,7 @@ export const claudeAccountsApi = {
     heldPtyIds: string[]
   }): Promise<ClaudeHostRunningSessionsMove | undefined> =>
     ipcRenderer.invoke('claudeAccounts:moveUnheldRunningSessions', args),
+  pinnedPtyIds: (): Promise<string[]> => ipcRenderer.invoke('claudeAccounts:pinnedPtyIds'),
   onSelectedElsewhere: (callback: (change: ClaudeAccountSelectionChange) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, change: ClaudeAccountSelectionChange) =>
       callback(change)

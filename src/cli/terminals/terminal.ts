@@ -53,6 +53,7 @@ import { getTerminalHandle } from './terminal-selector'
 import { revealPairedTerminalOnLocalDesktop } from './paired-terminal-desktop-reveal'
 import { terminalCloseHandler } from './terminal-close'
 import { terminalSendHandler } from './terminal-send'
+import { requireTerminalAccountSupport } from './terminal-account-support'
 
 // Long terminal waits must outlive the ordinary transport timeout.
 const DEFAULT_TERMINAL_WAIT_RPC_TIMEOUT_MS = 5 * 60 * 1000
@@ -203,12 +204,17 @@ export const TERMINAL_HANDLERS: Record<string, CommandHandler> = {
         )
       }
     }
+    const account = getOptionalStringFlag(flags, 'account')
+    if (account !== undefined) {
+      preflightRuntimeId = await requireTerminalAccountSupport(client)
+    }
     const result = await client.call<{ terminal: RuntimeTerminalCreate }>(
       'terminal.create',
       {
         worktree: await getBrowserWorktreeSelector(flags, cwd, client),
         command,
         ...(shell !== undefined ? { shell } : {}),
+        ...(account !== undefined ? { account } : {}),
         title: getOptionalStringFlag(flags, 'title'),
         focus,
         ...(focus ? { presentation: 'focused' } : {}),

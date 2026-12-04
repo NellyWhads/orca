@@ -1,4 +1,9 @@
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
+import {
+  CLAUDE_ACCOUNT_REQUEST_ENV,
+  encodeAgentAccountRequest,
+  type AgentAccountChoice
+} from '../../../../../../../../shared/agent-accounts/agent-account-choice'
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import {
   narrowStructuredLaunchSeedOptions,
@@ -76,10 +81,12 @@ export async function createExistingWorktreeWorkerTerminal(args: {
   worktreeId: string
   agent: TuiAgent
   launchPreferences?: AgentLaunchPreferences
+  accountChoice?: AgentAccountChoice
   taskId: string
   effects: WorkerEffect[]
 }): Promise<RuntimeTerminalCreate> {
   const terminal = await args.runtime.createTerminal(`id:${args.worktreeId}`, {
+    ...(args.accountChoice ? { accountEnv: claudeAccountRequestEnv(args.accountChoice) } : {}),
     // Resolve ids through agent config; cursor alone opens the desktop app, its CLI is cursor-agent.
     startupAgent: args.agent,
     launchSource: 'orchestration',
@@ -109,6 +116,7 @@ export async function createStructuredWorkerSessionForWorktree(args: {
   parentPermission: CoordinatorChatPermission | undefined
   /** `--model`/`--effort`, matching a new chat picked onto that model; without `--model`, overlays the new-chat seed. */
   launchPreferences?: AgentLaunchPreferences
+  accountChoice?: AgentAccountChoice
   effects: WorkerEffect[]
 }): Promise<Awaited<ReturnType<typeof createStructuredWorkerSession>>> {
   const requested = narrowStructuredLaunchSeedOptions(args.launchPreferences)
@@ -140,7 +148,8 @@ export async function createStructuredWorkerSessionForWorktree(args: {
     worktreeId: args.worktreeId,
     agent: args.agent,
     dispatchId: args.dispatchId,
-    ...(options ? { options } : {})
+    ...(options ? { options } : {}),
+    ...(args.accountChoice ? { accountChoice: args.accountChoice } : {})
   })
   args.effects.push({
     kind: 'terminal',
@@ -235,4 +244,9 @@ export function isUnknownWorkerStartOutcome(error: unknown): boolean {
     'code' in error &&
     error.code === 'operation_unknown'
   )
+}
+
+/** The spawn-env request a Claude terminal's host honours as that terminal's account. */
+export function claudeAccountRequestEnv(choice: AgentAccountChoice): Record<string, string> {
+  return { [CLAUDE_ACCOUNT_REQUEST_ENV]: encodeAgentAccountRequest(choice) }
 }
