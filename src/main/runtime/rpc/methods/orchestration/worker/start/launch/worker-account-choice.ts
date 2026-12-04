@@ -14,6 +14,7 @@ import type { GlobalSettings } from '../../../../../../../../shared/settings/glo
 import { getSelectedClaudeAccountIdForTarget } from '../../../../../../../claude-accounts/selection/runtime-selection'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 import type { AgentSessionRecordStore } from '../../../../../../agent-session/records/agent-session-record-store'
+import { setAgentSessionAccountChoice } from '../../../../../../agent-session/records/agent-session-account-choice'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
 import { parseRecordedWorkerLaunchOptions } from './worker-launch-preferences'
 
@@ -238,10 +239,10 @@ export async function pinWorkerSessionAccount(
   accountChoice: AgentAccountChoice | undefined
 ): Promise<void> {
   if (accountChoice) {
-    await created.host.deps.store.updateRecord(created.identity.sessionId, {
-      kind: 'account-choice',
-      accountChoice,
-      now: Date.now()
-    })
+    await setAgentSessionAccountChoice(
+      created.host.deps.store,
+      created.identity.sessionId,
+      accountChoice
+    )
   }
 }

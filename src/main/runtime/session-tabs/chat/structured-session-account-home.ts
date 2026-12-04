@@ -10,6 +10,7 @@ import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecy
 import { normalizeRuntimePathForComparison } from '../../../../shared/file-access/cross-platform-path'
 import { normalizeCodexRuntimeSelection } from '../../../codex-accounts/account-management/runtime-selection'
 import { getCompatibleSelectedCodexHomePath } from '../../../ipc/pty/host-env/codex-home'
+import { pinnedClaudeLaunchAccountHome } from './structured-session-pinned-account-home'
 import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 
 export abstract class OrcaRuntimeWithStructuredSessionAccountHome extends OrcaRuntimeWithStructuredSessionCliWriterHost {
@@ -78,6 +79,10 @@ export abstract class OrcaRuntimeWithStructuredSessionAccountHome extends OrcaRu
     record: AgentSessionRecord,
     purpose: 'read' | 'identity' = 'read'
   ): Promise<AgentSessionAccountHome | null> {
+    const pinned = await pinnedClaudeLaunchAccountHome(record, purpose)
+    if (pinned !== undefined) {
+      return pinned
+    }
     const { provider, location } = record
     const metadata = structuredAgentRuntimeMetadata(provider)
     // A chat with no conversation yet starts wherever the selection now points (its catalog read).
@@ -124,6 +129,10 @@ export abstract class OrcaRuntimeWithStructuredSessionAccountHome extends OrcaRu
     record: AgentSessionRecord,
     launchDirectory: string
   ): Promise<AgentSessionAccountHome | null> {
+    const pinned = await pinnedClaudeLaunchAccountHome(record, 'launch')
+    if (pinned !== undefined) {
+      return pinned
+    }
     const { provider, location } = record
     if (!structuredAgentRuntimeMetadata(provider)?.launchFollowsSelection?.()) {
       return null
