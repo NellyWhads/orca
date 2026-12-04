@@ -3,8 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { agentSessionRecordFixture } from '../../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
+import { createClaudeProfileReport } from '../../../claude-accounts/profiles/claude-profile-report'
 import { ClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-router'
 import { installClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
+import { prepareClaudeLaunchAccount } from '../../../claude/structured/launch/claude-launch-account'
 import { pinnedClaudeLaunchAccountHome } from './structured-session-pinned-account-home'
 
 vi.mock('../../../claude/agent-view/agent-view-service', () => ({
@@ -45,7 +47,9 @@ it('reads a pinned chat on its own account through a switch, and not after a rem
     getSettings: () => settings,
     dataRoot: join(root, 'data'),
     userHome: join(root, 'user'),
-    env: {}
+    env: {},
+    refreshWaitMs: 0,
+    runSetup: async () => ({ ...createClaudeProfileReport(), outcome: 'prepared' })
   })
   mkdirSync(router.accountHome('personal'), { recursive: true })
   installClaudeProfileRouter(router)
@@ -58,6 +62,18 @@ it('reads a pinned chat on its own account through a switch, and not after a rem
   // The kept agent compares against this home, so a switch to work must not move it.
   expect(await pinnedClaudeLaunchAccountHome(pinned, 'read')).toMatchObject({
     path: router.accountHome('personal')
+  })
+  // A launch records this home; if the identity read named another, a switch would replace the agent.
+  const launched = await prepareClaudeLaunchAccount(
+    router,
+    {},
+    {
+      recordHome: '/home/user/.claude',
+      choice: pinned.accountChoice
+    }
+  )
+  expect(await pinnedClaudeLaunchAccountHome(pinned, 'identity')).toMatchObject({
+    path: launched.home
   })
   settings.claudeManagedAccounts = [account('work')]
   expect(await pinnedClaudeLaunchAccountHome(pinned, 'read')).toBeNull()
