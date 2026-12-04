@@ -25002,6 +25002,7 @@
       "description": "New Claude chats, terminals and workers in this project run on this account unless they choose their own. Chats and workers keep the account they started on; a terminal takes the current default each time it starts or restarts.",
       "selectLabel": "Account for new sessions",
       "followSelection": "Selected account",
+      "saveFailed": "Couldn't save this project's Claude account",
       "removed": "Removed account",
       "removedNote": "This project's default account was removed, so its new sessions follow the selected account. Pick another to change that."
     }
