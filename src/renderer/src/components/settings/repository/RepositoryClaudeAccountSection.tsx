@@ -39,7 +39,7 @@ export function RepositoryClaudeAccountSection({
   const title = t('components.RepositoryClaudeAccountSection.title', 'Claude account')
   const description = t(
     'components.RepositoryClaudeAccountSection.description',
-    'New Claude chats, terminals and workers in this project run on this account unless they choose their own. Running sessions keep theirs.'
+    'New Claude chats, terminals and workers in this project run on this account unless they choose their own. Chats and workers keep the account they started on; a terminal takes the current default each time it starts or restarts.'
   )
   const picked = defaults?.[repo.id]
   // A default naming a removed account is ignored; say so rather than read as "Selected account".
