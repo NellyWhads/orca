@@ -13,6 +13,7 @@ import type { CoordinatorChatPermission } from './worker-chat-permission'
 import type { WorkerStartMutation } from './worker-start-mutation'
 import type { WorkerFollowUp } from '../follow-up/worker-follow-up-placement'
 import type { z } from 'zod'
+import type { AgentAccountChoiceSource } from '../../../../../../../shared/agent-accounts/agent-account-choice'
 import type { WorkerStartParams } from '../../../../../../../shared/rpc-contract/orchestration/orchestration-worker-start-params'
 
 export type WorkerStartInput = z.infer<typeof WorkerStartParams> & {
@@ -20,6 +21,8 @@ export type WorkerStartInput = z.infer<typeof WorkerStartParams> & {
   inheritedLaunchPreferences?: boolean
   /** Set internally when `worktree` was defaulted from `--retry-of`, never supplied by callers. */
   inheritedWorktree?: boolean
+  /** Set internally when `account` was carried from `--retry-of`: how the retried work chose it. */
+  inheritedAccountSource?: AgentAccountChoiceSource
 }
 
 export type LocalWorkerStartRequest = {
