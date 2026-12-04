@@ -61,7 +61,7 @@ export const ACCOUNT_COMMAND_SPECS: CommandSpec[] = [
       'orca account default [--agent claude] --repo <selector> (--account <id|email|label> | --clear) [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'agent', 'repo', 'account', 'clear'],
     notes: [
-      "New Claude chats, terminals and workers in that project run on this account when they name none; `--account` on worker-start or terminal create, or a chat's own account, still wins. Sessions already running keep theirs.",
+      "New Claude chats, terminals and workers in that project run on this account when they name none; `--account` on worker-start or terminal create, or a chat's own account, still wins. Running sessions keep theirs; a chat and a worker keep the default they started with, while a terminal takes the project's current default each time it starts or restarts.",
       'Without a project default, sessions follow the selected account (`orca account select`). A removed account is ignored, so its project follows the selection again.'
     ],
     examples: [
