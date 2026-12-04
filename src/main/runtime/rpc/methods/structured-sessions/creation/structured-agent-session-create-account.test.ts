@@ -3,7 +3,10 @@ import type { AgentAccountChoice } from '../../../../../../shared/agent-accounts
 import type { ClaudeProfileRouter } from '../../../../../claude-accounts/profiles/routing/claude-profile-router'
 import { installClaudeProfileRouter } from '../../../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import type { PreparedStructuredAgentSessionCreate } from './structured-agent-session-create'
-import { withCreateAccountPin } from './structured-agent-session-create-account'
+import {
+  structuredCreateAccountChoice,
+  withCreateAccountPin
+} from './structured-agent-session-create-account'
 
 const PERSONAL: AgentAccountChoice = { accountId: 'personal', source: 'explicit' }
 const WORK: AgentAccountChoice = { accountId: 'work', source: 'explicit' }
@@ -41,4 +44,22 @@ it('refuses at create a fork whose source account is gone, and any pin in WSL', 
   expect(() =>
     withCreateAccountPin(prepared(['personal'], undefined, 'Ubuntu'), PERSONAL, undefined)
   ).toThrow()
+})
+
+it('names only a saved host Claude account, the check setAccount and create share', () => {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the check reads only savedAccount.
+  const router = {
+    savedAccount: (id: string) =>
+      id === 'guest' ? { id, managedAuthRuntime: 'wsl' } : id === 'personal' ? { id } : undefined
+  } as unknown as ClaudeProfileRouter
+  installClaudeProfileRouter(router)
+  expect(structuredCreateAccountChoice('claude', 'personal')).toEqual(PERSONAL)
+  expect(structuredCreateAccountChoice('claude', undefined)).toBeUndefined()
+  for (const [agent, id] of [
+    ['claude', 'guest'],
+    ['claude', 'gone'],
+    ['codex', 'personal']
+  ]) {
+    expect(() => structuredCreateAccountChoice(agent, id)).toThrow()
+  }
 })
