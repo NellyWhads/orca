@@ -23551,7 +23551,10 @@
         "followsSelection": "Selected account",
         "menuLabel": "Account for this chat: {{account}}",
         "heading": "Account for this chat",
-        "followSelection": "Follow the selected account"
+        "followSelection": "Follow the selected account",
+        "removed": "Removed account",
+        "chooseFailed": "Couldn't change this chat's account",
+        "nextMessage": "This turn finishes on its current account. A change applies from the next message."
       }
     },
     "tab": {
