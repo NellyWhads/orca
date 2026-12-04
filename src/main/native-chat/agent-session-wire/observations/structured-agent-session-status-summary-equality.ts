@@ -61,6 +61,8 @@ export function structuredStatusSummariesEqual(
     a.awaitsQuestion?.itemId === b.awaitsQuestion?.itemId &&
     a.awaitsQuestion?.text === b.awaitsQuestion?.text &&
     a.asyncQuestionsSkippedThrough === b.asyncQuestionsSkippedThrough &&
+    a.accountChoice?.accountId === b.accountChoice?.accountId &&
+    a.accountChoice?.source === b.accountChoice?.source &&
     a.awaitsApproval?.tool === b.awaitsApproval?.tool &&
     a.awaitsApproval?.input === b.awaitsApproval?.input &&
     a.awaitsBlockingQuestion?.text === b.awaitsBlockingQuestion?.text &&
