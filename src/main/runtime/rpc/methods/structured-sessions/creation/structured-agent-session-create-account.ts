@@ -30,7 +30,7 @@ export function withCreateAccountPin(
   forkFrom: string | undefined,
   readSettings: () => Parameters<typeof claudeWorkspaceDefaultChoice>[0]
 ): PreparedStructuredAgentSessionCreate {
-  const { atRest, attachParams, host } = prepared
+  const { attachParams, host } = prepared
   const inherited = forkFrom ? host.deps.store.getRecord(forkFrom)?.accountChoice : undefined
   // An inherited pin is checked now, so a fork of a chat whose account is gone refuses at create.
   if (!requested && inherited) {
@@ -41,11 +41,9 @@ export function withCreateAccountPin(
       ? undefined
       : claudeWorkspaceDefaultChoice(readSettings(), attachParams.location.workspaceId)
   const choice = requested ?? inherited ?? workspaceDefault
-  // A default is a preference: a create that can't take it just follows the selection.
-  if (
-    !choice ||
-    (choice === workspaceDefault && (!atRest || attachParams.location.wslDistro !== null))
-  ) {
+  // The pin is founded with the record, so even a create that starts at once (an older client's)
+  // takes the default. A WSL chat runs its guest's sign-in, so a default leaves it on its selection.
+  if (!choice || (choice === workspaceDefault && attachParams.location.wslDistro !== null)) {
     return prepared
   }
   if (attachParams.location.wslDistro !== null) {
