@@ -42,8 +42,9 @@ export function RepositoryClaudeAccountSection({
     'New Claude chats, terminals and workers in this project run on this account unless they choose their own. Running sessions keep theirs.'
   )
   const picked = defaults?.[repo.id]
-  const value =
-    picked && choices.some((account) => account.id === picked) ? picked : SELECTION_VALUE
+  // A default naming a removed account is ignored; say so rather than read as "Selected account".
+  const removed = Boolean(picked) && !choices.some((account) => account.id === picked)
+  const value = picked ?? SELECTION_VALUE
   return (
     <SearchableSetting
       title={title}
@@ -77,6 +78,11 @@ export function RepositoryClaudeAccountSection({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
+            {removed && picked ? (
+              <SelectItem value={picked} disabled>
+                {t('components.RepositoryClaudeAccountSection.removed', 'Removed account')}
+              </SelectItem>
+            ) : null}
             <SelectItem value={SELECTION_VALUE}>
               {t('components.RepositoryClaudeAccountSection.followSelection', 'Selected account')}
             </SelectItem>
@@ -90,6 +96,14 @@ export function RepositoryClaudeAccountSection({
             ))}
           </SelectContent>
         </Select>
+        {removed ? (
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'components.RepositoryClaudeAccountSection.removedNote',
+              "This project's default account was removed, so its new sessions follow the selected account. Pick another to change that."
+            )}
+          </p>
+        ) : null}
       </div>
     </SearchableSetting>
   )
