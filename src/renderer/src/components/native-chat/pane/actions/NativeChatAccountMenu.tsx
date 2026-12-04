@@ -1,4 +1,5 @@
 import { UserRound } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -31,8 +32,19 @@ export function NativeChatAccountMenu({
     return null
   }
   const pinned = account.accounts.find((entry) => entry.id === account.pinnedId)
-  const follows = t('components.native-chat.account.followsSelection', 'Selected account')
-  const shown = pinned?.label ?? follows
+  // A pin on a removed account refuses to launch; saying "Selected account" would hide that.
+  const removed = account.pinnedId !== null && !pinned
+  const shown = removed
+    ? t('components.native-chat.account.removed', 'Removed account')
+    : (pinned?.label ?? t('components.native-chat.account.followsSelection', 'Selected account'))
+  const choose = (accountId: string | null): void => {
+    account.choose(accountId).catch((error: unknown) => {
+      toast.error(
+        t('components.native-chat.account.chooseFailed', "Couldn't change this chat's account"),
+        { description: error instanceof Error ? error.message : String(error) }
+      )
+    })
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -57,14 +69,25 @@ export function NativeChatAccountMenu({
       <DropdownMenuContent align="end" className="min-w-60">
         <DropdownMenuLabel>
           {t('components.native-chat.account.heading', 'Account for this chat')}
+          {account.working ? (
+            <span className="block text-xs font-normal text-muted-foreground">
+              {t(
+                'components.native-chat.account.nextMessage',
+                'This turn finishes on its current account. A change applies from the next message.'
+              )}
+            </span>
+          ) : null}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuRadioGroup
           value={account.pinnedId ?? FOLLOW_SELECTION}
-          onValueChange={(value) => {
-            void account.choose(value === FOLLOW_SELECTION ? null : value)
-          }}
+          onValueChange={(value) => choose(value === FOLLOW_SELECTION ? null : value)}
         >
+          {removed && account.pinnedId ? (
+            <DropdownMenuRadioItem value={account.pinnedId} disabled>
+              {shown}
+            </DropdownMenuRadioItem>
+          ) : null}
           <DropdownMenuRadioItem value={FOLLOW_SELECTION}>
             {t('components.native-chat.account.followSelection', 'Follow the selected account')}
           </DropdownMenuRadioItem>
