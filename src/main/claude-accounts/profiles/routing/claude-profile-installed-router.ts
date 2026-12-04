@@ -10,6 +10,7 @@ import {
   decodeAgentAccountRequest,
   type AgentAccountChoice
 } from '../../../../shared/agent-accounts/agent-account-choice'
+import { claudeAccountRequestUnreadable } from './claude-profile-launch-errors'
 
 let installed: ClaudeProfileRouter | undefined
 
@@ -60,11 +61,13 @@ export function takeClaudeAccountRequest(env: Record<string, string> | undefined
   if (!env || !Object.hasOwn(env, CLAUDE_ACCOUNT_REQUEST_ENV)) {
     return { env, accountChoice: undefined }
   }
-  const { [CLAUDE_ACCOUNT_REQUEST_ENV]: accountId, ...rest } = env
-  return {
-    env: rest,
-    accountChoice: decodeAgentAccountRequest(accountId)
+  const { [CLAUDE_ACCOUNT_REQUEST_ENV]: request, ...rest } = env
+  const accountChoice = decodeAgentAccountRequest(request)
+  // A request that names no readable account refuses; dropping it would run the selection.
+  if (!accountChoice) {
+    throw claudeAccountRequestUnreadable()
   }
+  return { env: rest, accountChoice }
 }
 
 /** The user's CLAUDE_CONFIG_DIR from the login shell, folders Orca saw Claude use, and account homes. */
