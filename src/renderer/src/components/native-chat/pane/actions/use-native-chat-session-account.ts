@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store/index'
+import { findWorktreeById } from '@/store/github/refresh/worktree-refresh'
+import { isWslUncPath } from '../../../../../../shared/file-access/wsl-paths'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
 import { getStructuredAgentSessionStatusFeed } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
 import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
@@ -14,6 +16,8 @@ export type NativeChatSessionAccount = {
   /** The account this chat alone runs on; null while it follows the selection. */
   pinnedId: string | null
   accounts: { id: string; label: string }[]
+  /** A turn is running: it finishes on its account, and a change applies from the next message. */
+  working: boolean
   choose: (accountId: string | null) => Promise<unknown>
 }
 
@@ -37,9 +41,15 @@ export function useNativeChatSessionAccount(
     (listener: () => void) => (sessionId ? feed.subscribeSession(sessionId, listener) : () => {}),
     [feed, sessionId]
   )
-  const pinnedId = useSyncExternalStore(subscribe, () =>
-    sessionId ? (feed.getSnapshot().get(sessionId)?.accountChoice?.accountId ?? null) : null
+  const summary = useSyncExternalStore(subscribe, () =>
+    sessionId ? feed.getSnapshot().get(sessionId) : undefined
   )
+  const pinnedId = summary?.accountChoice?.accountId ?? null
+  // A WSL chat runs its guest's sign-in, so its host refuses a pin there.
+  const inWsl = useAppStore((state) => {
+    const path = summary ? findWorktreeById(state, summary.workspaceId)?.path : undefined
+    return path ? isWslUncPath(path) : false
+  })
   const choose = useCallback(
     (accountId: string | null) =>
       callStructuredAgentSession(target, 'agentSession.setAccount', { sessionId, accountId }),
@@ -58,7 +68,12 @@ export function useNativeChatSessionAccount(
         })),
     [saved, names]
   )
-  return supported && agent === 'claude' && target.kind === 'local' && sessionId && accounts.length
-    ? { pinnedId, accounts, choose }
+  return supported &&
+    agent === 'claude' &&
+    target.kind === 'local' &&
+    !inWsl &&
+    sessionId &&
+    accounts.length
+    ? { pinnedId, accounts, working: summary?.status === 'working', choose }
     : null
 }
