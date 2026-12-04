@@ -81,3 +81,24 @@ it('names only a saved host Claude account, the check setAccount and create shar
     expect(() => structuredCreateAccountChoice(agent, id)).toThrow()
   }
 })
+
+it("founds an older client's chat, which starts at once, on its project's default", () => {
+  const create = prepared(['personal'])
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the default reads only these fields.
+  const older = {
+    ...create,
+    attachParams: {
+      ...create.attachParams,
+      provider: 'claude',
+      location: { wslDistro: null, workspaceId: 'public-repo::/checkouts/public' }
+    },
+    atRest: undefined
+  } as unknown as PreparedStructuredAgentSessionCreate
+  const settings = () => ({
+    claudeAccountDefaultsByRepo: { 'public-repo': 'personal' },
+    claudeManagedAccounts: [{ id: 'personal' }]
+  })
+  expect(
+    withCreateAccountPin(older, undefined, undefined, settings).attachParams.accountChoice
+  ).toEqual({ accountId: 'personal', source: 'workspace' })
+})
