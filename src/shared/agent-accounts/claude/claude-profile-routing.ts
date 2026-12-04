@@ -13,5 +13,8 @@ export const CLAUDE_PROFILE_MISSING_MESSAGE =
 export const CLAUDE_ACCOUNT_REMOVED_MESSAGE =
   "This session's Claude account was removed. Choose another account for it to continue."
 
+export const CLAUDE_ACCOUNT_REQUEST_UNREADABLE_MESSAGE =
+  "This launch asked for a Claude account Orca can't read, so it won't run on another account."
+
 export const CLAUDE_PROFILE_SETUP_FAILED_MESSAGE =
   'The selected Claude account could not be set up. Try again or choose another account.'

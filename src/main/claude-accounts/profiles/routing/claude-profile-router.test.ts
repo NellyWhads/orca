@@ -2,9 +2,13 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
-import { CLAUDE_ACCOUNT_REMOVED_MESSAGE } from '../../../../shared/agent-accounts/claude/claude-profile-routing'
+import {
+  CLAUDE_ACCOUNT_REMOVED_MESSAGE,
+  CLAUDE_ACCOUNT_REQUEST_UNREADABLE_MESSAGE
+} from '../../../../shared/agent-accounts/claude/claude-profile-routing'
 import { ClaudeProfileRouter } from './claude-profile-router'
 import { pinnedClaudePointerPath } from './claude-profile-account-choice'
+import { takeClaudeAccountRequest } from './claude-profile-installed-router'
 import type * as AccountFolder from '../../sign-in/claude-account-folder'
 import type { ClaudeProfileSetupReport } from '../setup/claude-profile-setup'
 import { createClaudeProfileReport } from '../claude-profile-report'
@@ -88,4 +92,18 @@ it('refuses a chosen account that was removed instead of running the selection',
   // The shell function refuses a relative pointer; an empty one would run System default.
   const pointer = router.terminalEnv({ runtime: 'host' }, choice).ORCA_CLAUDE_PROFILE_POINTER
   expect(readFileSync(pointer!, 'utf8')).not.toMatch(/^\/|^$/)
+})
+
+it('refuses a spawn whose account request cannot be read instead of running the selection', () => {
+  expect(takeClaudeAccountRequest({ PATH: '/bin' })).toEqual({
+    env: { PATH: '/bin' },
+    accountChoice: undefined
+  })
+  expect(takeClaudeAccountRequest({ ORCA_CLAUDE_ACCOUNT_ID: 'pin:personal' })).toEqual({
+    env: {},
+    accountChoice: { accountId: 'personal', source: 'explicit' }
+  })
+  expect(() => takeClaudeAccountRequest({ ORCA_CLAUDE_ACCOUNT_ID: '../personal' })).toThrow(
+    CLAUDE_ACCOUNT_REQUEST_UNREADABLE_MESSAGE
+  )
 })

@@ -16,27 +16,48 @@ export function encodeAgentAccountRequest(choice: AgentAccountChoice): string {
   return `${choice.source}:${choice.accountId}`
 }
 
+/** Undefined only when no account can be read; a source this build doesn't know still pins its
+ *  account, as an explicit choice, so a newer request never falls back to the selection. */
 export function decodeAgentAccountRequest(
   value: string | undefined
 ): AgentAccountChoice | undefined {
-  const [source, accountId] = value?.includes(':') ? value.split(':', 2) : ['explicit', value]
-  const choice = { accountId, source }
-  return isAgentAccountChoice(choice) ? choice : undefined
+  const colon = value?.indexOf(':') ?? -1
+  return colon < 0
+    ? readAgentAccountChoice(value, 'explicit')
+    : readAgentAccountChoice(value?.slice(colon + 1), value?.slice(0, colon))
+}
+
+/** Never pins an account; a launch that carries it refuses as for a removed account. */
+export const UNREADABLE_AGENT_ACCOUNT_ID = 'unreadable-account-choice'
+
+/** A stored choice as this build reads it: absent stays absent, and one it can't read keeps the
+ *  session pinned to an account that refuses, never the selection. */
+export function readStoredAgentAccountChoice(value: unknown): AgentAccountChoice | undefined {
+  if (value === undefined || value === null) {
+    return undefined
+  }
+  const choice =
+    typeof value === 'object'
+      ? readAgentAccountChoice(
+          'accountId' in value ? value.accountId : undefined,
+          'source' in value ? value.source : undefined
+        )
+      : undefined
+  return choice ?? { accountId: UNREADABLE_AGENT_ACCOUNT_ID, source: 'explicit' }
+}
+
+function readAgentAccountChoice(
+  accountId: unknown,
+  source: unknown
+): AgentAccountChoice | undefined {
+  if (!isAgentAccountId(accountId)) {
+    return undefined
+  }
+  return { accountId, source: SOURCES.find((known) => known === source) ?? 'explicit' }
 }
 
 export function isAgentAccountId(value: unknown): value is string {
   return typeof value === 'string' && ACCOUNT_ID_PATTERN.test(value)
-}
-
-export function isAgentAccountChoice(value: unknown): value is AgentAccountChoice {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'accountId' in value &&
-    'source' in value &&
-    isAgentAccountId(value.accountId) &&
-    SOURCES.some((source) => source === value.source)
-  )
 }
 
 /** The `source=` a launch logs: a stored choice is a pin unless a workspace default made it. */
