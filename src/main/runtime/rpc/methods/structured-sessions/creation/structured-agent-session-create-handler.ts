@@ -92,7 +92,6 @@ async function resolveAndCommitStructuredAgentSessionCreate(
   ctx: RpcContext,
   capture?: (surface: StructuredSessionSurface) => void
 ) {
-  let pin = async (): Promise<void> => {}
   // Before attach, return refusals instead of throwing so clients can distinguish no effects from unknown outcomes.
   const prepared = await resolveUncommittedStructuredCreate(async () => {
     if ('worktree' in params) {
@@ -127,9 +126,7 @@ async function resolveAndCommitStructuredAgentSessionCreate(
           ctx.clientCapabilities?.includes(AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY)
         )
       })
-      const pinned = withCreateAccountPin(created, accountChoice, params.forkFrom?.sessionId)
-      pin = pinned.pin
-      return pinned.prepared
+      return withCreateAccountPin(created, accountChoice, params.forkFrom?.sessionId)
     }
     const { host, attachParams } = await resolveClientSuppliedAttach(params, ctx)
     return { host, attachParams, tab: null }
@@ -145,21 +142,20 @@ async function resolveAndCommitStructuredAgentSessionCreate(
     ) {
       return { ok: false, refusal: structuredAgentSessionClosedBeforeCreateRefusal() }
     }
-    const committed = await commitStructuredAgentSessionCreate({
-      runtime: ctx.runtime,
-      caller: callerFor(ctx),
-      prepared,
-      activate: true,
-      placedByWindow: ctx.caller?.kind === 'desktop',
-      ...(capture ? { capture } : {}),
-      ...('tabPlacement' in params && params.tabPlacement
-        ? { tabPlacement: params.tabPlacement }
-        : {})
-    })
-    if (committed.ok) {
-      await pin()
-    }
-    return projectReceiptDeviceAttach(committed, ctx)
+    return projectReceiptDeviceAttach(
+      await commitStructuredAgentSessionCreate({
+        runtime: ctx.runtime,
+        caller: callerFor(ctx),
+        prepared,
+        activate: true,
+        placedByWindow: ctx.caller?.kind === 'desktop',
+        ...(capture ? { capture } : {}),
+        ...('tabPlacement' in params && params.tabPlacement
+          ? { tabPlacement: params.tabPlacement }
+          : {})
+      }),
+      ctx
+    )
   } finally {
     await prepared.attachParams.fork?.prepared.close()
   }
