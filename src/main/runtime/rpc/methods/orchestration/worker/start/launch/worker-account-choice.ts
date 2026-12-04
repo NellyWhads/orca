@@ -3,7 +3,8 @@ import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catal
 import {
   claudeAccountRequestEnv,
   matchManagedAccountId,
-  type AgentAccountChoice
+  type AgentAccountChoice,
+  type AgentAccountChoiceSource
 } from '../../../../../../../../shared/agent-accounts/agent-account-choice'
 import {
   getManagedAccountDisplayName,
@@ -40,11 +41,15 @@ export function resolveWorkerAccountChoice(
     followUp: boolean
     /** The worktree runs on another computer, whose own Claude sign-in the worker uses. */
     remote?: boolean
+    /** `account` came from the retried work rather than the caller: it keeps how it was chosen. */
+    inheritedAccountSource?: AgentAccountChoiceSource
   }
 ): AgentAccountChoice | undefined {
   const { account, agent } = args
+  // Work that already ran on this account keeps it; only a caller's own --account is checked.
+  const named = !args.followUp && !args.inheritedAccountSource
   if (args.remote) {
-    if (account && !args.followUp) {
+    if (account && named) {
       throw refusal(
         "--account can't be applied to a worktree on another computer: its worker runs on that computer's own Claude sign-in."
       )
@@ -61,11 +66,11 @@ export function resolveWorkerAccountChoice(
     claudeManagedAccounts: stored.claudeManagedAccounts ?? [],
     activeClaudeManagedAccountId: stored.activeClaudeManagedAccountId ?? null
   }
-  if (account && args.terminal && !args.followUp) {
+  if (account && args.terminal && named) {
     throw refusal('--account cannot be applied when reusing an existing terminal.')
   }
   if (agent !== 'claude') {
-    if (account && !args.followUp) {
+    if (account && named) {
       throw refusal(
         `--account chooses a Claude account; ${agent ?? 'this'} workers run on their own selected account.`
       )
@@ -73,9 +78,12 @@ export function resolveWorkerAccountChoice(
     return undefined
   }
   if (account) {
-    const accountId = resolveSavedClaudeAccountId(settings, account, args.followUp)
+    const accountId = resolveSavedClaudeAccountId(settings, account, !named)
     // A follow-up keeps the account its work began on, which a WSL lane already ran.
-    return { accountId, source: args.followUp ? 'selection' : 'explicit' }
+    return {
+      accountId,
+      source: args.inheritedAccountSource ?? (args.followUp ? 'selection' : 'explicit')
+    }
   }
   const selected = getSelectedClaudeAccountIdForTarget(settings, { runtime: 'host' })
   return selected ? { accountId: selected, source: 'selection' } : undefined
@@ -134,11 +142,13 @@ function refusal(message: string): OrchestrationError {
 }
 
 const RecordedWorkerAccount = z.looseObject({
-  account: z.looseObject({ accountId: z.string() }).nullish()
+  account: z.looseObject({ accountId: z.string(), source: z.string().optional() }).nullish()
 })
 
-/** The Claude account a Dispatch's worker ran on, as its start options recorded it. */
-export function recordedWorkerAccount(raw: string): string | undefined {
+/** The Claude account a Dispatch's worker ran on and how it was chosen, as its start options recorded it. */
+export function recordedWorkerAccountChoice(
+  raw: string
+): { accountId: string; source?: AgentAccountChoiceSource } | undefined {
   let decoded: unknown
   try {
     decoded = JSON.parse(raw)
@@ -146,20 +156,45 @@ export function recordedWorkerAccount(raw: string): string | undefined {
     return undefined
   }
   const parsed = RecordedWorkerAccount.safeParse(decoded)
-  return (parsed.success && parsed.data.account?.accountId.trim()) || undefined
+  const accountId = parsed.success ? parsed.data.account?.accountId.trim() : undefined
+  if (!parsed.success || !accountId) {
+    return undefined
+  }
+  const source = parsed.data.account?.source
+  return source === 'explicit' || source === 'workspace' || source === 'selection'
+    ? { accountId, source }
+    : { accountId }
 }
 
-/** A retry runs on the account the failed work ran on, unless the caller names another or another agent. */
+export function recordedWorkerAccount(raw: string): string | undefined {
+  return recordedWorkerAccountChoice(raw)?.accountId
+}
+
+/** A retry runs where the failed work ran, chosen as it was there, unless the caller names another
+ *  account or agent, or runs it on another server. */
 export function withRetryWorkerAccount<
-  T extends { retryOf?: string; terminal?: string; agent?: string; account?: string }
+  T extends {
+    retryOf?: string
+    terminal?: string
+    on?: string
+    agent?: string
+    account?: string
+    inheritedAccountSource?: AgentAccountChoiceSource
+  }
 >(db: OrchestrationDb, params: T): T {
   const prior = params.retryOf && db.getWorkerDispatch(params.retryOf)
-  if (!prior || params.terminal || params.account !== undefined) {
+  if (!prior || params.terminal || params.on || params.account !== undefined) {
     return params
   }
-  const account = recordedWorkerAccount(prior.start_options)
+  const recorded = recordedWorkerAccountChoice(prior.start_options)
   const sameAgent = params.agent === parseRecordedWorkerLaunchOptions(prior.start_options).agent
-  return account && sameAgent ? { ...params, account } : params
+  return recorded && sameAgent
+    ? {
+        ...params,
+        account: recorded.accountId,
+        inheritedAccountSource: recorded.source ?? 'selection'
+      }
+    : params
 }
 
 /** `--item` and `--account` both name things on this computer, so neither can go with `--on`. */

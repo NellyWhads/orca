@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { resolveWorkerAccountChoice } from './worker-account-choice'
+import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
+import { resolveWorkerAccountChoice, withRetryWorkerAccount } from './worker-account-choice'
 
 function account(id: string) {
   return {
@@ -28,4 +29,27 @@ it('refuses --account for a worktree on another computer and records no account 
     accountId: 'work',
     source: 'selection'
   })
+})
+
+it('retries a worker on its account as it was chosen, so a WSL selection pin is not refused', () => {
+  const startOptions = JSON.stringify({
+    agent: 'claude',
+    account: { accountId: 'personal', source: 'selection' }
+  })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a retry reads only these two rows' task_id and start_options.
+  const db = {
+    getDispatchContextById: () => ({ task_id: 'task' }),
+    getWorkerDispatch: () => ({ start_options: startOptions })
+  } as unknown as OrchestrationDb
+  const retry = withRetryWorkerAccount(db, { retryOf: 'ctx', agent: 'claude' })
+  expect(retry).toMatchObject({ account: 'personal', inheritedAccountSource: 'selection' })
+  // A reused terminal no longer refuses an account the caller never passed.
+  expect(
+    resolveWorkerAccountChoice(settings, {
+      ...retry,
+      agent: 'claude',
+      terminal: 'term_1',
+      followUp: false
+    })
+  ).toEqual({ accountId: 'personal', source: 'selection' })
 })
