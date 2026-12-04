@@ -25001,7 +25001,9 @@
       "title": "Claude account",
       "description": "New Claude chats, terminals and workers in this project run on this account unless they choose their own. Running sessions keep theirs.",
       "selectLabel": "Account for new sessions",
-      "followSelection": "Selected account"
+      "followSelection": "Selected account",
+      "removed": "Removed account",
+      "removedNote": "This project's default account was removed, so its new sessions follow the selected account. Pick another to change that."
     }
   },
   "dashboardPopout": {
