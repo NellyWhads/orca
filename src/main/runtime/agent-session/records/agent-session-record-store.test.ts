@@ -163,6 +163,19 @@ describe('acquisition path', () => {
     )
   })
 
+  it("moves a chat's own account with setAccount, and back to the selection, durably", async () => {
+    const store = await open()
+    const reserved = await store.reserveOwner(reserveRequest())
+    const { sessionId } = reserved.record
+    const personal = { accountId: 'personal', source: 'explicit' } as const
+    await store.setAccountChoice(sessionId, personal)
+    expect(store.getRecord(sessionId)?.accountChoice).toEqual(personal)
+    await store.setAccountChoice(sessionId, null)
+    await closeTestAgentSessionRecordStores()
+    // Unpinned is absent, not an empty choice: the chat follows the selection again.
+    expect((await open()).getRecord(sessionId)).not.toHaveProperty('accountChoice')
+  })
+
   it('refuses a child that cannot echo the reserved spawn token', async () => {
     const store = await open()
     await store.reserveOwner(reserveRequest())
