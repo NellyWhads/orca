@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -35,7 +36,9 @@ export class ClaudePaneAccountPins {
     this.pins.set(ptyId, choice)
     return this.queue(async () => {
       await mkdir(this.directory, { recursive: true, mode: 0o700 })
-      await writeFile(this.fileOf(ptyId), encodeAgentAccountRequest(choice), { mode: 0o600 })
+      await writeFile(this.fileOf(ptyId), `${encodeAgentAccountRequest(choice)}\n${ptyId}`, {
+        mode: 0o600
+      })
     })
   }
 
@@ -46,8 +49,9 @@ export class ClaudePaneAccountPins {
     return this.queue(() => rm(this.fileOf(ptyId), { force: true }))
   }
 
+  /** Hashed: a PTY id holds its worktree's path, which can outgrow a file name. */
   private fileOf(ptyId: string): string {
-    return join(this.directory, encodeURIComponent(ptyId))
+    return join(this.directory, createHash('sha256').update(ptyId).digest('hex'))
   }
 
   /** In order, so a forget never lands before the note it undoes. */
@@ -62,12 +66,13 @@ export class ClaudePaneAccountPins {
   private async load(): Promise<void> {
     const names = await readdir(this.directory).catch(() => [])
     for (const name of names) {
-      const ptyId = decodePtyId(name)
-      const text = await readFile(join(this.directory, name), 'utf8').catch(() => undefined)
+      const text = await readFile(join(this.directory, name), 'utf8').catch(() => '')
+      const end = text.indexOf('\n')
+      const ptyId = text.slice(end + 1)
       // A pane noted while this read ran is newer than its file; one this build can't read still
       // counts as pinned, so a switch leaves it alone.
-      if (ptyId !== null && text !== undefined && !this.pins.has(ptyId)) {
-        this.pins.set(ptyId, decodeAgentAccountRequest(text) ?? UNREADABLE_CHOICE)
+      if (end !== -1 && ptyId && !this.pins.has(ptyId)) {
+        this.pins.set(ptyId, decodeAgentAccountRequest(text.slice(0, end)) ?? UNREADABLE_CHOICE)
       }
     }
   }
@@ -76,12 +81,4 @@ export class ClaudePaneAccountPins {
 const UNREADABLE_CHOICE: AgentAccountChoice = {
   accountId: UNREADABLE_AGENT_ACCOUNT_ID,
   source: 'explicit'
-}
-
-function decodePtyId(name: string): string | null {
-  try {
-    return decodeURIComponent(name)
-  } catch {
-    return null
-  }
 }
