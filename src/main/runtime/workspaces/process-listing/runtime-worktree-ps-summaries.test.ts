@@ -2,6 +2,11 @@ import { expect, it } from 'vitest'
 import { buildRuntimeWorktreePsSummaries } from './runtime-worktree-ps-summaries'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type { ResolvedWorktree } from '../catalog/runtime-worktree-path-identity'
+import {
+  findFolderWorkspaceRow,
+  getFolderAttachedWorktrees
+} from '../../../../../mobile/src/source-control/folder/mobile-folder-attached-worktrees'
+import type { Worktree as PhoneRow } from '../../../../../mobile/src/worktree/workspace-list/workspace-list-types'
 
 function worktree(id: string, parentWorktreeId: string | null = null): ResolvedWorktree {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the summaries read only these fields of a row.
@@ -20,7 +25,7 @@ function worktree(id: string, parentWorktreeId: string | null = null): ResolvedW
   } as unknown as ResolvedWorktree
 }
 
-it('lists the worktrees nested under a folder workspace as its children', () => {
+function taskGroupRows() {
   const lineage = (parent: string) => ({
     parentWorkspaceKey: parent,
     origin: 'manual',
@@ -43,7 +48,7 @@ it('lists the worktrees nested under a folder workspace as its children', () => 
       'worktree:docs::/w/docs': lineage('folder:task')
     })
   } as unknown as RuntimeStore
-  const summaries = buildRuntimeWorktreePsSummaries({
+  return buildRuntimeWorktreePsSummaries({
     store,
     resolvedWorktrees: [
       worktree('api::/w/api'),
@@ -52,8 +57,20 @@ it('lists the worktrees nested under a folder workspace as its children', () => 
     ],
     platformByRepoId: new Map()
   })
+}
+
+it('lists the worktrees nested under a folder workspace as its children', () => {
+  const summaries = taskGroupRows()
   const childrenOf = (key: string) =>
     [...summaries.values()].find((row) => row.worktreeId === key)?.childWorktreeIds
   expect(childrenOf('folder:task')).toEqual(['api::/w/api', 'web::/w/web'])
   expect(childrenOf('folder:other')).toEqual([])
+})
+
+it('sends rows the phone nests under the folder workspace', () => {
+  const rows: PhoneRow[] = JSON.parse(JSON.stringify([...taskGroupRows().values()]))
+  const folder = findFolderWorkspaceRow(rows, 'folder:task', undefined)!
+  const attached = getFolderAttachedWorktrees(rows, folder).map((row) => row.worktreeId)
+  // The phone also lists a member's own child worktree.
+  expect(attached.sort()).toEqual(['api::/w/api', 'docs::/w/docs', 'web::/w/web'])
 })
