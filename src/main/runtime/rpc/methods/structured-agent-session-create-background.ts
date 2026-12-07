@@ -1,4 +1,4 @@
-import { createStructuredAgentSessionForWorktree } from './structured-sessions/creation/structured-agent-session-create'
+import { createStructuredAgentSessionForWorktree } from './structured-sessions/creation/structured-agent-session-create-for-worktree'
 
 /** Background work: a chat with no tab, which opening it later (`agentSession.reveal`) adds. */
 export async function createBackgroundStructuredAgentSession(

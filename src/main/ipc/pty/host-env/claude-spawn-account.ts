@@ -5,6 +5,7 @@ import {
 } from '../../../../shared/agent-accounts/agent-account-choice'
 import { withClaudeLaunchConfigAccountPin } from '../../../../shared/agent-accounts/claude/claude-launch-config-account'
 import { claudeWorkspaceDefault } from '../../../../shared/agent-accounts/claude/claude-workspace-account-defaults'
+import { AGENT_LAUNCH_SURFACE_UNAVAILABLE_CODE } from '../../../../shared/agent-launch/contracts/agent-launch-surface'
 import type { CodexAccountSelectionTarget } from '../../../../shared/agent-accounts/codex/codex-selection-lane'
 import type { SleepingAgentLaunchConfig } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import { removedDefaultAccountNotice } from '../../../../shared/agent-session/failures/agent-session-removed-default-account'
@@ -15,7 +16,7 @@ import {
   takeClaudeAccountRequest,
   withClaudeProfileTerminalEnv
 } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
-import { claudeDefaultAccountRemoved } from '../../../claude-accounts/profiles/routing/claude-profile-launch-errors'
+import { OrchestrationError } from '../../../runtime/orchestration/orchestration-error'
 
 type ClaudeSpawnAccountState = {
   args: {
@@ -60,7 +61,9 @@ export async function applyClaudeSpawnAccount(
       ? claudeWorkspaceDefault(ctx.deps.getSettings?.(), args.worktreeId)
       : undefined
   if (projectDefault?.removed && refusesRemovedDefault(ctx)) {
-    throw claudeDefaultAccountRemoved(
+    // Coded, so a launch reads it as a refusal rather than an unknown outcome.
+    throw new OrchestrationError(
+      AGENT_LAUNCH_SURFACE_UNAVAILABLE_CODE,
       removedDefaultAccountNotice({
         project:
           ctx.deps.store?.getRepo(projectDefault.repoId)?.displayName ?? projectDefault.repoId,

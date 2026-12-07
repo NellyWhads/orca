@@ -26,13 +26,6 @@ export function claudeAccountRemoved(): AgentSessionPreSpawnError {
   })
 }
 
-/** A project's default account is no longer saved; its new sessions never run the selection. */
-export function claudeDefaultAccountRemoved(message: string): AgentSessionPreSpawnError {
-  return new AgentSessionPreSpawnError(new Error(message), {
-    reason: 'claudeAccountFolderMissing'
-  })
-}
-
 /** A spawn asked for an account this build cannot read; running the selection would be a guess. */
 export function claudeAccountRequestUnreadable(): AgentSessionPreSpawnError {
   return new AgentSessionPreSpawnError(new Error(CLAUDE_ACCOUNT_REQUEST_UNREADABLE_MESSAGE), {

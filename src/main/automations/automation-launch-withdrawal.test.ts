@@ -25,7 +25,7 @@ import { OrchestrationMailboxNotificationCoordinator } from '../runtime/orchestr
 import { deliverStartupFollowupPrompt } from '../runtime/workspaces/startup/runtime-worktree-startup-readiness'
 import { refusedOpeningMessage } from '../native-chat/agent-session-wire/acquisition/structured-agent-session-opening-withdrawal'
 import { resolveWorktreeAddTimeoutMs } from '../git/worktrees/worktree-operation-options'
-import { createStructuredAgentSessionForWorktree } from '../runtime/rpc/methods/structured-sessions/creation/structured-agent-session-create'
+import { createStructuredAgentSessionForWorktree } from '../runtime/rpc/methods/structured-sessions/creation/structured-agent-session-create-for-worktree'
 import { OrcaRuntimeWithTerminalCreateDeduplication } from '../runtime/terminal/launch/terminal-create-deduplication'
 import {
   agentIdentityDispatcher,

@@ -6,7 +6,6 @@ import {
 } from '../../../../../../../bots/team-share/teammate-rules'
 // oxfmt-ignore
 import { claudeAccountRequestEnv, type AgentAccountChoice } from '../../../../../../../../shared/agent-accounts/agent-account-choice'
-import { pinWorkerSessionAccount } from '../launch/worker-account-choice'
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import {
   narrowStructuredLaunchSeedOptions,
@@ -170,9 +169,9 @@ export async function createStructuredWorkerSessionForWorktree(args: {
     agent: args.agent,
     dispatchId: args.dispatchId,
     person: args.person,
-    ...(options ? { options } : {})
+    ...(options ? { options } : {}),
+    ...(args.accountChoice ? { accountChoice: args.accountChoice } : {})
   })
-  await pinWorkerSessionAccount(created, args.accountChoice)
   args.effects.push({
     kind: 'terminal',
     role: 'agent',

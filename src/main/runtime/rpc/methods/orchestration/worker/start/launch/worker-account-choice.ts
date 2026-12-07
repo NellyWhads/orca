@@ -14,8 +14,6 @@ import {
   type ClaudeWorkspaceAccountDefaultSettings
 } from '../../../../../../../../shared/agent-accounts/claude/claude-workspace-account-defaults'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
-import type { AgentSessionRecordStore } from '../../../../../../agent-session/records/agent-session-record-store'
-import { setAgentSessionAccountChoice } from '../../../../../../agent-session/records/agent-session-account-choice'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
 import { parseRecordedWorkerLaunchOptions } from './worker-launch-preferences'
 
@@ -235,21 +233,4 @@ export function workerAccountStartupEnv(choice: AgentAccountChoice | undefined):
   startupAccountEnv?: Record<string, string>
 } {
   return choice ? { startupAccountEnv: claudeAccountRequestEnv(choice) } : {}
-}
-
-/** Pins a new worker chat to its account before its preamble turn, so no turn runs elsewhere. */
-export async function pinWorkerSessionAccount(
-  created: {
-    identity: { sessionId: string }
-    host: { deps: { store: Pick<AgentSessionRecordStore, 'updateRecord'> } }
-  },
-  accountChoice: AgentAccountChoice | undefined
-): Promise<void> {
-  if (accountChoice) {
-    await setAgentSessionAccountChoice(
-      created.host.deps.store,
-      created.identity.sessionId,
-      accountChoice
-    )
-  }
 }
