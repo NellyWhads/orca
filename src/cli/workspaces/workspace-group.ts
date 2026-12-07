@@ -22,13 +22,15 @@ import {
   type WorkspaceGroupMemberResult
 } from './workspace-group-members'
 import {
+  assertContextFolderExists,
   assertWorkspaceGroupsSupported,
   CREATE_CAPABILITIES,
+  createTasksProjectGroup,
+  findProjectGroup,
   MEMBERSHIP_CAPABILITIES,
   readGroup,
   resolveContextFolder,
-  resolveGroupKey,
-  resolveProjectGroup
+  resolveGroupKey
 } from './workspace-group-targets'
 import {
   attachMember,
@@ -71,11 +73,15 @@ export const WORKSPACE_GROUP_HANDLERS: Record<string, CommandHandler> = {
     const repos = requireRepos(flags)
     const options = readMemberCreateOptions(flags, name)
     await assertWorkspaceGroupsSupported(client, CREATE_CAPABILITIES)
-    const projectGroup = await resolveProjectGroup(
+    const existingGroup = await findProjectGroup(
       client,
       getOptionalStringFlag(flags, 'project-group')
     )
-    const folderPath = resolveContextFolder(flags, cwd, client, projectGroup)
+    const folderPath = resolveContextFolder(flags, cwd, client, existingGroup)
+    if (folderPath !== undefined) {
+      await assertContextFolderExists(client, folderPath, existingGroup)
+    }
+    const projectGroup = existingGroup ?? (await createTasksProjectGroup(client))
     const created = await client.call<FolderWorkspaceCreateResult>('folderWorkspace.create', {
       projectGroupId: projectGroup.id,
       name,

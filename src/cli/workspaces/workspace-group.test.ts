@@ -28,7 +28,7 @@ const MUTATIONS = [
 const field = (params: unknown, key: 'repo' | 'parentWorkspace' | 'contentBase64'): unknown =>
   params && typeof params === 'object' && key in params ? params[key] : undefined
 
-function fakeHost(capabilities: string[]) {
+function fakeHost(capabilities: string[], contextFolderExists = true) {
   const client = new RuntimeClient(process.cwd())
   const calls: { method: string; params: unknown }[] = []
   const ok = (result: unknown) => ({
@@ -44,6 +44,12 @@ function fakeHost(capabilities: string[]) {
         return ok({ capabilities })
       case 'projectGroup.list':
         return ok({ groups: [] })
+      case 'folderWorkspace.getPathStatus':
+        return ok({
+          status: contextFolderExists
+            ? { path: '/notes/checkout', exists: true }
+            : { path: '/notes/checkout', exists: false, reason: 'missing' }
+        })
       case 'projectGroup.create':
         return ok({
           group: { id: 'tasks', name: 'Tasks', parentPath: null, createdFrom: 'manual' }
@@ -179,5 +185,18 @@ it('refuses on a host without folder parents before changing anything', async ()
       json: true
     })
   ).rejects.toMatchObject({ code: 'incompatible_runtime' })
+  expect(calls.filter((call) => MUTATIONS.includes(call.method))).toEqual([])
+})
+
+it('refuses a missing context folder without leaving an empty Tasks group', async () => {
+  const { client, calls } = fakeHost(ALL_CAPABILITIES, false)
+  await expect(
+    WORKSPACE_GROUP_HANDLERS['workspace group create']!({
+      client,
+      cwd: process.cwd(),
+      flags: createFlags(),
+      json: true
+    })
+  ).rejects.toMatchObject({ code: 'invalid_argument' })
   expect(calls.filter((call) => MUTATIONS.includes(call.method))).toEqual([])
 })
