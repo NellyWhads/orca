@@ -135,8 +135,11 @@ export async function commitPtySpawn(input: PtySpawnCommitInput): Promise<PtySpa
   seedTerminalRestoreRecordsFromSpawnResult(runtime, result)
   if (state.claudeAccountChoice && result.isReattach !== true) {
     const pins = getClaudePaneAccountPins()
-    void pins?.note(result.id, state.claudeAccountChoice)
-    void pins?.savePaneAccount(state.metadataLeafId ?? undefined, state.claudeAccountChoice)
+    // A failed write is already logged; it must not end the host as an unhandled rejection.
+    void pins?.note(result.id, state.claudeAccountChoice).catch(() => {})
+    void pins
+      ?.savePaneAccount(state.metadataLeafId ?? undefined, state.claudeAccountChoice)
+      .catch(() => {})
   }
   const providerReattachLaunchIdentity = admitProviderReattachLaunchIdentity(result)
   if (input.adoptedAgentSession) {
