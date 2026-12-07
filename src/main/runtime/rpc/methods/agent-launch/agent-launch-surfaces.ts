@@ -19,7 +19,7 @@ import type { StructuredAgentSessionHost } from '../../../../native-chat/agent-s
 import type { RpcContext } from '../../core'
 import { STARTUP_CWD_FALLBACK_SENTENCE } from '../../../../../shared/shell/launch/startup-cwd-fallback'
 import { structuredCallerFor } from '../structured-sessions/creation/structured-agent-session-gate'
-import { createStructuredAgentSessionForWorktree } from '../structured-sessions/creation/structured-agent-session-create'
+import { createStructuredAgentSessionForWorktree } from '../structured-sessions/creation/structured-agent-session-create-for-worktree'
 import { supportedStructuredSeedOptions } from '../../../agent-session/installation/structured-agent-runtime-metadata'
 import { deliverTerminalAgentLaunchPrompt } from './agent-launch-terminal-prompt'
 import { AgentLaunchSessionAlreadyExistsError } from '../../../../../shared/agent-launch/contracts/agent-launch-session-already-exists'

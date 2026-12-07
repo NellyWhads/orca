@@ -44,7 +44,7 @@ import {
   structuredWorkerProcessIncarnation,
   type StructuredWorkerIdentity
 } from '../../../../orchestration/terminal-authority/structured-sessions/structured-worker-identity'
-import { createStructuredAgentSessionForWorktree } from '../../structured-sessions/creation/structured-agent-session-create'
+import { createStructuredAgentSessionForWorktree } from '../../structured-sessions/creation/structured-agent-session-create-for-worktree'
 
 // The worker's handle, keyed by its root session: a reused worker outlives the Dispatch that created it.
 // Its mail waits on journal edges only while mail is parked, through that mail's own watch.
@@ -170,6 +170,7 @@ export async function createStructuredWorkerSession(args: {
       ...(args.options?.model ? { optionsMode: 'replace-model-selection' as const } : {}),
       // Dispatching a worker is background work; it must not pull the surface away from the user.
       atRest: true,
+      ...(args.accountChoice ? { accountChoice: args.accountChoice } : {}),
       activate: false
     })
     if (!created.ok) {
@@ -185,9 +186,6 @@ export async function createStructuredWorkerSession(args: {
         'agent_unconfigured',
         'A structured worker must run on the local execution host outside WSL.'
       )
-    }
-    if (args.accountChoice) {
-      await host.deps.store.setAccountChoice(sessionId, args.accountChoice)
     }
     const options = await seedListedAntigravityFamily(host, record)
     ensureStructuredWorkerSessionBinding(identity)

@@ -2,6 +2,7 @@ import type { AgentAccountChoice } from '../../../../../../shared/agent-accounts
 import { agentSessionRefusalError } from '../../../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { getClaudeProfileRouter } from '../../../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { requireClaudeWorkspaceDefaultChoice } from '../../../../../../shared/agent-accounts/claude/claude-workspace-account-defaults'
+import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import type { PreparedStructuredAgentSessionCreate } from './structured-agent-session-create'
 
 /** A chat created on its own account: only a saved Claude account on this computer, at rest. */
@@ -70,4 +71,20 @@ export function withCreateAccountPin(
     })
   }
   return { ...prepared, attachParams: { ...attachParams, accountChoice: choice } }
+}
+
+/** `withCreateAccountPin` against this host's saved defaults and projects. */
+export function foundOnAccount(
+  runtime: Pick<OrcaRuntimeService, 'requireStore'>,
+  prepared: PreparedStructuredAgentSessionCreate,
+  requested: AgentAccountChoice | undefined,
+  forkFrom?: string
+): PreparedStructuredAgentSessionCreate {
+  return withCreateAccountPin(
+    prepared,
+    requested,
+    forkFrom,
+    () => runtime.requireStore().getSettings(),
+    (repoId) => runtime.requireStore().getRepo(repoId)?.displayName
+  )
 }

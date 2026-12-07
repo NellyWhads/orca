@@ -3,7 +3,7 @@ import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../../../shared/a
 import type { z } from 'zod'
 import {
   structuredCreateAccountChoice,
-  withCreateAccountPin
+  foundOnAccount
 } from './structured-agent-session-create-account'
 import { agentSessionRefusalError } from '../../../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { agentSessionFingerprintConflict } from '../../../../../../shared/agent-session/lifecycle/operations/agent-session-mutation-envelope'
@@ -126,13 +126,7 @@ async function resolveAndCommitStructuredAgentSessionCreate(
           ctx.clientCapabilities?.includes(AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY)
         )
       })
-      return withCreateAccountPin(
-        created,
-        accountChoice,
-        params.forkFrom?.sessionId,
-        () => ctx.runtime.requireStore().getSettings(),
-        (repoId) => ctx.runtime.requireStore().getRepo(repoId)?.displayName
-      )
+      return foundOnAccount(ctx.runtime, created, accountChoice, params.forkFrom?.sessionId)
     }
     const { host, attachParams } = await resolveClientSuppliedAttach(params, ctx)
     return { host, attachParams, tab: null }

@@ -2,6 +2,7 @@
  * Keep worktree.create's PTY/handle contract for older clients.
  * operationId adds durable at-most-once execution and recorded replay; unknown outcomes refuse, while stranded-surface recovery remains separate. */
 
+import { admitClaudeDefaultLaunch } from '../../../../agent-launch/claude-removed-default-launch-refusal'
 import { agentLaunchFeatureRequirement } from '../../startup/agent-launch-feature-requirement'
 import { AgentLaunchTabClosedError } from '../../../../../shared/agent-launch/contracts/agent-launch-tab-closed'
 import { computeAgentLaunchFingerprint } from '../../../../../shared/agent-launch/contracts/agent-launch-operation'
@@ -67,7 +68,7 @@ async function runAgentLaunch(
   const callerNavigationId = agentLaunchCallerNavigationId(context)
   const result = await executeAgentLaunch({
     runtime: context.runtime,
-    intent,
+    intent: await admitClaudeDefaultLaunch(context.runtime, intent),
     decidedMode,
     ...(context.agentLaunchPolicy?.signal && { signal: context.agentLaunchPolicy.signal }),
     surfaces: agentLaunchSurfaceFactory(
