@@ -10,13 +10,14 @@ it("sets a project's default by account label and clears only that project", asy
   const runtime = {
     showRepo: async () => ({ id: 'public-repo', displayName: 'orca' }),
     requireStore: () => ({
+      getRepo: () => ({ displayName: 'orca' }),
       getSettings: () => settings,
       updateSettings: async (patch: Record<string, unknown>) => {
         settings = { ...settings, ...patch }
       }
     })
   }
-  const [method] = ACCOUNT_WORKSPACE_DEFAULT_METHODS
+  const [list, method] = ACCOUNT_WORKSPACE_DEFAULT_METHODS
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only the runtime.
   const ctx = { runtime } as never
   const call = (account: string | null) => method.handler({ repo: 'name:orca', account }, ctx)
@@ -24,6 +25,13 @@ it("sets a project's default by account label and clears only that project", asy
   expect(settings.claudeAccountDefaultsByRepo).toEqual({
     other: 'personal',
     'public-repo': 'personal'
+  })
+  settings = { ...settings, claudeManagedAccounts: [] }
+  await expect(list.handler(undefined, ctx)).resolves.toMatchObject({
+    defaults: [
+      { repoId: 'other', removed: true },
+      { repoId: 'public-repo', repoName: 'orca', accountName: 'Personal (me@example.com)' }
+    ]
   })
   await expect(call(null)).resolves.toMatchObject({ accountId: null })
   expect(settings.claudeAccountDefaultsByRepo).toEqual({ other: 'personal' })

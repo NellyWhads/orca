@@ -81,7 +81,6 @@ export abstract class OrcaRuntimeWithOnPtyExit extends RuntimeTerminalWorkerMode
       exitCode < 0 &&
       options.hostExitConfirmed !== true
     forgetAgyTerminalAuthority(ptyId)
-    forgetClaudePaneAccountPin(ptyId, options)
     // Why: collect before retirePtyAgentLaunchAuthority, which deletes the restored-authority
     // receipt a receipt-only pane's key comes from.
     const exitPaneKeys = this.collectAgentStatusPaneKeysForPty(ptyId)
@@ -89,6 +88,7 @@ export abstract class OrcaRuntimeWithOnPtyExit extends RuntimeTerminalWorkerMode
     if (closedPane) {
       exitPaneKeys.add(closedPane.paneKey)
     }
+    forgetClaudePaneAccountPin(ptyId, options, closedPane)
     if (preservesAbnormalSshSurface) {
       const prior = this.ptyLivenessVerdictByPtyId.get(ptyId)?.verdict
       this.rememberPtyLivenessVerdict(ptyId, {

@@ -157,6 +157,7 @@ export type RuntimeStore = {
     notifications?: GlobalSettings['notifications']
     claudeManagedAccounts?: GlobalSettings['claudeManagedAccounts']
     claudeAccountDefaultsByRepo?: GlobalSettings['claudeAccountDefaultsByRepo']
+    claudeAccountDefaultNames?: GlobalSettings['claudeAccountDefaultNames']
     activeClaudeManagedAccountId?: GlobalSettings['activeClaudeManagedAccountId']
     activeClaudeManagedAccountIdsByRuntime?: GlobalSettings['activeClaudeManagedAccountIdsByRuntime']
     activeCodexManagedAccountId?: GlobalSettings['activeCodexManagedAccountId']

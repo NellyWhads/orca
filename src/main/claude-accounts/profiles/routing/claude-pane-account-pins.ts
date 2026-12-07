@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { isTerminalLeafId } from '../../../../shared/workspace-layout/stable-pane-id'
 import {
   decodeAgentAccountRequest,
   encodeAgentAccountRequest,
@@ -16,11 +17,13 @@ import {
 export class ClaudePaneAccountPins {
   private readonly pins = new Map<string, AgentAccountChoice>()
   private readonly directory: string
+  private readonly savedDirectory: string
   private writes: Promise<unknown> = Promise.resolve()
   readonly loaded: Promise<void>
 
   constructor(pinsRoot: string) {
     this.directory = join(pinsRoot, 'panes')
+    this.savedDirectory = join(pinsRoot, 'saved-panes')
     this.loaded = this.load()
   }
 
@@ -47,6 +50,42 @@ export class ClaudePaneAccountPins {
       return Promise.resolve()
     }
     return this.queue(() => rm(this.fileOf(ptyId), { force: true }))
+  }
+
+  /** Outlives the pane's process, so a shell restarted, slept or cold-restored in the same pane
+   *  starts on the account it first ran on. Keyed by leaf: a pane moved to another tab keeps it. */
+  savePaneAccount(leafId: string | undefined, choice: AgentAccountChoice): Promise<void> {
+    return leafId
+      ? this.queue(async () => {
+          await mkdir(this.savedDirectory, { recursive: true, mode: 0o700 })
+          await writeFile(this.savedFileOf(leafId), encodeAgentAccountRequest(choice), {
+            mode: 0o600
+          })
+        })
+      : Promise.resolve()
+  }
+
+  async savedPaneAccount(leafId: string | undefined): Promise<AgentAccountChoice | undefined> {
+    // An unproven leaf names no file here; only a real one was ever saved.
+    if (!leafId || !isTerminalLeafId(leafId)) {
+      return undefined
+    }
+    await this.writes
+    const text = await readFile(this.savedFileOf(leafId), 'utf8').catch((error: unknown) => {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+        return undefined
+      }
+      throw error
+    })
+    return text === undefined ? undefined : (decodeAgentAccountRequest(text) ?? UNREADABLE_CHOICE)
+  }
+
+  forgetSavedPane(leafId: string): Promise<void> {
+    return this.queue(() => rm(this.savedFileOf(leafId), { force: true }))
+  }
+
+  private savedFileOf(leafId: string): string {
+    return join(this.savedDirectory, encodeURIComponent(leafId))
   }
 
   /** Hashed: a PTY id holds its worktree's path, which can outgrow a file name. */
