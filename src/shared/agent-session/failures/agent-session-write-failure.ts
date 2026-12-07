@@ -5,6 +5,7 @@ import {
   readAgentSessionRefusalDetails,
   type AgentSessionRefusalReason
 } from './agent-session-refusal-details'
+import type { AgentSessionRemovedDefaultAccount } from './agent-session-removed-default-account'
 import type { AgentSessionRewindReason } from '../lifecycle/rewind/agent-session-rewind-reasons'
 import type { AgentSessionArgumentProblem } from './agent-session-argument-problem'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
@@ -87,6 +88,7 @@ type DurableRefusalFacts = {
     agentInstallation?: AgentCliInstallationProblem
     codexInstallation?: CodexInstallationProblem
     expiredAttachments?: readonly AgentSessionExpiredAttachment[]
+    removedDefaultAccount?: AgentSessionRemovedDefaultAccount
   }
   agent_session_operation_unknown: { rewindReason?: AgentSessionRewindReason }
   /** A snapshot from when it was refused; see `agentSessionOwnerVerdictAllowsFreshOperationId`. */
@@ -103,7 +105,8 @@ const DURABLE_FACT_KEYS: Partial<Record<AgentSessionWireRefusalCode, readonly st
     'agent',
     'agentInstallation',
     'codexInstallation',
-    'expiredAttachments'
+    'expiredAttachments',
+    'removedDefaultAccount'
   ],
   agent_session_operation_unknown: ['rewindReason'],
   agent_session_ownership_unknown: ['ownerVerdict'],

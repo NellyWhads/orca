@@ -14,6 +14,10 @@ import {
   readAgentSessionArgumentProblem,
   type AgentSessionArgumentProblem
 } from './agent-session-argument-problem'
+import {
+  readAgentSessionRemovedDefaultAccount,
+  type AgentSessionRemovedDefaultAccount
+} from './agent-session-removed-default-account'
 import type { AgentSessionRewindReason } from '../lifecycle/rewind/agent-session-rewind-reasons'
 import { readAgentSessionLegacyRefusalFacts } from './agent-session-legacy-refusal-fields'
 import {
@@ -204,6 +208,8 @@ type AgentSessionRefusalFactsByCode = {
     codexInstallation?: CodexInstallationProblem
     /** On `attachmentExpired`: which uploads, so a client can name them and mark their chips. */
     expiredAttachments?: readonly AgentSessionExpiredAttachment[]
+    /** On `claudeAccountFolderMissing`: the project default a new chat was refused for. */
+    removedDefaultAccount?: AgentSessionRemovedDefaultAccount
   }
   agent_session_operation_unknown: RewindFacts
   agent_session_checkpoint_stale: {
@@ -294,6 +300,10 @@ export function readAgentSessionRefusalDetails<C extends AgentSessionWireRefusal
     code === 'agent_session_operation_invalid' && value.reason === 'attachmentExpired'
       ? readAgentSessionExpiredAttachments(value.expiredAttachments)
       : undefined
+  const removedDefaultAccount =
+    code === 'agent_session_operation_invalid' && value.reason === 'claudeAccountFolderMissing'
+      ? readAgentSessionRemovedDefaultAccount(value.removedDefaultAccount)
+      : undefined
   const owner =
     (code === 'agent_session_conflict' || code === 'agent_session_ownership_unknown') &&
     value.reason === 'conversationHeldElsewhere' &&
@@ -322,6 +332,7 @@ export function readAgentSessionRefusalDetails<C extends AgentSessionWireRefusal
     ...(agentInstallation ? { agentInstallation } : {}),
     ...(codexInstallation ? { codexInstallation } : {}),
     ...(expiredAttachments ? { expiredAttachments } : {}),
+    ...(removedDefaultAccount ? { removedDefaultAccount } : {}),
     ...(code === 'agent_session_identity_required' &&
     value.reason === 'transcriptUnreadable' &&
     value.otherFolder === true

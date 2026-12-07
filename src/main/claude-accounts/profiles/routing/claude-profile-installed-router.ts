@@ -68,16 +68,12 @@ export function withClaudeProfileTerminalEnv<Env extends Record<string, string> 
 }
 
 /** Splits a spawn's account request off its env, so the pane never passes it to its own children. */
-export function takeClaudeAccountRequest(
-  env: Record<string, string> | undefined,
-  /** The workspace's default, for a spawn that names no account. */
-  fallback?: AgentAccountChoice
-): {
+export function takeClaudeAccountRequest(env: Record<string, string> | undefined): {
   env: Record<string, string> | undefined
   accountChoice: AgentAccountChoice | undefined
 } {
   if (!env || !Object.hasOwn(env, CLAUDE_ACCOUNT_REQUEST_ENV)) {
-    return { env, accountChoice: fallback }
+    return { env, accountChoice: undefined }
   }
   const { [CLAUDE_ACCOUNT_REQUEST_ENV]: request, ...rest } = env
   const accountChoice = decodeAgentAccountRequest(request)

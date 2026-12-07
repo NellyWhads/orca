@@ -1,5 +1,9 @@
 import { spawnProcess } from '@orca/process-host'
-import { setClaudeWorkspaceDefault } from './account-workspace-default'
+import {
+  formatClaudeListing,
+  setClaudeWorkspaceDefault,
+  withClaudeProjectDefaults
+} from './account-workspace-default'
 import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -287,11 +291,11 @@ export const ACCOUNT_HANDLERS: Record<string, CommandHandler> = {
     })
     // Why separate: Antigravity accounts live in their own native vault, not in the
     // accounts.list snapshot, and an older host simply has none to show.
-    const antigravity = await readAntigravityAccountsForList(ctx)
-    const result = antigravity ? { ...response.result, antigravity } : response.result
+    const antigravity = (await readAntigravityAccountsForList(ctx)) ?? undefined
+    const result = await withClaudeProjectDefaults(ctx, { ...response.result, antigravity })
     printResult({ ...response, result }, json, (snapshot) =>
       [
-        formatAccountsBlock('Claude', snapshot.claude),
+        formatClaudeListing(snapshot.claude, snapshot.claudeProjectDefaults),
         formatAccountsBlock('Codex', snapshot.codex),
         ...(snapshot.opencode ? [formatDataAccounts('OpenCode', snapshot.opencode)] : []),
         ...(snapshot.devin ? [formatDataAccounts('Devin', snapshot.devin)] : []),

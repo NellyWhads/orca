@@ -8,7 +8,8 @@ import type {
 import {
   isDefinitiveAgentSessionCreateRefusal,
   isAgentSessionForkSourceAdmissionRefusal,
-  isAgentSessionCreateAdmissionRefusal
+  isAgentSessionCreateAdmissionRefusal,
+  isRemovedDefaultAccountRefusal
 } from '../../../../../src/shared/agent-session/failures/agent-session-definitive-refusal'
 import {
   structuredAgentSessionCreateParams,
@@ -314,8 +315,10 @@ async function requestStructuredAgentSessionCreate(
       result.refusal.code,
       result.refusal.message,
       readAgentSessionRefusalReference(result.refusal),
-      // A resume refused before commit created nothing, so it says why rather than "unconfirmed".
-      !!resumeFrom && refusedBeforeCommit && isAgentSessionCreateAdmissionRefusal(result.refusal)
+      // A resume or removed project default refused before commit created nothing, so it says why rather than "unconfirmed".
+      refusedBeforeCommit &&
+        (isRemovedDefaultAccountRefusal(result.refusal) ||
+          (!!resumeFrom && isAgentSessionCreateAdmissionRefusal(result.refusal)))
     )
   }
   if (

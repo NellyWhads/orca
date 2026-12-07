@@ -5,11 +5,23 @@ import type {
   AgentSessionWireRefusalCode
 } from './agent-session-wire-refusals'
 
+/** Raised only before a create commits, whose project default names a removed account. */
+export function isRemovedDefaultAccountRefusal(
+  refusal: Pick<AgentSessionWireRefusal, 'code' | 'details'>
+): boolean {
+  return (
+    refusal.code === 'agent_session_operation_invalid' &&
+    refusal.details !== undefined &&
+    'removedDefaultAccount' in refusal.details
+  )
+}
+
 /** Admission reasons eligible for attempt-level proof, only at a boundary before commit. */
 export function isAgentSessionCreateAdmissionRefusal(
   refusal: Pick<AgentSessionWireRefusal, 'code' | 'details'>
 ): boolean {
   return (
+    isRemovedDefaultAccountRefusal(refusal) ||
     ((refusal.code === 'agent_session_conflict' ||
       refusal.code === 'agent_session_ownership_unknown') &&
       refusal.details?.reason === 'conversationHeldElsewhere') ||

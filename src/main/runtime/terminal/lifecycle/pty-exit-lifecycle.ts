@@ -90,6 +90,9 @@ export abstract class OrcaRuntimeWithOnPtyExit extends RuntimeTerminalWorkerMode
     const closedPane = this.closedPaneOfExit(pty, exitIncarnationId)
     if (closedPane) {
       exitPaneKeys.add(closedPane.paneKey)
+      void getClaudePaneAccountPins()?.forgetSavedPane(
+        closedPane.paneKey.slice(closedPane.tabId.length + 1)
+      )
     }
     if (preservesAbnormalSshSurface) {
       const prior = this.ptyLivenessVerdictByPtyId.get(ptyId)?.verdict

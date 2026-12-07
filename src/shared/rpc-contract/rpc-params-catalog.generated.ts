@@ -1210,6 +1210,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'accounts.hostSignInSubmitCode': HostAccountSignInCodeParams,
   'accounts.hostSignInWait': HostAccountSignInWaitParams,
   'accounts.list': ListAccountsParams,
+  'accounts.listClaudeWorkspaceDefaults': null,
   'accounts.listData': null,
   'accounts.minimaxClearApiKey': null,
   'accounts.minimaxClearSessionCookie': null,

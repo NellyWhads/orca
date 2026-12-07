@@ -62,7 +62,8 @@ export function createLocalWorkerStartDispatch(
     followUp: Boolean(followUp),
     remote: workerRepo !== undefined && isRemoteExecutionHostId(getRepoExecutionHostId(workerRepo)),
     // A new worktree has no id yet; its repo, resolved from any selector, names the project default.
-    workspaceId: resolvedWorktreeId ?? workerRepo?.id
+    workspaceId: resolvedWorktreeId ?? workerRepo?.id,
+    projectName: workerRepo?.displayName
   })
   const retainedRun = followUp?.retainedChat ? bindRun() : undefined
   if (retainedRun && followUp) {

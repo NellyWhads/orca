@@ -60,9 +60,10 @@ it('picks a worker account as --account, then the project default, then the sele
   const settings = {
     claudeManagedAccounts: [account('personal'), account('work'), account('other')],
     activeClaudeManagedAccountId: 'work',
-    claudeAccountDefaultsByRepo: { 'public-repo': 'personal' }
+    claudeAccountDefaultsByRepo: { 'public-repo': 'personal' },
+    claudeAccountDefaultNames: { personal: 'me@personal.example' }
   }
-  const resolve = (overrides: { account?: string; workspaceId?: string }) =>
+  const resolve = (overrides: { account?: string; workspaceId?: string; projectName?: string }) =>
     resolveWorkerAccountChoice(() => settings, { agent: 'claude', followUp: false, ...overrides })
   const inPublic = { workspaceId: 'public-repo::/checkouts/public' }
   expect(resolve({ ...inPublic, account: 'other@example.com' })).toEqual({
@@ -74,9 +75,13 @@ it('picks a worker account as --account, then the project default, then the sele
     accountId: 'work',
     source: 'selection'
   })
-  // A project default naming a removed account falls back to the selection instead of refusing.
+  // A removed project default refuses, naming both; it never falls back to the selection.
   settings.claudeManagedAccounts = [account('work')]
-  expect(resolve(inPublic)).toEqual({ accountId: 'work', source: 'selection' })
+  expect(() => resolve({ ...inPublic, projectName: 'orca' })).toThrow(/orca, me@personal\.example,/)
+  expect(resolve({ ...inPublic, account: 'work' })).toEqual({
+    accountId: 'work',
+    source: 'explicit'
+  })
 })
 
 it('gives a worker in a new worktree its project default, however the repo was named', async () => {

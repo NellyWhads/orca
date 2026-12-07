@@ -55,6 +55,7 @@ export type PtySpawnCommitState = {
     | 'connectionId'
     | 'worktreeId'
     | 'tabId'
+    | 'leafId'
     | 'launchAgent'
     | 'resumeProviderSession'
     | 'onResumeOutcome'
@@ -133,7 +134,9 @@ export async function commitPtySpawn(input: PtySpawnCommitInput): Promise<PtySpa
   seedHeadlessTerminalFromSpawnResult(runtime, result, input.seedPaneKey)
   seedTerminalRestoreRecordsFromSpawnResult(runtime, result)
   if (state.claudeAccountChoice && result.isReattach !== true) {
-    void getClaudePaneAccountPins()?.note(result.id, state.claudeAccountChoice)
+    const pins = getClaudePaneAccountPins()
+    void pins?.note(result.id, state.claudeAccountChoice)
+    void pins?.savePaneAccount(state.metadataLeafId ?? undefined, state.claudeAccountChoice)
   }
   const providerReattachLaunchIdentity = admitProviderReattachLaunchIdentity(result)
   if (input.adoptedAgentSession) {

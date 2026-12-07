@@ -32,17 +32,20 @@ export function RepositoryClaudeAccountSection({
   const names = useAppStore((s) => s.settings?.managedAccountDisplayNames)
   const defaults = useAppStore((s) => s.settings?.claudeAccountDefaultsByRepo)
   const choices = (accounts ?? []).filter((account) => account.managedAuthRuntime !== 'wsl')
+  const picked = defaults?.[repo.id]
   // Account ids belong to the computer that runs the session; a paired host keeps its own.
-  if (getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID || choices.length === 0) {
+  if (
+    getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID ||
+    (choices.length === 0 && !picked)
+  ) {
     return null
   }
   const title = t('components.RepositoryClaudeAccountSection.title', 'Claude account')
   const description = t(
     'components.RepositoryClaudeAccountSection.description',
-    'New Claude chats, terminals and workers in this project run on this account unless they choose their own. Chats and workers keep the account they started on; a terminal takes the current default each time it starts or restarts.'
+    'New Claude chats, terminals and workers in this project run on this account unless they choose their own. Each keeps the account it first started on, even if you change this later.'
   )
-  const picked = defaults?.[repo.id]
-  // A default naming a removed account is ignored; say so rather than read as "Selected account".
+  // A default naming a removed account refuses new sessions; never show it as "Selected account".
   const removed = Boolean(picked) && !choices.some((account) => account.id === picked)
   const value = picked ?? SELECTION_VALUE
   return (
@@ -102,7 +105,7 @@ export function RepositoryClaudeAccountSection({
           <p className="text-xs text-muted-foreground">
             {t(
               'components.RepositoryClaudeAccountSection.removedNote',
-              "This project's default account was removed, so its new sessions follow the selected account. Pick another to change that."
+              "This project's default account was removed, so new Claude sessions and plain terminals here won't start. Pick another account, or Selected account."
             )}
           </p>
         ) : null}

@@ -8,7 +8,7 @@ import type { ManagedAccountNameSettings } from '../../../../../../../../shared/
 import type { GlobalSettings } from '../../../../../../../../shared/settings/global-settings-types'
 import { getSelectedClaudeAccountIdForTarget } from '../../../../../../../claude-accounts/selection/runtime-selection'
 import {
-  claudeWorkspaceDefaultChoice,
+  requireClaudeWorkspaceDefaultChoice,
   type ClaudeWorkspaceAccountDefaultSettings
 } from '../../../../../../../../shared/agent-accounts/claude/claude-workspace-account-defaults'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
@@ -25,9 +25,9 @@ export type WorkerAccountSettings = Partial<ClaudeAccountSettings> &
   ClaudeWorkspaceAccountDefaultSettings
 
 /**
- * The Claude account a worker runs on, in order: `--account`, its project's default account, then
- * the account selected now. The
- * worker keeps it, so a follow-up sent after a switch still runs where the work began.
+ * The Claude account a worker runs on, in order: `--account`, its project's default account (which
+ * refuses once removed), then the account selected now. The worker keeps it, so a follow-up sent
+ * after a switch still runs where the work began.
  */
 export function resolveWorkerAccountChoice(
   readSettings: () => WorkerAccountSettings,
@@ -42,6 +42,7 @@ export function resolveWorkerAccountChoice(
     inheritedAccountSource?: AgentAccountChoiceSource
     /** The worker's workspace, whose project may name a default account. */
     workspaceId?: string
+    projectName?: string
   }
 ): AgentAccountChoice | undefined {
   const { account, agent } = args
@@ -84,7 +85,12 @@ export function resolveWorkerAccountChoice(
       source: args.inheritedAccountSource ?? (args.followUp ? 'selection' : 'explicit')
     }
   }
-  const workspaceDefault = claudeWorkspaceDefaultChoice(settings, args.workspaceId)
+  const workspaceDefault = requireClaudeWorkspaceDefaultChoice(
+    settings,
+    args.workspaceId,
+    () => args.projectName,
+    refusal
+  )
   if (workspaceDefault) {
     return workspaceDefault
   }

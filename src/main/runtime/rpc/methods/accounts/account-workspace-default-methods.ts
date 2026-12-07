@@ -1,10 +1,27 @@
 import { SetClaudeWorkspaceDefaultParams } from '../../../../../shared/rpc-contract/accounts/accounts-params'
-import { withClaudeWorkspaceAccountDefault } from '../../../../../shared/agent-accounts/claude/claude-workspace-account-defaults'
+import {
+  listClaudeWorkspaceDefaults,
+  withClaudeWorkspaceAccountDefault
+} from '../../../../../shared/agent-accounts/claude/claude-workspace-account-defaults'
 import { matchSavedClaudeAccount } from '../../../../claude-accounts/selection/claude-account-selector'
 import { defineMethod, InvalidArgumentError } from '../../core'
 
 // Its own method, so a host older than project defaults answers method_not_found, not a no-op.
 export const ACCOUNT_WORKSPACE_DEFAULT_METHODS = [
+  defineMethod({
+    name: 'accounts.listClaudeWorkspaceDefaults',
+    permission: 'workspace',
+    params: null,
+    handler: async (_params, { runtime }) => {
+      const store = runtime.requireStore()
+      return {
+        defaults: listClaudeWorkspaceDefaults(store.getSettings()).map((entry) => ({
+          ...entry,
+          repoName: store.getRepo(entry.repoId)?.displayName
+        }))
+      }
+    }
+  }),
   defineMethod({
     name: 'accounts.setClaudeWorkspaceDefault',
     permission: 'accounts-admin',
@@ -25,13 +42,8 @@ export const ACCOUNT_WORKSPACE_DEFAULT_METHODS = [
         }
         accountId = match.id
       }
-      const defaults = withClaudeWorkspaceAccountDefault(
-        settings.claudeAccountDefaultsByRepo,
-        repo.id,
-        accountId
-      )
-      await store.updateSettings?.({ claudeAccountDefaultsByRepo: defaults })
+      await store.updateSettings?.(withClaudeWorkspaceAccountDefault(settings, repo.id, accountId))
       return { repoId: repo.id, repoName: repo.displayName, accountId }
     }
   })
-]
+] as const

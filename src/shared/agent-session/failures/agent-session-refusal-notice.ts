@@ -26,6 +26,7 @@ import {
 } from './agent-session-refusal-reason-words'
 import { TUI_AGENT_DISPLAY_NAMES } from '../../agent-launch/catalog/tui-agent-display-names'
 import { expiredAttachmentsSentence } from './agent-session-attachment-failure-words'
+import { removedDefaultAccountNotice } from './agent-session-removed-default-account'
 import { agentSessionExpiredAttachmentNames } from './agent-session-expired-attachments'
 
 const NOT_DONE: Record<AgentSessionWriteKind, AgentSessionWriteNoticeSentence> = {
@@ -115,6 +116,15 @@ function reasonParts(
         surface: 'rejection',
         context: { ...context, agentName: argumentProblem.agent }
       }
+    ]
+  }
+  if (
+    failure.code === 'agent_session_operation_invalid' &&
+    failure.details?.removedDefaultAccount
+  ) {
+    return [
+      NOT_DONE[write],
+      { text: removedDefaultAccountNotice(failure.details.removedDefaultAccount) }
     ]
   }
   if (failure.code === 'agent_session_operation_invalid' && failure.details?.expiredAttachments) {

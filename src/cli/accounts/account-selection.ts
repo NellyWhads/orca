@@ -22,6 +22,7 @@ import {
   formatAntigravityAccounts,
   formatDataAccounts
 } from './account-list-format'
+import { formatClaudeListing, withClaudeProjectDefaults } from './account-workspace-default'
 import { assertDataAccountsSupported, listDataAccounts } from './data-account-commands'
 
 const ACCOUNT_AGENTS = ['claude', 'codex', 'opencode', 'devin', 'antigravity'] as const
@@ -67,8 +68,9 @@ function claudeAccounts({ client, json }: HandlerContext): ProviderAccounts {
     choices: async () => getManagedAccountLookupNames((await read()).result.claude.accounts),
     list: async () => {
       const response = await read()
-      printResult({ ...response, result: response.result.claude }, json, (state) =>
-        formatAccountsBlock('Claude', state)
+      const result = await withClaudeProjectDefaults({ client }, response.result.claude)
+      printResult({ ...response, result }, json, (state) =>
+        formatClaudeListing(state, state.claudeProjectDefaults)
       )
     },
     select: (accountId) => print('accounts.selectClaude', accountId),

@@ -126,8 +126,12 @@ async function resolveAndCommitStructuredAgentSessionCreate(
           ctx.clientCapabilities?.includes(AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY)
         )
       })
-      return withCreateAccountPin(created, accountChoice, params.forkFrom?.sessionId, () =>
-        ctx.runtime.requireStore().getSettings()
+      return withCreateAccountPin(
+        created,
+        accountChoice,
+        params.forkFrom?.sessionId,
+        () => ctx.runtime.requireStore().getSettings(),
+        (repoId) => ctx.runtime.requireStore().getRepo(repoId)?.displayName
       )
     }
     const { host, attachParams } = await resolveClientSuppliedAttach(params, ctx)

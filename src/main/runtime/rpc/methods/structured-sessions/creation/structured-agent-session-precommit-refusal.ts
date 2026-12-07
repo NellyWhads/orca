@@ -9,7 +9,10 @@ import {
   type AgentSessionWireRefusal,
   type AgentSessionWireRefusalCode
 } from '../../../../../../shared/agent-session/failures/agent-session-wire-refusals'
-import { isAgentSessionCreateAdmissionRefusal } from '../../../../../../shared/agent-session/failures/agent-session-definitive-refusal'
+import {
+  isAgentSessionCreateAdmissionRefusal,
+  isRemovedDefaultAccountRefusal
+} from '../../../../../../shared/agent-session/failures/agent-session-definitive-refusal'
 import { AgentConversationCopyError } from '../../../../../native-chat/conversation-adoption/agent-conversation-copy-error'
 import { tuiAgentDisplayName } from '../../../../../../shared/agent-launch/catalog/tui-agent-display-names'
 
@@ -44,7 +47,9 @@ function precommitRefusal(error: unknown, agent?: string): AgentSessionWireRefus
       error.refusal,
       error.cause instanceof AgentConversationCopyError
         ? error.cause.message
-        : PRECOMMIT_REFUSAL_MESSAGE
+        : isRemovedDefaultAccountRefusal(error.refusal)
+          ? error.refusal.message
+          : PRECOMMIT_REFUSAL_MESSAGE
     )
     return error.cause instanceof AgentConversationCopyError &&
       error.refusal.createAttemptRefusedBeforeCommit
