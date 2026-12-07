@@ -9,7 +9,11 @@ import {
 import { WorkerStartParams } from '../../../../../shared/rpc-contract/orchestration/orchestration-worker-start-params'
 import { routeRemoteOwnedCall } from './remote-owned-route'
 
-describe('worker-start --item --on', () => {
+describe.each([
+  ['--item', { origin: 'bot-item:1' }],
+  // An older server drops the account and would run the worker on its own selection.
+  ['--account', { agent: 'claude', account: 'me@example.com' }]
+])('worker-start %s --on', (flag, named) => {
   let db: OrchestrationDb
   const resolveServer = vi.fn()
   const callServer = vi.fn()
@@ -21,7 +25,7 @@ describe('worker-start --item --on', () => {
   } as unknown as OrcaRuntimeService
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a local CLI caller; the route and the refusal read only runtime and caller.
   const ctx = { runtime } as unknown as RpcContext
-  const params = { from: 'term_bot', spec: 'work', on: 'Windows', origin: 'bot-item:1' }
+  const params = { from: 'term_bot', spec: 'work', on: 'Windows', ...named }
 
   beforeEach(() => {
     db = new OrchestrationDb(':memory:')
@@ -47,7 +51,7 @@ describe('worker-start --item --on', () => {
   it('is refused by the ordinary start', async () => {
     await expect(startWorker(WorkerStartParams.parse(params), ctx)).rejects.toMatchObject({
       code: 'invalid_argument',
-      message: expect.stringContaining("--item can't be combined with --on")
+      message: expect.stringContaining(`${flag} can't be combined with --on`)
     })
   })
 })
