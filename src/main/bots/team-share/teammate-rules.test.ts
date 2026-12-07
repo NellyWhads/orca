@@ -37,6 +37,8 @@ describe('the workspace tier’s method table', () => {
       'agentSession.restartResumable',
       'agentSession.restartResumableDismiss',
       'agentSession.restartResume',
+      // Pins a chat to one of the owner's accounts, which teammates cannot list or choose.
+      'agentSession.setAccount',
       'agentSession.toolCaller'
     ])
     const refusedChat = ALL_RPC_METHODS.filter(

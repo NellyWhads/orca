@@ -42,7 +42,8 @@ import {
   type StructuredWorkerIdentity
 } from '../../../../orchestration/terminal-authority/structured-sessions/structured-worker-identity'
 import type { NewChatTabPerson } from '../../../../../bots/team-share/teammate-rules'
-import type { createStructuredAgentSessionForWorktree } from '../../structured-sessions/creation/structured-agent-session-create'
+import type { AgentAccountChoice } from '../../../../../../shared/agent-accounts/agent-account-choice'
+import type { createStructuredAgentSessionForWorktree } from '../../structured-sessions/creation/structured-agent-session-create-for-worktree'
 import { createStructuredAgentSessionForWorktreeLazily } from '../../structured-sessions/creation/structured-agent-session-create-lazy'
 
 // The worker's handle, keyed by its root session: a reused worker outlives the Dispatch that created it.
@@ -138,6 +139,7 @@ export async function createStructuredWorkerSession(args: {
   /** The dispatch's model, effort and inherited chat permission seeds. */
   options?: Readonly<Record<string, string>>
   person: NewChatTabPerson
+  accountChoice?: AgentAccountChoice
 }): Promise<{
   identity: StructuredWorkerIdentity
   host: StructuredAgentSessionHost
@@ -184,6 +186,7 @@ export async function createStructuredWorkerSession(args: {
       ...(args.options?.model ? { optionsMode: 'replace-model-selection' as const } : {}),
       // Dispatching a worker is background work; it must not pull the surface away from the user.
       atRest: true,
+      ...(args.accountChoice ? { accountChoice: args.accountChoice } : {}),
       activate: false
     })
     if (!created.ok) {

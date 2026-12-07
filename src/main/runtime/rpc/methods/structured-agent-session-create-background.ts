@@ -1,4 +1,4 @@
-import type { createStructuredAgentSessionForWorktree } from './structured-sessions/creation/structured-agent-session-create'
+import type { createStructuredAgentSessionForWorktree } from './structured-sessions/creation/structured-agent-session-create-for-worktree'
 import { createStructuredAgentSessionForWorktreeLazily } from './structured-sessions/creation/structured-agent-session-create-lazy'
 
 /** Background work: a chat with no tab, which opening it later (`agentSession.reveal`) adds. */
