@@ -13,6 +13,7 @@ import type {
 } from './agent-session-write-notice-copy'
 import type { AgentSessionWireRefusalCode } from './agent-session-wire-refusals'
 import type { AgentSessionWriteKind, AgentSessionWriteRefusal } from './agent-session-write-failure'
+import { removedDefaultAccountNotice } from './agent-session-removed-default-account'
 
 /** What the person can do about a refusal with this reason. */
 export type AgentSessionRefusalAction =
@@ -267,11 +268,18 @@ export function agentSessionRefusalAgentContext(
   return agent ? { ...context, agentName: TUI_AGENT_DISPLAY_NAMES[agent] } : context
 }
 
-/** Named switch-unavailability failure part when refusal details identify target and current agents. */
+/** Why a create or agent switch could not start: a removed project default, or the named target agent. */
 export function agentSessionPickUnavailablePart(
   failure: AgentSessionWriteRefusal,
   context: AgentSessionFailureWordsContext
-): AgentSessionWriteNoticeFailurePart | undefined {
+): AgentSessionWriteNoticeFailurePart | { text: string } | undefined {
+  const removed =
+    failure.code === 'agent_session_operation_invalid'
+      ? failure.details?.removedDefaultAccount
+      : undefined
+  if (removed) {
+    return { text: removedDefaultAccountNotice(removed) }
+  }
   if (
     failure.code !== 'agent_session_operation_invalid' ||
     failure.details?.reason !== 'pickUnavailable'

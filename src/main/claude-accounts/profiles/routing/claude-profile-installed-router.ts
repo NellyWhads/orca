@@ -25,13 +25,19 @@ export function installClaudeProfileRouter(router: ClaudeProfileRouter | undefin
 
 /** Panes spawned pinned to an account; a global switch leaves them where they are. */
 /** A pane starting again in place, or one whose host is only lost, keeps its account; any other
- *  exit ends its pin. */
+ *  exit ends its pin. A closed pane also drops the account its saved layout restores with. */
 export function forgetClaudePaneAccountPin(
   ptyId: string,
-  exit: { paneRespawning?: boolean; hostLost?: boolean }
+  exit: { paneRespawning?: boolean; hostLost?: boolean },
+  closedPane?: { paneKey: string; tabId: string } | null
 ): void {
   if (!exit.paneRespawning && !exit.hostLost) {
     void getClaudePaneAccountPins()?.forget(ptyId)
+  }
+  if (closedPane) {
+    void getClaudePaneAccountPins()?.forgetSavedPane(
+      closedPane.paneKey.slice(closedPane.tabId.length + 1)
+    )
   }
 }
 
@@ -80,16 +86,12 @@ export function withClaudeProfileTerminalEnv<Env extends Record<string, string> 
 }
 
 /** Splits a spawn's account request off its env, so the pane never passes it to its own children. */
-export function takeClaudeAccountRequest(
-  env: Record<string, string> | undefined,
-  /** The workspace's default, for a spawn that names no account. */
-  fallback?: AgentAccountChoice
-): {
+export function takeClaudeAccountRequest(env: Record<string, string> | undefined): {
   env: Record<string, string> | undefined
   accountChoice: AgentAccountChoice | undefined
 } {
   if (!env || !Object.hasOwn(env, CLAUDE_ACCOUNT_REQUEST_ENV)) {
-    return { env, accountChoice: fallback }
+    return { env, accountChoice: undefined }
   }
   const { [CLAUDE_ACCOUNT_REQUEST_ENV]: request, ...rest } = env
   const accountChoice = decodeAgentAccountRequest(request)
