@@ -61,6 +61,18 @@ function formatClaudeProjectDefaults(defaults: readonly ListedDefault[]): string
   return `Project default Claude accounts (${defaults.length}):\n${lines.join('\n')}`
 }
 
+/** Says what an older host lacks; its bare "Unknown method" names nothing to do. */
+async function onHostWithProjectDefaults<T>(call: Promise<T>): Promise<T> {
+  return call.catch((error: unknown) => {
+    throw error instanceof RuntimeClientError && error.code === 'method_not_found'
+      ? new RuntimeClientError(
+          'incompatible_runtime',
+          'This Orca host does not support project default accounts. Nothing was changed; update or restart Orca and try again.'
+        )
+      : error
+  })
+}
+
 /** `orca account default`: shows or sets the Claude account a project's new sessions run on when
  *  they name none. */
 export async function setClaudeWorkspaceDefault({ flags, client, json }: HandlerContext) {
@@ -75,8 +87,8 @@ export async function setClaudeWorkspaceDefault({ flags, client, json }: Handler
   const account = getOptionalStringFlag(flags, 'account')
   const clear = flags.get('clear') === true
   if (account === undefined && !clear) {
-    const listed = await client.call<{ defaults: ListedDefault[] }>(
-      'accounts.listClaudeWorkspaceDefaults'
+    const listed = await onHostWithProjectDefaults(
+      client.call<{ defaults: ListedDefault[] }>('accounts.listClaudeWorkspaceDefaults')
     )
     const repoId = repo
       ? (await client.call<{ repo: { id: string } }>('repo.show', { repo })).result.repo.id
@@ -95,10 +107,12 @@ export async function setClaudeWorkspaceDefault({ flags, client, json }: Handler
       'Pass --repo <selector> and either --account <id|email|label> or --clear.'
     )
   }
-  const response = await client.call<WorkspaceDefaultResult>('accounts.setClaudeWorkspaceDefault', {
-    repo,
-    account: clear ? null : account
-  })
+  const response = await onHostWithProjectDefaults(
+    client.call<WorkspaceDefaultResult>('accounts.setClaudeWorkspaceDefault', {
+      repo,
+      account: clear ? null : account
+    })
+  )
   printResult(response, json, (result) => {
     const name = result.repoName ?? result.repoId
     return result.accountId
