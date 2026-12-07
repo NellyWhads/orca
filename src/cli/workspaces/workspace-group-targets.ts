@@ -3,6 +3,10 @@
 import { isAbsolute, resolve, win32 } from 'node:path'
 import type { RuntimeStatus } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
+import {
+  isConfirmedStaleFolderPathStatus,
+  type FolderWorkspacePathStatus
+} from '../../shared/folder-workspaces/folder-workspace-path-status'
 import type {
   RuntimeWorktreePsResult,
   RuntimeWorktreeRecord
@@ -56,10 +60,11 @@ export async function assertWorkspaceGroupsSupported(
   }
 }
 
-export async function resolveProjectGroup(
+/** The --project-group match, or the existing Tasks group; undefined when Tasks is not created yet. */
+export async function findProjectGroup(
   client: RuntimeClient,
   selector: string | undefined
-): Promise<ProjectGroup> {
+): Promise<ProjectGroup | undefined> {
   const groups = (await client.call<{ groups: ProjectGroup[] }>('projectGroup.list')).result.groups
   if (selector !== undefined) {
     const byId = groups.find((group) => group.id === selector)
@@ -78,16 +83,16 @@ export async function resolveProjectGroup(
       { projectGroups: (byName.length > 1 ? byName : groups).map(({ id, name }) => ({ id, name })) }
     )
   }
-  const tasks = groups.find(
+  return groups.find(
     (group) =>
       group.name === DEFAULT_TASK_PROJECT_GROUP_NAME &&
       group.createdFrom === 'manual' &&
       group.parentPath === null &&
       !group.connectionId
   )
-  if (tasks) {
-    return tasks
-  }
+}
+
+export async function createTasksProjectGroup(client: RuntimeClient): Promise<ProjectGroup> {
   return (
     await client.call<{ group: ProjectGroup }>('projectGroup.create', {
       name: DEFAULT_TASK_PROJECT_GROUP_NAME,
@@ -101,16 +106,16 @@ export function resolveContextFolder(
   flags: Flags,
   cwd: string,
   client: RuntimeClient,
-  group: ProjectGroup
+  group: ProjectGroup | undefined
 ): string | undefined {
   const raw = getOptionalStringFlag(flags, 'context-folder')
   if (raw === undefined) {
-    if (group.parentPath) {
+    if (group?.parentPath) {
       return undefined
     }
     throw new RuntimeClientError(
       'invalid_argument',
-      `Missing --context-folder: project group "${group.name}" has no folder of its own. Pass the directory that holds the task's notes.`
+      `Missing --context-folder: project group "${group?.name ?? DEFAULT_TASK_PROJECT_GROUP_NAME}" has no folder of its own. Pass the directory that holds the task's notes.`
     )
   }
   if (!client.isRemote) {
@@ -123,6 +128,27 @@ export function resolveContextFolder(
     )
   }
   return raw
+}
+
+/** Refuses a folder the host says is not there, before the Tasks group is created for it. */
+export async function assertContextFolderExists(
+  client: RuntimeClient,
+  path: string,
+  group: ProjectGroup | undefined
+): Promise<void> {
+  const { status } = (
+    await client.call<{ status: FolderWorkspacePathStatus }>('folderWorkspace.getPathStatus', {
+      scope: 'path',
+      path,
+      connectionId: group?.connectionId ?? null
+    })
+  ).result
+  if (isConfirmedStaleFolderPathStatus(status)) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `--context-folder ${path} ${status.reason === 'missing' ? 'does not exist' : 'is not a directory'} on ${client.environmentSelector ?? (client.isRemote ? 'the server' : 'this computer')}. Nothing was changed.`
+    )
+  }
 }
 
 /** `--group`'s folder workspace key; any selector that resolves to a folder workspace works. */
