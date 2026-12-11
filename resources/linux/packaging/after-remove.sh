@@ -13,7 +13,8 @@ link="/usr/bin/orca-ide"
 if [ -L "$link" ]; then
   target="$(readlink "$link" || true)"
   case "$target" in
-    /opt/Orca/*|/opt/orca-ide/*|/opt/orca/*)
+    # FORK-ONLY: /opt/F-Orca is F-Orca's install dir (config/fork-identity).
+    /opt/Orca/*|/opt/orca-ide/*|/opt/orca/*|/opt/F-Orca/*)
       rm -f "$link"
       ;;
   esac

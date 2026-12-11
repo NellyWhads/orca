@@ -7,7 +7,7 @@ public enum TrustedOrcaApplication {
             bundleId == "com.stablyai.orca.dev" ||
             bundleId.hasPrefix("com.stablyai.orca.dev.") ||
             bundleId == "com.github.Electron" ||
-            // FORK-ONLY: the NellyWhads Orca build (config/fork-identity), never upstream.
+            // FORK-ONLY: the F-Orca build, which keeps its first bundle id (config/fork-identity).
             bundleId == "local.nellywhads.orca"
     }
 }

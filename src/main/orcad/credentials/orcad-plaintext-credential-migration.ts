@@ -1,5 +1,5 @@
 // Seal legacy integration credentials after key loading; gh/glab own their tokens separately.
-import { orcaHomeStateDirName } from '../../../shared/fork-identity/nellywhads-orca-identity'
+import { orcaHomeStateDirName } from '../../../shared/fork-identity/f-orca-identity'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'

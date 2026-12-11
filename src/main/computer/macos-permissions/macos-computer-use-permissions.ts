@@ -1,4 +1,4 @@
-import { computerUseBundleId } from '../../../shared/fork-identity/nellywhads-orca-identity'
+import { computerUseBundleId } from '../../../shared/fork-identity/f-orca-identity'
 import { spawn } from 'node:child_process'
 import { runProcess } from '@orca/process-host'
 import { assertTeamAllowsComputerUse } from '../computer-team-policy'

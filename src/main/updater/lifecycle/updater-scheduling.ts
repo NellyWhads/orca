@@ -1,4 +1,4 @@
-import { isForkIdentityActive } from '../../../shared/fork-identity/nellywhads-orca-identity'
+import { isForkIdentityActive } from '../../../shared/fork-identity/f-orca-identity'
 import { app } from 'electron'
 import { isMacInstallRequested } from '../mac-install/updater-mac-install'
 import { withUpdaterSpan } from '../../observability/instrumentation'

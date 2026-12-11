@@ -8,7 +8,7 @@ import {
 import type { ClaudeManagedAccount } from '../../../../shared/agent-accounts/managed-account-types'
 import type { ClaudeProfileDescriptor } from '../claude-profile-paths'
 import { claudeAccountRemoved } from './claude-profile-launch-errors'
-import { isForkIdentityActive } from '../../../../shared/fork-identity/nellywhads-orca-identity'
+import { isForkIdentityActive } from '../../../../shared/fork-identity/f-orca-identity'
 import { assertRoutedClaudeLaunch } from '../../../fork-identity/system-claude-sign-in-guard'
 
 /** Never a path, so the shell function refuses to launch rather than run another account. */

@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { buildSwiftCliHelper } from './swift-cli-helper-macos.mjs'
-import forkIdentity from '../../../fork-identity/nellywhads-orca-identity.cjs'
+import forkIdentity from '../../../fork-identity/f-orca-identity.cjs'
 
-// FORK-ONLY: the menu-bar helper carries the NellyWhads name and id (config/fork-identity).
+// FORK-ONLY: the menu-bar helper carries the F-Orca name and id (config/fork-identity).
 const menuBarName = forkIdentity.forkHelperAppName('Orca Menu Bar')
 
 export function menuBarBuildIdentity(repoRoot) {
