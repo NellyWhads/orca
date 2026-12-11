@@ -1,5 +1,5 @@
 // Return real Node-host paths or throw: plausible catch-all directories can be forked as executables.
-import { orcaHomeStateDirName } from '../../../shared/fork-identity/nellywhads-orca-identity'
+import { orcaHomeStateDirName } from '../../../shared/fork-identity/f-orca-identity'
 import { realpathSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'

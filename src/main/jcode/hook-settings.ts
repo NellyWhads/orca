@@ -1,5 +1,5 @@
 // Honor JCODE_HOME so hooks land in the config jcode actually reads.
-import { orcaHomeStateDirName } from '../../shared/fork-identity/nellywhads-orca-identity'
+import { orcaHomeStateDirName } from '../../shared/fork-identity/f-orca-identity'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 

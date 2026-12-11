@@ -1,4 +1,4 @@
-import { orcaHomeStateDirName } from '../../../shared/fork-identity/nellywhads-orca-identity'
+import { orcaHomeStateDirName } from '../../../shared/fork-identity/f-orca-identity'
 import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'

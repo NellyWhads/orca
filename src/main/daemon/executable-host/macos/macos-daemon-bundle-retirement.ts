@@ -31,8 +31,14 @@ export async function retireUnusedMacDaemonCopy(directory: string): Promise<void
     const parent = join(directory, 'app.noindex')
     const bundles = await readdir(parent).catch(() => [])
     for (const bundle of bundles) {
-      // FORK-ONLY: copies made before the helper took the NellyWhads name.
-      if (bundle !== MAC_TERMINAL_HOST_BUNDLE && bundle !== 'Orca Agents.app') {
+      if (
+        bundle !== MAC_TERMINAL_HOST_BUNDLE &&
+        // FORK-ONLY: copies made before the helpers took the F-Orca name, including the
+        // NellyWhads Orca builds that came before F-Orca.
+        bundle !== 'Orca Agents.app' &&
+        bundle !== 'NellyWhads Orca Agents.app' &&
+        bundle !== 'NellyWhads Orca Terminal Host.app'
+      ) {
         continue
       }
       await runProcess({

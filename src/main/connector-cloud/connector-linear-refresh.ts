@@ -1,7 +1,7 @@
 import { access } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { orcaHomeStateDirName } from '../../shared/fork-identity/nellywhads-orca-identity'
+import { orcaHomeStateDirName } from '../../shared/fork-identity/f-orca-identity'
 
 const LINEAR_CREDENTIAL_FILES = ['linear-workspaces.json', 'linear-tokens', 'linear-token.enc']
 

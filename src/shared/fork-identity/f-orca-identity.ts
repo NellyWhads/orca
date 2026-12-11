@@ -1,8 +1,10 @@
-// FORK-ONLY (NellyWhads/orca fork-main), never upstream: every fork build is "NellyWhads Orca", an app
-// that runs beside the official Orca and never shares its state. The packaging half of this identity
-// (name, bundle id, userData, no URL scheme) lives in config/fork-identity/nellywhads-orca-identity.cjs.
+// FORK-ONLY (NellyWhads/orca fork-main), never upstream: every fork build is "F-Orca", an app that runs
+// beside the official Orca and never shares its state. The packaging half of this identity (name,
+// bundle id, userData, no URL scheme) lives in config/fork-identity/f-orca-identity.cjs.
+// The build was first called "NellyWhads Orca"; ids that key existing data (the ~/.orca-nellywhads
+// root, bundle ids, launchd labels) keep that spelling so an installed copy upgrades in place.
 
-/** Home-folder state root, in place of the official Orca's `~/.orca`. */
+/** Home-folder state root, in place of the official Orca's `~/.orca`. Kept from NellyWhads Orca. */
 const FORK_HOME_STATE_DIR_NAME = '.orca-nellywhads'
 
 /** Preferred mobile-pairing port, clear of Orca's 6768 and the local flavor apps' 6850 and 6890. */
@@ -36,13 +38,18 @@ export const FORK_SERVE_LAUNCHD_LABEL_PREFIX = 'local.nellywhads.orca.serve'
 
 /** On-PATH name of the CLI shim, so installing it never replaces the official Orca's `orca`. */
 export function macCliCommandName(): string {
-  return isForkIdentityActive() ? 'orca-nellywhads' : 'orca'
+  return isForkIdentityActive() ? 'f-orca' : 'orca'
 }
 
 /**
- * "Orca Agents" -> "NellyWhads Orca Agents" for a helper app nested in this build's bundle.
- * Keep in sync with forkHelperAppName in config/fork-identity/nellywhads-orca-identity.cjs.
+ * "Orca Agents" -> "F-Orca Agents" for a helper app nested in this build's bundle.
+ * Keep in sync with forkHelperAppName in config/fork-identity/f-orca-identity.cjs.
  */
 export function macHelperAppName(upstreamName: string): string {
-  return isForkIdentityActive() ? `NellyWhads ${upstreamName}` : upstreamName
+  return isForkIdentityActive() ? `F-${upstreamName}` : upstreamName
+}
+
+/** deb package name, apart from the official orca-ide. Keep in sync with FORK_LINUX_PACKAGE_NAME. */
+export function linuxDebPackageName(): string {
+  return isForkIdentityActive() ? 'f-orca' : 'orca-ide'
 }

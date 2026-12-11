@@ -242,9 +242,7 @@ async function main(): Promise<void> {
       process.platform === 'darwin' &&
       process.ppid === 1 &&
       process.env.ORCA_PROVIDER_HOST === '1' &&
-      /\/(?:NellyWhads )?Orca Agents\.app\/Contents\/MacOS\/(?:NellyWhads )?Orca Agents$/.test(
-        process.execPath
-      ),
+      /\/(?:F-)?Orca Agents\.app\/Contents\/MacOS\/(?:F-)?Orca Agents$/.test(process.execPath),
     ...(pidPath ? { pidPath } : {}),
     ...(launchNonce ? { launchNonce } : {}),
     ...(pidPath ? { startedAtMs } : {}),

@@ -1,4 +1,4 @@
-import { macHelperAppName } from '../../../../shared/fork-identity/nellywhads-orca-identity'
+import { macHelperAppName } from '../../../../shared/fork-identity/f-orca-identity'
 import { constants } from 'node:fs'
 import { access, mkdir, mkdtemp, realpath, rename, stat } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'

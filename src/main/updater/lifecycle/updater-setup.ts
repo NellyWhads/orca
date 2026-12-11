@@ -1,4 +1,4 @@
-import { isForkIdentityActive } from '../../../shared/fork-identity/nellywhads-orca-identity'
+import { isForkIdentityActive } from '../../../shared/fork-identity/f-orca-identity'
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'

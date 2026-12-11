@@ -4,7 +4,7 @@ import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environm
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { defaultProjectsDirectory } from '../../../runtime/repositories/default-create-project-parent'
 import { createLocalProjectRecord } from '../../../workspaces/catalog/local-project-record'
-import { isForkIdentityActive } from '../../../../shared/fork-identity/nellywhads-orca-identity'
+import { isForkIdentityActive } from '../../../../shared/fork-identity/f-orca-identity'
 
 function isErrnoCode(error: unknown, code: string): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === code

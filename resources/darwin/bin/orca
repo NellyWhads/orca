@@ -40,12 +40,12 @@ fi
 
 CONTENTS="$APP_PATH/Contents"
 ELECTRON="$CONTENTS/MacOS/Orca"
-# FORK-ONLY: NellyWhads Orca names its executable and agents helper with its own prefix
-# (config/fork-identity/nellywhads-orca-identity.cjs).
+# FORK-ONLY: F-Orca names its executable and agents helper with its own prefix
+# (config/fork-identity/f-orca-identity.cjs).
 FORK_PREFIX=""
-if [ ! -x "$ELECTRON" ] && [ -x "$CONTENTS/MacOS/NellyWhads Orca" ]; then
-	ELECTRON="$CONTENTS/MacOS/NellyWhads Orca"
-	FORK_PREFIX="NellyWhads "
+if [ ! -x "$ELECTRON" ] && [ -x "$CONTENTS/MacOS/F-Orca" ]; then
+	ELECTRON="$CONTENTS/MacOS/F-Orca"
+	FORK_PREFIX="F-"
 fi
 CLI="$CONTENTS/Resources/app.asar.unpacked/out/cli/index.js"
 
