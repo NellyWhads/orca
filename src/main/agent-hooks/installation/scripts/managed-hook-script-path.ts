@@ -1,4 +1,4 @@
-import { orcaHomeStateDirName } from '../../../../shared/fork-identity/nellywhads-orca-identity'
+import { orcaHomeStateDirName } from '../../../../shared/fork-identity/f-orca-identity'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 

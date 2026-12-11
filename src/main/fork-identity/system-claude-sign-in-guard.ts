@@ -3,7 +3,7 @@
 // request for, or writes the config of this Mac's own Claude sign-in (~/.claude, ~/.claude.json).
 import { basename, resolve, sep } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { isForkIdentityActive } from '../../shared/fork-identity/nellywhads-orca-identity'
+import { isForkIdentityActive } from '../../shared/fork-identity/f-orca-identity'
 
 export const SYSTEM_CLAUDE_REFUSAL =
   'This build uses Claude only through a Claude account added in Settings › Accounts, never this ' +

@@ -1,4 +1,4 @@
-import { macCliCommandName } from '../../../shared/fork-identity/nellywhads-orca-identity'
+import { macCliCommandName } from '../../../shared/fork-identity/f-orca-identity'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
