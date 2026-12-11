@@ -11,7 +11,7 @@ import { findClaudeAccount } from '../../selection/runtime-selection'
 import { isSameClaudeLogin, type ClaudeFolderLogin } from '../../sign-in/claude-account-folder'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { claudeAccountRemoved } from './claude-profile-launch-errors'
-import { isForkIdentityActive } from '../../../../shared/fork-identity/nellywhads-orca-identity'
+import { isForkIdentityActive } from '../../../../shared/fork-identity/f-orca-identity'
 
 /** Never a path, so the shell function refuses to launch rather than run another account. */
 const REMOVED_ACCOUNT_POINTER = 'account-removed'

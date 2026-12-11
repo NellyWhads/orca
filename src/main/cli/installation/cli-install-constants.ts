@@ -1,4 +1,4 @@
-import { macCliCommandName } from '../../../shared/fork-identity/nellywhads-orca-identity'
+import { macCliCommandName } from '../../../shared/fork-identity/f-orca-identity'
 
 export const DEFAULT_MAC_COMMAND_PATH = `/usr/local/bin/${macCliCommandName()}`
 export const DEV_COMMAND_NAME = 'orca-dev'

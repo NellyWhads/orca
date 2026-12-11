@@ -1,8 +1,8 @@
 const { execFileSync } = require('node:child_process')
 const { chmodSync, existsSync, renameSync, rmSync, statSync } = require('node:fs')
 const { join } = require('node:path')
-// FORK-ONLY: the computer-use helper carries the NellyWhads name (config/fork-identity).
-const { forkHelperAppName } = require('../../../fork-identity/nellywhads-orca-identity.cjs')
+// FORK-ONLY: the computer-use helper carries the F-Orca name (config/fork-identity).
+const { forkHelperAppName } = require('../../../fork-identity/f-orca-identity.cjs')
 
 const LIPO_ARCH_BY_ELECTRON_ARCH = {
   arm64: 'arm64',

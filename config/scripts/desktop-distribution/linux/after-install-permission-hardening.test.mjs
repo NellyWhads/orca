@@ -82,6 +82,20 @@ describe.skipIf(process.platform === 'win32')('after-install.sh permission harde
     )
   })
 
+  // FORK-ONLY: F-Orca's deb and rpm install under /opt/F-Orca (config/fork-identity).
+  it('hardens and registers the CLI shim from the F-Orca install dir', () => {
+    const root = runRelocated((r) => {
+      mkdirSync(join(r, 'opt/F-Orca/resources/bin'), { recursive: true })
+      writeFileSync(join(r, 'opt/F-Orca/resources/bin/orca-ide'), '#!/bin/sh\n')
+      execFileSync('chmod', ['755', join(r, 'opt/F-Orca/resources/bin/orca-ide')])
+      execFileSync('chmod', ['777', join(r, 'opt/F-Orca/resources')])
+    })
+    expect(mode(join(root, 'opt/F-Orca/resources')) & 0o022).toBe(0)
+    expect(readlinkSync(join(root, 'usr/bin/orca-ide'))).toBe(
+      join(root, 'opt/F-Orca/resources/bin/orca-ide')
+    )
+  })
+
   it('chmods each find match per-path so a hardened parent precedes every child lstat', () => {
     // "{} +" batches paths and runs chmod after the whole walk, reopening the window where a
     // local user swaps an lstat-ed path for a symlink before root chmods it. The race itself

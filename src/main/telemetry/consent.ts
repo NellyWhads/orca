@@ -1,6 +1,6 @@
 // Centralize runtime consent precedence. Environment/CI overrides never mutate persisted preference, so removing them restores user intent.
 
-import { isForkIdentityActive } from '../../shared/fork-identity/nellywhads-orca-identity'
+import { isForkIdentityActive } from '../../shared/fork-identity/f-orca-identity'
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import type { TelemetryConsentState } from '../../shared/telemetry/telemetry-consent-types'
 import type { Store } from '../persistence/loading-store/store'

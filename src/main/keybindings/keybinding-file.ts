@@ -1,4 +1,4 @@
-import { orcaHomeStateDirName } from '../../shared/fork-identity/nellywhads-orca-identity'
+import { orcaHomeStateDirName } from '../../shared/fork-identity/f-orca-identity'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { findKeybindingConflicts, formatKeybindingList } from '../../shared/keybindings/formatting'

@@ -9,7 +9,8 @@ import {
   realpathSync,
   renameSync,
   rmSync,
-  statSync
+  statSync,
+  writeFileSync
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { copyPrivateTree } from '../../artifact-storage/reflink-copy/space-sharing-copy.mjs'
@@ -38,6 +39,17 @@ export function linuxFormatArguments({ format, appDirectory, outputDirectory }) 
     '--config.deb.compression=gz',
     '--config.rpm.compression=gzip'
   ]
+}
+
+/**
+ * FORK-ONLY: electron-builder's FpmTarget writes the deb/rpm package-type marker only beside an
+ * update feed, and F-Orca publishes none (config/fork-identity), so its packages would keep the
+ * AppImage marker and the app would misread how it was installed. Write it before packaging.
+ */
+export function writeRootPackageMarker({ format, appDirectory }) {
+  if (format === 'deb' || format === 'rpm') {
+    writeFileSync(join(appDirectory, 'resources/package-type'), format)
+  }
 }
 
 function runElectronBuilder(args, environment) {
@@ -81,6 +93,7 @@ export async function packageLinuxFormats({
         mkdirSync(join(staging, format))
         // Preserve packaged modes; only the format metadata may be rewritten by electron-builder.
         copyPrivateTree(preparedDirectory, appDirectory, { unprotect: () => {} })
+        writeRootPackageMarker({ format, appDirectory })
         console.log(
           `[linux-package] ${format} copied in ${Math.round(performance.now() - startedFormatAt)}ms`
         )

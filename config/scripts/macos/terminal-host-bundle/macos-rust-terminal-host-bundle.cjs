@@ -9,8 +9,8 @@ const {
   giveMacExecutableUniqueUuid
 } = require('../../desktop-distribution/macos/macos-executable-uuid.cjs')
 
-// FORK-ONLY: the Rust terminal host carries the NellyWhads name (config/fork-identity).
-const { forkHelperAppName } = require('../../../fork-identity/nellywhads-orca-identity.cjs')
+// FORK-ONLY: the Rust terminal host carries the F-Orca name (config/fork-identity).
+const { forkHelperAppName } = require('../../../fork-identity/f-orca-identity.cjs')
 const MAC_RUST_TERMINAL_HOST_NAME = forkHelperAppName('Orca Terminal Host')
 const MAC_RUST_TERMINAL_HOST_EXECUTABLE = MAC_RUST_TERMINAL_HOST_NAME
 const macRustTerminalHostSignIgnore = [

@@ -1,4 +1,4 @@
-import { isForkIdentityActive } from '../../../../shared/fork-identity/nellywhads-orca-identity'
+import { isForkIdentityActive } from '../../../../shared/fork-identity/f-orca-identity'
 import type {
   BundledSkillAutoUpdateRequest,
   BundledSkillInstallResult,
