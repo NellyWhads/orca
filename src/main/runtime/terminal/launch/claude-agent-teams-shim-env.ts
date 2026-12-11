@@ -1,4 +1,4 @@
-import { orcaHomeStateDirName } from '../../../../shared/fork-identity/nellywhads-orca-identity'
+import { orcaHomeStateDirName } from '../../../../shared/fork-identity/f-orca-identity'
 import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { accessSync, constants, existsSync } from 'node:fs'
 import { homedir } from 'node:os'

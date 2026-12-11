@@ -1,4 +1,4 @@
-import { isForkIdentityActive } from '../../../../shared/fork-identity/nellywhads-orca-identity'
+import { isForkIdentityActive } from '../../../../shared/fork-identity/f-orca-identity'
 import { SYSTEM_CLAUDE_REFUSAL } from '../../../fork-identity/system-claude-sign-in-guard'
 import { claudeAccountUsagePreparation } from './claude-account-usage-preparation'
 import { claudeProfileSelectionHomes } from './claude-profile-selection-homes'

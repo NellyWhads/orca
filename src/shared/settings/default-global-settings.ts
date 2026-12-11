@@ -1,4 +1,4 @@
-import { isForkIdentityActive } from '../fork-identity/nellywhads-orca-identity'
+import { isForkIdentityActive } from '../fork-identity/f-orca-identity'
 import type { GlobalSettings } from './global-settings-types'
 import { DEFAULT_EXPERIMENTAL_SETTINGS } from './default-experimental-settings'
 import type { NotificationSettings } from '../notifications/notification-settings-types'

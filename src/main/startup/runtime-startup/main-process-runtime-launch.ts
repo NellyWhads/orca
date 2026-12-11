@@ -1,7 +1,4 @@
-import {
-  FORK_WS_PORT,
-  isForkIdentityActive
-} from '../../../shared/fork-identity/nellywhads-orca-identity'
+import { FORK_WS_PORT, isForkIdentityActive } from '../../../shared/fork-identity/f-orca-identity'
 import { app, type BrowserWindow } from 'electron'
 import { findBundledWebClientRoot } from '../../../shared/web-client/bundled-web-client-root'
 import {

@@ -1,4 +1,4 @@
-import { macHelperAppName } from '../../../shared/fork-identity/nellywhads-orca-identity'
+import { macHelperAppName } from '../../../shared/fork-identity/f-orca-identity'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {

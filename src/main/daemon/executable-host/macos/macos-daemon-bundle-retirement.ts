@@ -34,9 +34,12 @@ export async function retireUnusedMacDaemonCopy(directory: string): Promise<void
       if (
         bundle !== MAC_TERMINAL_HOST_BUNDLE &&
         bundle !== 'Orca Terminal Host.app' &&
-        // FORK-ONLY: the NellyWhads-named Rust host, and copies made before the helpers took the name.
+        // FORK-ONLY: the F-Orca-named Rust host, and copies made before the helpers took the name,
+        // including the NellyWhads Orca builds that came before F-Orca.
         bundle !== MAC_RUST_TERMINAL_HOST_BUNDLE &&
-        bundle !== 'Orca Agents.app'
+        bundle !== 'Orca Agents.app' &&
+        bundle !== 'NellyWhads Orca Agents.app' &&
+        bundle !== 'NellyWhads Orca Terminal Host.app'
       ) {
         continue
       }

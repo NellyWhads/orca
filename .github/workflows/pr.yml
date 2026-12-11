@@ -986,12 +986,15 @@ jobs:
         run: |
           set -euo pipefail
           version="$(node -p "require('./package.json').version")"
-          deb="dist/orca-ide_${version}_amd64.deb"
-          rpm="dist/orca-ide-${version}.x86_64.rpm"
+          # FORK-ONLY: F-Orca packages under its own name and /opt dir (config/fork-identity).
+          package="$(node -p "require('./config/fork-identity/f-orca-identity.cjs').FORK_LINUX_PACKAGE_NAME")"
+          install_dir="$(node -p "require('./config/fork-identity/f-orca-identity.cjs').FORK_LINUX_INSTALL_DIR")"
+          deb="dist/${package}_${version}_amd64.deb"
+          rpm="dist/${package}-${version}.x86_64.rpm"
           test -s "$deb"
           test -s "$rpm"
-          deb_marker="$(dpkg-deb --fsys-tarfile "$deb" | tar -xOf - ./opt/Orca/resources/package-type)"
-          rpm_marker="$(rpm2cpio "$rpm" | cpio --quiet --extract --to-stdout ./opt/Orca/resources/package-type)"
+          deb_marker="$(dpkg-deb --fsys-tarfile "$deb" | tar -xOf - ".${install_dir}/resources/package-type")"
+          rpm_marker="$(rpm2cpio "$rpm" | cpio --quiet --extract --to-stdout ".${install_dir}/resources/package-type")"
           [[ "$deb_marker" == deb ]] || { echo "Expected deb marker, got: $deb_marker"; exit 1; }
           [[ "$rpm_marker" == rpm ]] || { echo "Expected rpm marker, got: $rpm_marker"; exit 1; }
           # Only the AppImage carries the pinned Node (config/scripts/desktop-distribution/linux/appimage-node-runtime.cjs).

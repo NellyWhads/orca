@@ -1,4 +1,4 @@
-import { macHelperAppName } from '../../shared/fork-identity/nellywhads-orca-identity'
+import { macHelperAppName } from '../../shared/fork-identity/f-orca-identity'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { spawnProcess } from '@orca/process-host'

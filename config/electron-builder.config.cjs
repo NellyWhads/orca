@@ -9,8 +9,8 @@ const {
 } = require('node:fs')
 const { execFileSync } = require('node:child_process')
 const { join, resolve } = require('node:path')
-// FORK-ONLY: nested helper apps carry the NellyWhads name (config/fork-identity).
-const { forkHelperAppName } = require('./fork-identity/nellywhads-orca-identity.cjs')
+// FORK-ONLY: nested helper apps carry the F-Orca name (config/fork-identity).
+const { forkHelperAppName } = require('./fork-identity/f-orca-identity.cjs')
 const {
   MACOS_FOLDER_USAGE_DESCRIPTIONS,
   applyMacHelperFolderUsageDescriptions
@@ -1225,6 +1225,6 @@ function findInstalledMacSigningIdentity(keychainFile) {
   return null
 }
 
-// FORK-ONLY: every fork build packages as "NellyWhads Orca", beside the official Orca.
-const { applyNellyWhadsOrcaIdentity } = require('./fork-identity/nellywhads-orca-identity.cjs')
-module.exports = applyNellyWhadsOrcaIdentity(module.exports)
+// FORK-ONLY: every fork build packages as "F-Orca", beside the official Orca.
+const { applyFOrcaIdentity } = require('./fork-identity/f-orca-identity.cjs')
+module.exports = applyFOrcaIdentity(module.exports)
