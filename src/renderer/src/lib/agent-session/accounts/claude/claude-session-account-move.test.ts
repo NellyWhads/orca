@@ -13,6 +13,8 @@ vi.mock('@/runtime/hosted-terminals/inspection/runtime-terminal-process-inspecti
 const LEAF = '11111111-1111-4111-8111-111111111111'
 
 beforeEach(() => {
+  // No pinned panes: every running Claude pane follows the switch.
+  vi.stubGlobal('window', { api: { claudeAccounts: {} } })
   useAppStore.setState(useAppStore.getInitialState(), true)
   useAppStore.setState({
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the scan reads only these tab fields.

@@ -27,7 +27,7 @@ it('refuses a Claude launch on a removed project default before it creates anyth
     for (const intent of [existing, created]) {
       const refused = admitClaudeDefaultLaunch(runtime, intent)
       await expect(refused).rejects.toBeInstanceOf(AgentLaunchSurfaceUnavailableError)
-      await expect(refused).rejects.toThrow(/orca, me@personal\.example, was removed/)
+      await expect(refused).rejects.toThrow(/orca, me@personal\.example, is a removed account/)
     }
   }
   const codex: AgentLaunchIntent = { ...existing, agent: 'codex' }
