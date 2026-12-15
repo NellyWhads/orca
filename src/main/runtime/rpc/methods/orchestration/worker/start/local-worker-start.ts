@@ -136,9 +136,10 @@ export async function startLocalWorker(args: {
   if (followUp?.retainedChat) {
     await runtime.ensureStructuredAgentSessionHost()
   }
+  const repo = workerPlacement.resolveWorkerRepo(runtime, creationTarget, resolvedWorktree)
   const { run, started, retained, effects, accountChoice } = createLocalWorkerStartDispatch(args, {
     params,
-    workerRepo: await workerPlacement.resolveWorkerRepo(runtime, creationTarget, resolvedWorktree),
+    workerRepo: repo instanceof Promise ? await repo : repo,
     requestedWorktree,
     createsWorktree,
     mode,
