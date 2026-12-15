@@ -154,8 +154,7 @@ async function routeServerCall(
   if (
     !SERVER_CALLS.has(request.method) ||
     isSessionAddress(values.terminal) ||
-    stringField(values, 'origin') !== undefined ||
-    stringField(values, 'account') !== undefined
+    ['origin', 'account'].some((key) => stringField(values, key) !== undefined)
   ) {
     return LOCAL
   }

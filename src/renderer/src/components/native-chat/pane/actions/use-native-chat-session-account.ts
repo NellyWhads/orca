@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
-import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { findWorktreeById } from '@/store/github/refresh/worktree-refresh'
+import { useWorktreeById } from '@/store/workspaces/selection/use-selected-worktree'
 import { isWslUncPath } from '../../../../../../shared/file-access/wsl-paths'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
 import { getStructuredAgentSessionStatusFeed } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
@@ -47,10 +46,8 @@ export function useNativeChatSessionAccount(
   )
   const pinnedId = summary?.accountChoice?.accountId ?? null
   // A WSL chat runs its guest's sign-in, so its host refuses a pin there.
-  const inWsl = useAppStore((state) => {
-    const path = summary ? findWorktreeById(state, summary.workspaceId)?.path : undefined
-    return path ? isWslUncPath(path) : false
-  })
+  const worktreePath = useWorktreeById(summary?.workspaceId ?? null)?.path
+  const inWsl = worktreePath ? isWslUncPath(worktreePath) : false
   const choose = useCallback(
     (accountId: string | null) =>
       callStructuredAgentSession(target, 'agentSession.setAccount', { sessionId, accountId }),

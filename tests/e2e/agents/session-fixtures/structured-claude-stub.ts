@@ -108,7 +108,10 @@ export async function addStubClaudeAccount(electronApp: ElectronApplication, pag
   const home = path.join(userData, 'claude-profiles', id, 'home')
   mkdirSync(home, { recursive: true })
   const email = 'stub@example.test'
-  writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ oauthAccount: { emailAddress: email } }))
+  writeFileSync(
+    path.join(home, '.claude.json'),
+    JSON.stringify({ oauthAccount: { emailAddress: email } })
+  )
   // A placeholder login: the stub CLI never sends it anywhere.
   writeFileSync(
     path.join(home, '.credentials.json'),

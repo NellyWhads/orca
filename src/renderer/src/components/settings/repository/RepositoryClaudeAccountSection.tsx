@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
+import { searchKeywordTranslator } from '../search/settings-search-keywords'
 
 // Radix forbids empty item values; this one means "follow the selected account".
 const SELECTION_VALUE = '__selected_account__'
@@ -29,6 +30,7 @@ export function RepositoryClaudeAccountSection({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const selectLabelId = useId()
+  const translateSearchKeyword = searchKeywordTranslator(t)
   const accounts = useAppStoreKey('settings', (settings) => settings?.claudeManagedAccounts)
   const names = useAppStoreKey('settings', (settings) => settings?.managedAccountDisplayNames)
   const defaults = useAppStoreKey('settings', (settings) => settings?.claudeAccountDefaultsByRepo)
@@ -53,7 +55,17 @@ export function RepositoryClaudeAccountSection({
     <SearchableSetting
       title={title}
       description={description}
-      keywords={[repo.displayName, 'claude', 'account']}
+      keywords={[
+        repo.displayName,
+        ...translateSearchKeyword(
+          'components.RepositoryClaudeAccountSection.keywordClaude',
+          'claude'
+        ),
+        ...translateSearchKeyword(
+          'components.RepositoryClaudeAccountSection.keywordAccount',
+          'account'
+        )
+      ]}
       className="space-y-3 py-3"
       forceVisible={forceVisible}
     >
