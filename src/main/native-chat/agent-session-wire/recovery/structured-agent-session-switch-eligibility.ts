@@ -37,7 +37,9 @@ export function eligibleAccountSwitchCut(
     !record ||
     (record.provider === 'antigravity' && cut.chain !== 0) ||
     record.location.executionHostId !== store.hostId ||
-    record.location.wslDistro !== null
+    record.location.wslDistro !== null ||
+    // A chat pinned to its account waits at its limit; it never moves the selected account.
+    record.accountChoice !== undefined
   ) {
     return null
   }

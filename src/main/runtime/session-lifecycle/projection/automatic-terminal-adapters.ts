@@ -28,6 +28,7 @@ import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-te
 import type { RuntimePtyController } from '../../terminal/lifecycle/runtime-pty-controller-contract'
 import { readAgentPaneForeground } from './agent-pane-foreground-read'
 import type { ClaudeRateLimitAccountsState } from '../../../../shared/agent-accounts/managed-account-types'
+import { isClaudePtyPinned, unpinnedClaudePanes } from './claude-pty-account-pin'
 
 type PaneRecord = { pty: RuntimePtyWorktreeRecord; session: AgentProviderSessionMetadata | null }
 type RestartedClaudeEntry = {
@@ -137,7 +138,8 @@ export function createClaudeAutomaticTerminalAdapter(
     paneForKey: (paneKey) => {
       const pty = rt.getPtyRecordForPaneKey?.(paneKey)
       const pane = paneAccounts.isLocalLivePty(pty) ? rt.claudePaneOf(pty) : null
-      return pane ? toClaudePane(pane, paneKey) : null
+      // A pinned pane is never moved by an automatic switch, nor starts one at its limit.
+      return pane && !isClaudePtyPinned(pane.pty) ? toClaudePane(pane, paneKey) : null
     },
     ...(rt.persistedPaneAccounts && { warm: warmTerminalPaneAccounts }),
     ...liveSnapshotGuards(rt, 'claude'),
@@ -148,7 +150,7 @@ export function createClaudeAutomaticTerminalAdapter(
           rt.restartedClaudePanes.delete(ptyId)
         }
       }
-      return rt.listClaudePanes().flatMap((pane) => {
+      return (await unpinnedClaudePanes(rt.listClaudePanes())).flatMap((pane) => {
         const paneKey = rt.paneOfPty(pane.pty).paneKey
         return paneKey ? [toClaudePane(pane, paneKey)] : []
       })

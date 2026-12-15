@@ -9,6 +9,7 @@ import {
   EMPTY_TRANSCRIPT_LINE_RING
 } from '../../terminal/output/tail/terminal-line-ring'
 import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
+import { claudeAccountRequestEnv } from '../../../../shared/agent-accounts/agent-account-choice'
 import { AutomaticPaneMover } from './automatic-pane-move'
 import {
   createAntigravityAutomaticTerminalAdapter,
@@ -335,4 +336,55 @@ it('skips Antigravity foreground probes for busy panes, skips session-null panes
     session: { key: 'session_id', id: 'c1' }
   })
   expect(prevExit).toHaveBeenCalledTimes(1)
+})
+
+it('never offers a pinned Claude pane to an automatic account switch', async () => {
+  const unpinned = makePty('unpinned')
+  const pinned: RuntimePtyWorktreeRecord = {
+    ...makePty('pinned'),
+    launchConfig: {
+      agentArgs: '',
+      agentEnv: claudeAccountRequestEnv({ accountId: 'acct-a', source: 'explicit' })
+    }
+  }
+  const ptysById = new Map([unpinned, pinned].map((pty) => [pty.ptyId, pty]))
+  const paneOf = (pty: RuntimePtyWorktreeRecord) => ({
+    pty,
+    session: { key: 'session_id' as const, id: pty.ptyId }
+  })
+  const rt: AutomaticTerminalRuntime = {
+    ptysById,
+    ptyController: () => null,
+    restartedClaudePanes: new Map(),
+    getClaudeSelectionEpoch: () => 0,
+    agyTerminalNotes: new Map(),
+    agyPanePlans: () => Promise.resolve(),
+    handleByPtyId: new Map(),
+    claudeAgentTeams: { holdsHandle: () => false },
+    accounts: {
+      getClaudeAccountsSnapshot: () => ({
+        activeAccountId: 'acct-a',
+        accounts: [],
+        systemDefaultId: null,
+        systemDefaultConfigDir: '/tmp/sys',
+        managedConfigDirById: {}
+      })
+    },
+    store: () => ({ getSettings: () => ({}) }),
+    isReattachedPty: () => false,
+    paneOfPty: (pty) => ({ paneKey: pty ? `tab:${pty.ptyId}` : null }),
+    getPtyRecordForPaneKey: (paneKey) => ptysById.get(paneKey.replace('tab:', '')),
+    listClaudePanes: () => Array.from(ptysById.values()).map(paneOf),
+    snapshotAgyHostPtys: () => [],
+    claudePaneOf: paneOf,
+    getAgentStatusRowsForPane: () => [],
+    agyTerminalOf: () => null,
+    agyInFront: async () => false,
+    forgetAgyInvocation: () => {}
+  }
+  const adapter = createClaudeAutomaticTerminalAdapter(rt)
+
+  expect((await adapter.panes()).map((pane) => pane.paneKey)).toEqual(['tab:unpinned'])
+  expect(adapter.paneForKey?.('tab:pinned')).toBeNull()
+  expect(adapter.paneForKey?.('tab:unpinned')).not.toBeNull()
 })

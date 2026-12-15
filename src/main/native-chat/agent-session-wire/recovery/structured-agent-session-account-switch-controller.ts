@@ -27,6 +27,7 @@ import {
   switchVerdictCutKey,
   takeDeferredSwitchCuts
 } from './structured-agent-session-switch-eligibility'
+import { notePinnedChatAtLimit } from './structured-agent-session-pinned-switch-note'
 
 /** One batch per adapter: agents that share an account pool (OpenCode and OpenCode 2) map to one
  *  adapter, so their cuts are decided together and one limit can't rotate past another's choice. */
@@ -131,6 +132,7 @@ export function createAccountSwitchController(
     }
     return {
       collect: (id: string, cut: HostUsageLimitCut) => {
+        notePinnedChatAtLimit(context.deps, notes, id, cut, active(), after)
         const entry = eligibleAccountSwitchCut(
           context.deps,
           id,
