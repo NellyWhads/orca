@@ -27249,13 +27249,13 @@
       }
     },
     "RepositoryClaudeAccountSection": {
-      "title": "Claude account",
-      "description": "New Claude chats, terminals and workers in this project run on this account unless they choose their own. Each keeps the account it first started on, even if you change this later.",
+      "title": "Project default",
+      "description": "New Claude chats, terminals and workers in this project start on this saved account unless they name their own, and stay pinned to it. Changing the project default later doesn't move them.",
       "selectLabel": "Account for new sessions",
       "followSelection": "Selected account",
       "saveFailed": "Couldn't save this project's Claude account",
       "removed": "Removed account",
-      "removedNote": "This project's default account was removed, so new Claude sessions and plain terminals here won't start. Pick another account, or Selected account."
+      "removedNote": "This project default is a removed account, so new Claude sessions and plain terminals in this project won't start. Pick another saved account, or Selected account."
     }
   },
   "dashboardPopout": {

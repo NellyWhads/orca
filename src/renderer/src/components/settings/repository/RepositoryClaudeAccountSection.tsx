@@ -41,10 +41,10 @@ export function RepositoryClaudeAccountSection({
   ) {
     return null
   }
-  const title = t('components.RepositoryClaudeAccountSection.title', 'Claude account')
+  const title = t('components.RepositoryClaudeAccountSection.title', 'Project default')
   const description = t(
     'components.RepositoryClaudeAccountSection.description',
-    'New Claude chats, terminals and workers in this project run on this account unless they choose their own. Each keeps the account it first started on, even if you change this later.'
+    "New Claude chats, terminals and workers in this project start on this saved account unless they name their own, and stay pinned to it. Changing the project default later doesn't move them."
   )
   // A default naming a removed account refuses new sessions; never show it as "Selected account".
   const removed = Boolean(picked) && !choices.some((account) => account.id === picked)
@@ -106,7 +106,7 @@ export function RepositoryClaudeAccountSection({
           <p className="text-xs text-muted-foreground">
             {t(
               'components.RepositoryClaudeAccountSection.removedNote',
-              "This project's default account was removed, so new Claude sessions and plain terminals here won't start. Pick another account, or Selected account."
+              "This project default is a removed account, so new Claude sessions and plain terminals in this project won't start. Pick another saved account, or Selected account."
             )}
           </p>
         ) : null}
