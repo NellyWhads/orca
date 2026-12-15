@@ -1,5 +1,6 @@
 import { useId } from 'react'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import {
@@ -28,9 +29,9 @@ export function RepositoryClaudeAccountSection({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const selectLabelId = useId()
-  const accounts = useAppStore((s) => s.settings?.claudeManagedAccounts)
-  const names = useAppStore((s) => s.settings?.managedAccountDisplayNames)
-  const defaults = useAppStore((s) => s.settings?.claudeAccountDefaultsByRepo)
+  const accounts = useAppStoreKey('settings', (settings) => settings?.claudeManagedAccounts)
+  const names = useAppStoreKey('settings', (settings) => settings?.managedAccountDisplayNames)
+  const defaults = useAppStoreKey('settings', (settings) => settings?.claudeAccountDefaultsByRepo)
   const choices = (accounts ?? []).filter((account) => account.managedAuthRuntime !== 'wsl')
   const picked = defaults?.[repo.id]
   // Account ids belong to the computer that runs the session; a paired host keeps its own.
@@ -121,5 +122,5 @@ async function setClaudeProjectDefault(repoId: string, accountId: string | null)
     repo: `id:${repoId}`,
     account: accountId
   })
-  await useAppStore.getState().fetchSettings({ deferOwnerWorktreeVisibilityDefaults: true })
+  await appStoreActions.fetchSettings({ deferOwnerWorktreeVisibilityDefaults: true })
 }

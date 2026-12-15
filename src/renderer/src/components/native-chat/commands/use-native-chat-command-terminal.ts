@@ -12,7 +12,7 @@ import {
 } from '@/lib/terminal/appearance/terminal-theme'
 import { useForcedColorsPalette } from '@/hooks/theme/use-forced-colors-palette'
 import type { ForcedColorsPalette } from '@/lib/terminal/appearance/forced-colors-terminal-theme'
-import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { TerminalKittyKeyboardModeTracker } from '../../../../../shared/terminal/protocol/input-modes/terminal-kitty-keyboard-mode-tracker'
 import { openStandaloneTerminal } from '../../standalone-terminal/open-standalone-terminal'
@@ -62,7 +62,7 @@ export function useNativeChatCommandTerminal(
     onEscape?: () => void
   }
 ): NativeChatCommandOutputSink | null {
-  const settings = useAppStore((state) => state.settings)
+  const settings = useAppStoreKey('settings')
   const systemPrefersDark = useSystemPrefersDark()
   const forcedColors = useForcedColorsPalette()
   const settingsRef = useRef(settings)
