@@ -1,4 +1,4 @@
-import { stampWorkerChatActsFor } from '../../../../../bots/team-share/bot-share-chats'
+import { stampWorkerChat } from './structured-worker-chat-stamp'
 import { closeStructuredAgentSessionChild } from '../../../../agent-session/lifecycle/structured-agent-session-close'
 /** Create structured workers directly; attach is not readiness, so hold the preamble until the agent takes it.
  * Open dispatches retain agents through the idle sweep; settled workers rest and restart on mail. The preamble is a turn, never keystrokes. */
@@ -114,20 +114,6 @@ async function seedListedAntigravityFamily(
   } catch (error) {
     console.warn("[orchestration] kept a worker's Antigravity level id", sessionId, error)
     return requested
-  }
-}
-
-/** Whom a new worker chat acts for, stamped before it is founded, once its host can tell it is new. */
-async function stampWorkerChat(
-  runtime: OrcaRuntimeService,
-  worktreeId: string,
-  sessionId: string,
-  dispatchId: string
-): Promise<void> {
-  const dispatch = runtime.getOrchestrationDb().getDispatchContextById(dispatchId)
-  if (dispatch) {
-    await runtime.ensureStructuredAgentSessionHost()
-    stampWorkerChatActsFor(runtime, worktreeId, sessionId, dispatch.starter_person ?? 'owner')
   }
 }
 

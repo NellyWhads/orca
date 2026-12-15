@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { lazyZodSchema } from '../../../../../../../../shared/schema/lazy-zod-schema'
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
 import {
   claudeAccountRequestEnv,
@@ -147,9 +148,11 @@ function refusal(message: string): OrchestrationError {
   })
 }
 
-const RecordedWorkerAccount = z.looseObject({
-  account: z.looseObject({ accountId: z.string(), source: z.string().optional() }).nullish()
-})
+const RecordedWorkerAccount = lazyZodSchema(() =>
+  z.looseObject({
+    account: z.looseObject({ accountId: z.string(), source: z.string().optional() }).nullish()
+  })
+)
 
 /** The Claude account a Dispatch's worker ran on and how it was chosen, as its start options recorded it. */
 export function recordedWorkerAccountChoice(

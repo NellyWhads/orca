@@ -27255,7 +27255,9 @@
       "followSelection": "Selected account",
       "saveFailed": "Couldn't save this project's Claude account",
       "removed": "Removed account",
-      "removedNote": "This project default is a removed account, so new Claude sessions and plain terminals in this project won't start. Pick another saved account, or Selected account."
+      "removedNote": "This project default is a removed account, so new Claude sessions and plain terminals in this project won't start. Pick another saved account, or Selected account.",
+      "keywordClaude": "claude",
+      "keywordAccount": "account"
     }
   },
   "dashboardPopout": {
