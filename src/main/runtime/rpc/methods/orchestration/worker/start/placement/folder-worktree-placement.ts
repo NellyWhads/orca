@@ -34,13 +34,22 @@ export async function resolveExistingWorkerWorkspace(
   return undefined
 }
 
-/** The repo a worker runs in, which decides where its Claude account can apply. */
-export async function resolveWorkerRepo(
+/** The repo a worker runs in, which decides where its Claude account can apply. A resolved
+ *  worktree's repo is read without yielding, so an existing worker's start keeps its timing. */
+export function resolveWorkerRepo(
   runtime: OrcaRuntimeService,
   creationTarget: { repoSelector: string } | undefined,
   resolvedWorktree: { repoId: string } | undefined
-): Promise<Repo | undefined> {
-  const selector =
-    creationTarget?.repoSelector ?? (resolvedWorktree && `id:${resolvedWorktree.repoId}`)
-  return selector ? await runtime.showRepo(selector).catch(() => undefined) : undefined
+): Repo | undefined | Promise<Repo | undefined> {
+  if (resolvedWorktree) {
+    try {
+      return runtime.requireStore().getRepo(resolvedWorktree.repoId)
+    } catch {
+      // A host with no store yet names no repo, as a failed lookup below does.
+      return undefined
+    }
+  }
+  return creationTarget
+    ? runtime.showRepo(creationTarget.repoSelector).catch(() => undefined)
+    : undefined
 }
