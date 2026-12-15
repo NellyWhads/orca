@@ -106,6 +106,8 @@ export function createAutomaticSwitchNoteWriter(
     }
   }
   return {
+    /** One note for this cut, written once and revised only when its text changes. */
+    write,
     flush: async (canWrite: () => boolean = () => true) => {
       for (const [key, entry] of noted) {
         if (!isOpen(entry.id)) {

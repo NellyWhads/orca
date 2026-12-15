@@ -14,3 +14,11 @@ export function isClaudePtyPinned(
 export async function claudePanePinsLoaded(): Promise<void> {
   await getClaudePaneAccountPins()?.loaded
 }
+
+/** The panes an automatic switch may move or start from, once pins saved before a restart are read. */
+export async function unpinnedClaudePanes<
+  T extends { pty: Parameters<typeof isClaudePtyPinned>[0] }
+>(panes: readonly T[]): Promise<T[]> {
+  await claudePanePinsLoaded()
+  return panes.filter((pane) => !isClaudePtyPinned(pane.pty))
+}
