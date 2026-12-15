@@ -38,7 +38,7 @@ describe('handleStructuredAgentSessionCreateSupport', () => {
     const reply = await handleStructuredAgentSessionCreateSupport(
       {
         worktree: 'id:wt-1',
-        agent: 'cursor',
+        agent: 'goose',
         resumeFrom: { providerSessionId: 'session-1' }
       },
       ctx
