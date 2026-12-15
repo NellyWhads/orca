@@ -44,7 +44,6 @@ export async function acquireClaudeSession(
 ): Promise<AgentSessionAcquisition> {
   const { input, deps, sessions, acquisitions, exits, naming, callbacks } = args
   const sessionId = input.identity.sessionId
-  const profile = family.claudeFamilyProfileOf(deps)
   const prompts = new ClaudePromptRegistry()
   const { previous, attempt } = acquisitions.start(sessionId, prompts)
   let unbindReadingControl: (() => void) | undefined
@@ -193,12 +192,11 @@ export async function acquireClaudeSession(
             ),
           options: allowedClaudeLaunchOptions(launch.options),
           cwd: launch.cwd,
-          ...family.claudeFamilyConnectionEnv(profile, launch),
-          ...(launch.beforeSpawn ? { beforeSpawn: launch.beforeSpawn } : {}),
+          ...family.claudeFamilyConnectionEnv(deps, launch),
           ...(launch.envToDelete ? { envToDelete: launch.envToDelete } : {})
         },
         {
-          onMessage: family.claudeFamilyMessageHandler(profile, onMessage),
+          onMessage: family.claudeFamilyMessageHandler(deps, onMessage),
           ...withoutKeptClaudeUsage(permissions.handlers, launched),
           onFault: childFailed,
           onExit: permissions.closeThen((error, exit) => {

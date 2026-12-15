@@ -252,9 +252,8 @@ export async function openClaudeSession(input: {
     input.onLateRefusal(refused)
     throw refused
   }
-  if (session.initializeModels) {
-    session.initializeModels = readClaudeModels(initialized.initialization)
-  }
+  // A CLI that lists its models in initialize (OpenClaude) answers the picker from them.
+  session.initializeModels &&= readClaudeModels(initialized.initialization)
   initialized.initProof.onRefusal = (error) => {
     if (input.isCurrent()) {
       input.onLateRefusal(error)

@@ -138,14 +138,14 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
   })
 }
 
-function createClaudeAdapter(
-  context: StructuredAgentAdapterContext,
-  family: ClaudeFamilyRuntime
+/** The adapter for one Claude-family CLI (Claude or OpenClaude). */
+function claudeFamily(
+  family: ClaudeFamilyRuntime,
+  context: StructuredAgentAdapterContext
 ): StructuredAgentRuntimeAdapter {
   const { deps, store, followUps, host } = context
   const { profile } = family
-  const { definition } = profile
-  const { agent } = profile
+  const { definition, agent } = profile
   const { resolveCommand, resolveAuthPolicy, cliFlags } = family.agentDeps(deps)
   const overlay = claudeLaunchEnvOverlay(deps, agent).resolveEnv
   const resolveAccountHome = deps.resolveAgentAccountHome
@@ -301,10 +301,7 @@ function registrationWithAdapter(
     case 'codex':
       return Object.assign(entry.metadata, { createAdapter: createCodexAdapter })
     case 'claude':
-      return Object.assign(entry.metadata, {
-        createAdapter: (context: StructuredAgentAdapterContext) =>
-          createClaudeAdapter(context, entry.family)
-      })
+      return Object.assign(entry.metadata, { createAdapter: claudeFamily.bind(null, entry.family) })
     case 'acp':
       return Object.assign(entry.metadata, { createAdapter: createAcpAdapter(entry.spec) })
   }

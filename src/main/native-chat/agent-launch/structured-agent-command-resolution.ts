@@ -316,3 +316,14 @@ export async function resolveAgainAfterRefreshOnMissingProgram<T extends { comma
   assertStructuredAgentResolutionCurrent(operation)
   return waitForPromiseWithSignal(resolve(), search.signal)
 }
+
+/** The command resolvers the structured Claude-family and Codex chats use; settings are read per call. */
+export function structuredChatCommandResolvers(settings: () => CommandSettings) {
+  const commandFor = (agent: TuiAgent) => (options?: CommandOptions) =>
+    resolveStructuredAgentCommandAsync(agent, settings(), options)
+  return {
+    resolveClaudeCommand: commandFor('claude'),
+    resolveOpenClaudeCommand: commandFor('openclaude'),
+    resolveCodexCommand: commandFor('codex')
+  }
+}

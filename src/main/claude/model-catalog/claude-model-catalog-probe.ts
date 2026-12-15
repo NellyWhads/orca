@@ -17,13 +17,8 @@ import { readClaudeCatalogObservation } from './claude-model-catalog-observation
 import { readClaudeControlResponses } from '../sdk-transport/claude-control-responses'
 import { claudeStructuredLaunchArgs } from '../structured/launch/claude-structured-launch-args'
 import { AgentModelCatalogUnavailableError } from '../../native-chat/agent-model-catalog/agent-model-catalog-unavailable'
-import { AgentModelCatalogListingDeferredError } from '../../native-chat/agent-model-catalog/agent-model-catalog-failures'
-import { claudeLoginRenewalDue } from '../../claude-accounts/runtime-auth/claude-login-renewal-due'
-import {
-  claudeFamilyListingEnv,
-  claudeFamilyProfileOf,
-  type ClaudeFamilyDeps
-} from '../structured/claude-family-profile'
+import { skipWhileLoginRenewalDue } from './claude-listing-login-renewal'
+import * as claudeFamily from '../structured/claude-family-profile'
 import {
   envWithPathRelativeTo,
   catalogListingDirectory
@@ -51,28 +46,13 @@ import {
 
 export type ClaudeModelCatalogProbeDeps = ClaudeEnvDeps &
   Pick<ClaudeStructuredLaunchPartDeps, 'resolveAuthPolicy'> &
-  ClaudeFamilyDeps & {
+  claudeFamily.ClaudeFamilyDeps & {
     /** Existing captured environment only: saved preference reads never recover a missing CLI. */
     resolveSavedEnvironment?: () => Promise<Record<string, string>>
     resolveLaunchArgs?: () => Promise<string[]> | string[]
     /** Test seam; production runs the shared supervised listing. */
     runListing?: typeof runAgentModelCatalogListing
   }
-
-// Keep the saved list instead: a listing renewing the login can exit before saving it.
-async function skipWhileLoginRenewalDue(
-  deps: ClaudeModelCatalogProbeDeps,
-  env: NodeJS.ProcessEnv,
-  signal?: AbortSignal
-): Promise<void> {
-  // Only Claude's own login renews; another Claude-family CLI signs in its own way.
-  if (claudeFamilyProfileOf(deps).agent !== 'claude') {
-    return
-  }
-  if (await claudeLoginRenewalDue(env, undefined, signal)) {
-    throw new AgentModelCatalogListingDeferredError('Claude login renewal is due')
-  }
-}
 
 // Use the session's binary, environment and account for one-shot control requests.
 export async function runClaudeListing(
@@ -91,7 +71,7 @@ export async function runClaudeListing(
   // Explicitly pinning the default directory changes the CLI's Keychain identity.
   const { command, prefixArgs, env } = await waitForPromiseWithSignal(
     resolveClaudeStructuredInvocation({ ...deps, signal: request.signal }, (base) =>
-      claudeFamilyListingEnv(claudeFamilyProfileOf(deps), base, request.accountHomePath)
+      claudeFamily.claudeFamilyListingEnv(deps, base, request.accountHomePath)
     ),
     request.signal
   )
@@ -184,7 +164,7 @@ export function createClaudeModelCatalogProbe(
     const configDir = requireLegacyAgentSessionAccountHome(accountHome).path
     const { command, prefixArgs, env, account } = await resolveClaudeStructuredInvocation(
       launchDeps,
-      (base) => claudeFamilyListingEnv(claudeFamilyProfileOf(deps), base, configDir),
+      (base) => claudeFamily.claudeFamilyListingEnv(deps, base, configDir),
       sources
     )
     assertStructuredAgentResolutionCurrent(operation)

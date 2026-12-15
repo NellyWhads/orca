@@ -73,7 +73,10 @@ describe('an OpenClaude structured launch', () => {
     })
 
     // What the acquisition hands the connection, merged as the connection merges it.
-    const { env, finalizeEnv } = claudeFamilyConnectionEnv(OPENCLAUDE_FAMILY_PROFILE, launch)
+    const { env, finalizeEnv } = claudeFamilyConnectionEnv(
+      { profile: OPENCLAUDE_FAMILY_PROFILE },
+      launch
+    )
     const merged = buildClaudeChildProcessEnv(env, {
       inheritedEnv: {},
       envToDelete: launch.envToDelete
