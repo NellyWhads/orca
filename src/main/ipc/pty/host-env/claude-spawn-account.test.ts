@@ -19,7 +19,7 @@ vi.mock('../../../claude/agent-view/agent-view-service', () => ({
 }))
 
 const LEAF = '0b5c3a1e-2f4d-4a6b-8c9d-0e1f2a3b4c5d'
-const REMOVED = /orca, me@personal\.example, was removed/
+const REMOVED = /orca, me@personal\.example, is a removed account/
 let root: string
 let settings: GlobalSettings
 let router: ClaudeProfileRouter

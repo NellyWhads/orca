@@ -435,12 +435,9 @@ describe('the share guard', () => {
       expect(await titles({ botId: SHARED.id, person: 'acct-bob' })).toEqual(['Bob’s'])
       expect(errorCode(await call('bots.items.owner.list', { botId: OTHER.id }))).toBe('not_found')
       // Any of the shared bot's items opens by number or uid; another bot's does not.
-      expect(
-        errorCode(await call('bots.items.owner.show', { botId: SHARED.id, item: ownersUid }))
-      ).toBeNull()
-      expect(
-        errorCode(await call('bots.items.owner.show', { botId: SHARED.id, item: otherBotsUid }))
-      ).toBe('not_found')
+      const show = (item: string) => call('bots.items.owner.show', { botId: SHARED.id, item })
+      expect(errorCode(await show(ownersUid))).toBeNull()
+      expect(errorCode(await show(otherBotsUid))).toBe('not_found')
       // She acts on any of its items as the owner does, as herself.
       expect(
         errorCode(
@@ -789,6 +786,7 @@ describe('the share guard', () => {
         'agentSession.queuedMessageUpdate',
         'agentSession.queuedMessagesResume',
         'agentSession.queuedMessagesSendAll',
+        'agentSession.readCommandOutput',
         'agentSession.readVisual',
         'agentSession.readVisualImage',
         'agentSession.respondToApproval',
