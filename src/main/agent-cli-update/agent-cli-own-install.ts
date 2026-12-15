@@ -17,6 +17,7 @@ import {
 } from '../runtime/agent-session/launch/structured-agent-launch-support'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { acpLaunchSpecFor } from '../acp/launch/acp-launch-registry'
+import { refusesSystemClaudeProcess } from '../fork-identity/system-claude-sign-in-guard'
 
 export type AgentCliUpdateSettings = LaunchEnvironmentSettings &
   Partial<
@@ -83,7 +84,9 @@ export async function findOwnAgentCli(
     WINDOWS_DRIVE_MOUNT.test(program) ||
     (agent === 'codex' &&
       isCodexAppFallback(program, effectivePathEnv) &&
-      installedManagedAgentCommand('codex') !== null)
+      installedManagedAgentCommand('codex') !== null) ||
+    // Fork identity: never check or update the Claude on this Mac's own sign-in.
+    (agent === 'claude' && refusesSystemClaudeProcess(program, [], env))
   ) {
     return null
   }

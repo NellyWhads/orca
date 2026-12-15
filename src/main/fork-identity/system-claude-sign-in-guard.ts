@@ -32,6 +32,21 @@ export function systemClaudePathRefusal(path: string | null | undefined): Error 
   return refusesSystemClaudePath(path) ? new Error(SYSTEM_CLAUDE_REFUSAL) : null
 }
 
+/** Sign-in and account commands run only in an added account's own home; WSL homes are not checked. */
+export function systemClaudeCommandHomeRefusal(home: {
+  windowsPath: string
+  wslDistro: string | null
+}): Error | null {
+  return home.wslDistro === null ? systemClaudePathRefusal(home.windowsPath) : null
+}
+
+/** A launch with no added account to route to runs on this Mac's own sign-in, so the fork refuses it. */
+export function assertRoutedClaudeLaunch(): void {
+  if (isForkIdentityActive()) {
+    throw new Error(SYSTEM_CLAUDE_REFUSAL)
+  }
+}
+
 const CLAUDE_PROGRAM = /^claude(?:\.exe|\.cmd)?$/i
 
 /** Claude Code itself, run directly or as a script; OpenClaude and other CLIs are not it. */
