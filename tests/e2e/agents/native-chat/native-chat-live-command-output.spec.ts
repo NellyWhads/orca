@@ -8,6 +8,7 @@ import '../../desktop/electron-fixtures/orca-app'
 import { expect } from '@stablyai/playwright-test'
 import {
   SUPPORTED,
+  addStubClaudeAccount,
   claudeStubPath,
   openStubChat,
   test as stubTest
@@ -16,7 +17,14 @@ import {
 // Screenshots for a reader; unset keeps runs side-effect free.
 const SHOT_DIR = process.env.ORCA_E2E_LIVE_OUTPUT_SHOTS
 
-const test = stubTest.extend<{ shellTaskTmp: string }>({
+const test = stubTest.extend<{ shellTaskTmp: string; stubClaudeAccount: void }>({
+  stubClaudeAccount: [
+    async ({ electronApp, orcaPage }, provideFixture) => {
+      await addStubClaudeAccount(electronApp, orcaPage)
+      await provideFixture()
+    },
+    { auto: true }
+  ],
   // oxlint-disable-next-line no-empty-pattern -- Playwright fixture callbacks require object destructuring here.
   shellTaskTmp: async ({}, provideFixture) => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'orca-e2e-shell-tasks-'))
