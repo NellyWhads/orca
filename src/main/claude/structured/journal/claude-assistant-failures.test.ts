@@ -11,7 +11,9 @@ const signedOut = {
 describe('an assistant failure notice', () => {
   it('names the chat’s own agent', () => {
     const voice = { agentName: 'OpenClaude', provider: 'claude' } as const
-    const row = new ClaudeAssistantFailures(undefined, undefined, undefined, voice).notice(signedOut)
+    const row = new ClaudeAssistantFailures(undefined, undefined, undefined, voice).notice(
+      signedOut
+    )
     expect(row?.text).toContain('OpenClaude')
     expect(row?.text).not.toMatch(/\bClaude\b/)
   })

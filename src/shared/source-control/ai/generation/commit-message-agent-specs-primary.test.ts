@@ -8,7 +8,7 @@ describe('OpenClaude text generation', () => {
     const args = spec?.buildArgs({ prompt: 'name this', model: 'default' })
     expect(args).not.toContain('--model')
     expect(args).not.toContain('default')
-    expect(args?.slice(0, 3)).toEqual(['-p', '--output-format', 'text'])
+    expect(args?.slice(0, 4)).toEqual(['-p', '--no-session-persistence', '--output-format', 'text'])
   })
 
   it('passes a model the user typed', () => {

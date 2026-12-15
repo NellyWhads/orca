@@ -9,6 +9,7 @@ import type { ClaudeProfileRouter } from '../../claude-accounts/profiles/routing
 import { getClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { CLAUDE_STRUCTURED_AGENT } from './claude-structured-agent-definition'
 import { claudeConfigDirEnvPatch } from './launch/claude-config-dir-pin'
+import { overlayEnvironmentVariables } from '../../../shared/shell/launch/environment-overlay'
 
 export type ClaudeFamilyProfile = {
   /** The CLI's own agent id, which its definition, settings and launch env share. */
@@ -64,30 +65,37 @@ export function claudeFamilyAgentName(deps: ClaudeFamilyDeps): string {
   return TUI_AGENT_DISPLAY_NAMES[claudeFamilyProfileOf(deps).agent]
 }
 
-/** The env a launch's child connection starts from, pinned to the launch's config home. */
+/** The env a launch's child connection starts from, pinned to the launch's config home, and the
+ *  hook that runs once that env is final. */
 export function claudeFamilyConnectionEnv(
-  profile: ClaudeFamilyProfile,
-  launch: { env?: Record<string, string>; claudeConfigDir: string }
+  deps: ClaudeFamilyDeps,
+  launch: {
+    env?: Record<string, string>
+    claudeConfigDir: string
+    beforeSpawn?: (cwd: string, env: Record<string, string>) => Promise<void>
+  }
 ): {
   env: Record<string, string>
   finalizeEnv?: ClaudeFamilyProfile['finalizeChildEnv']
+  beforeSpawn?: (cwd: string, env: Record<string, string>) => Promise<void>
 } {
+  const profile = claudeFamilyProfileOf(deps)
+  // The saved account directory must override a conflicting environment overlay, whatever its case.
+  const patch = profile.configHomeEnvPatch(launch.claudeConfigDir, { env: launch.env })
   return {
-    env: {
-      ...launch.env,
-      // The saved account directory must override a conflicting environment overlay.
-      ...profile.configHomeEnvPatch(launch.claudeConfigDir, { env: launch.env })
-    },
-    ...(profile.finalizeChildEnv ? { finalizeEnv: profile.finalizeChildEnv } : {})
+    env: overlayEnvironmentVariables(launch.env ?? {}, patch, process.platform),
+    ...(profile.finalizeChildEnv ? { finalizeEnv: profile.finalizeChildEnv } : {}),
+    ...(launch.beforeSpawn ? { beforeSpawn: launch.beforeSpawn } : {})
   }
 }
 
 /** A sessionless listing's env: pinned to `home`, without keys the CLI's children must not see. */
 export function claudeFamilyListingEnv(
-  profile: ClaudeFamilyProfile,
+  deps: ClaudeFamilyDeps,
   base: Record<string, string>,
   home: string
 ): Record<string, string> {
+  const profile = claudeFamilyProfileOf(deps)
   const env = { ...base, ...profile.configHomeEnvPatch(home, { env: base }) }
   for (const key of profile.childEnvToDelete) {
     delete env[key]
@@ -97,9 +105,9 @@ export function claudeFamilyListingEnv(
 
 /** A connection's frame handler, given the fields this CLI omits before Orca reads them. */
 export function claudeFamilyMessageHandler(
-  profile: ClaudeFamilyProfile,
+  deps: ClaudeFamilyDeps,
   handle: (frame: Record<string, unknown>) => void
 ): (frame: Record<string, unknown>) => void {
-  const normalize = profile.frameNormalizer?.()
+  const normalize = claudeFamilyProfileOf(deps).frameNormalizer?.()
   return normalize ? (frame) => handle(normalize(frame)) : handle
 }

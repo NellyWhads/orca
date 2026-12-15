@@ -12,7 +12,7 @@ import type { StructuredAgentModelCatalogDeps } from './structured-agent-runtime
 import { resolveStructuredCodexAccountKind } from '../environment/structured-agent-account-home'
 import { nativeChatShellEnvironmentPolicy } from '../../../../shared/native-chat/settings/native-chat-shell-environment'
 import { claudeStructuredAuthPolicyForSettings } from '../../../claude-accounts/runtime-auth/claude-structured-auth-policy'
-import { resolveStructuredAgentCommandAsync } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
+import { structuredChatCommandResolvers } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
 import { structuredAgentConfiguredArgs } from '../../../native-chat/agent-launch/structured-agent-configured-args'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
@@ -95,10 +95,6 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
 
   protected structuredAgentCatalogDependencies(): StructuredAgentModelCatalogDeps &
     Pick<StructuredAgentSessionRuntimeDeps, 'bindClaudeRateLimits'> {
-    const commandFor =
-      (agent: 'claude' | 'openclaude' | 'codex') =>
-      (options?: Parameters<typeof resolveStructuredAgentCommandAsync>[2]) =>
-        resolveStructuredAgentCommandAsync(agent, this.requireStore().getSettings(), options)
     return {
       stateDirectory: getProfileUserDataPath(),
       // Resolve plain folder workspaces as well as git worktrees (using TaskFolder root for multi-repo workspaces).
@@ -106,9 +102,7 @@ export abstract class RuntimeStructuredAgentHost extends OrcaRuntimeWithStartTui
         const resolved = await this.resolveRuntimeFileTarget(`id:${workspaceId}`)
         return resolved.worktree.taskFolderRoot ?? resolved.worktree.path
       },
-      resolveClaudeCommand: commandFor('claude'),
-      resolveOpenClaudeCommand: commandFor('openclaude'),
-      resolveCodexCommand: commandFor('codex'),
+      ...structuredChatCommandResolvers(() => this.requireStore().getSettings()),
       resolveLaunchArgs: (agent) =>
         structuredAgentConfiguredArgs(agent, this.requireStore().getSettings()),
       resolveShellEnvironmentPolicy: () =>

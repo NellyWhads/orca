@@ -29,7 +29,7 @@ function onDemandHarness(hasChat: boolean) {
 }
 
 // The wire read resolves the reader's records first; a plain read derives them.
-const recordless = { record: undefined, scoped: undefined, savedOnly: false }
+const recordless = { record: undefined, scoped: undefined, savedOnly: false, live: false }
 
 it('lists an on-demand agent’s models only once it has a chat', async () => {
   const unused = onDemandHarness(false)

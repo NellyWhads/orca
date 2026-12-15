@@ -33,8 +33,7 @@ import { journalClaudeMessage, journalClaudeStream } from './claude-message-jour
 import type { ClaudeMessageJournalContext } from './claude-message-journaling'
 import { journalClaudeResult, type ClaudeResultJournalContext } from './claude-result-journaling'
 import { endClaudeStreams } from './claude-open-stream-endings'
-import { ClaudeAssistantFailures } from './claude-assistant-failures'
-import { ClaudeUsageLimits } from './claude-usage-limits'
+import { claudeFailureNotices } from './claude-failure-notices'
 import { ClaudeThreadGoal } from './claude-thread-goal'
 import { createClaudeFinalOutputCoverage } from './claude-final-output-coverage'
 import { withClaudeConversationContent } from './claude-internal-message-content'
@@ -122,7 +121,6 @@ export function createClaudeJournalTranslator(
   const flush = (): void => streams.forEach((stream) => stream.flush())
   const unbind = checkpoints.bindClaudeUnsavedText(deps.sink, streams)
 
-  const voice = { agentName: deps.agentName ?? 'Claude', provider: 'claude' } as const
   const messageContext: ClaudeMessageJournalContext = {
     sink: deps.sink,
     tools,
@@ -136,15 +134,8 @@ export function createClaudeJournalTranslator(
     providerFallback,
     corrections,
     turn,
-    assistantFailures: new ClaudeAssistantFailures(
-      deps.account,
-      deps.model,
-      deps.externalAuth,
-      voice
-    ),
-    usageLimits: new ClaudeUsageLimits(voice),
+    ...claudeFailureNotices(deps),
     threadGoal: new ClaudeThreadGoal(() => deps.sink.journalSnapshot?.()?.threadGoal),
-    voice,
     ...(deps.mcpApps ? { mcpApps: deps.mcpApps } : {})
   }
   const resultContext: ClaudeResultJournalContext = {
@@ -170,7 +161,7 @@ export function createClaudeJournalTranslator(
   }
   const handle = withClaudeConversationContent((event) => {
     if (event.type === 'retiring') {
-      pluginInput.journalClaudePluginInputFailure({ event, turn, sink: deps.sink, finish, voice })
+      pluginInput.journalClaudePluginInputFailure({ event, finish, ...messageContext })
       return
     }
     if (event.type === 'ended') {
