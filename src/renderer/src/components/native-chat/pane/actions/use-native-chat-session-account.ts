@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { findWorktreeById } from '@/store/github/refresh/worktree-refresh'
 import { isWslUncPath } from '../../../../../../shared/file-access/wsl-paths'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
@@ -33,8 +34,8 @@ export function useNativeChatSessionAccount(
       target,
       AGENT_SESSION_SET_ACCOUNT_RUNTIME_CAPABILITY
     ) === 'supported'
-  const saved = useAppStore((state) => state.settings?.claudeManagedAccounts)
-  const names = useAppStore((state) => state.settings?.managedAccountDisplayNames)
+  const saved = useAppStoreKey('settings', (settings) => settings?.claudeManagedAccounts)
+  const names = useAppStoreKey('settings', (settings) => settings?.managedAccountDisplayNames)
   const feed = useMemo(() => getStructuredAgentSessionStatusFeed(target), [target])
   useEffect(() => (supported ? feed.activate() : undefined), [supported, feed])
   const subscribe = useCallback(
