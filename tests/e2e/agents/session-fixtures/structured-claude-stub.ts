@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import {
   chmodSync,
   existsSync,
@@ -11,17 +10,12 @@ import {
 } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import type { Page } from '@stablyai/playwright-test'
+import type { ElectronApplication, Page } from '@stablyai/playwright-test'
 import { test as base } from '../../desktop/electron-fixtures/orca-app'
 import { expect } from '@stablyai/playwright-test'
 import { waitForActiveWorktree, waitForSessionReady } from '../../desktop/renderer-probes/store'
 import { buildFakeAgentCommandOverride } from './fake-agent-command-override'
 import { resolveCliCommand } from '../../../../src/shared/shell/command-resolution/node-cli-command-resolution'
-import { createOrcaSessionId } from '../../../../src/shared/agent-session/identity/orca-session-address'
-import {
-  createStructuredAgentSessionOperationId,
-  structuredAgentSessionCreateFingerprint
-} from '../../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 
 // Skip Windows until the POSIX stub wrapper has a verified .cmd equivalent.
 export const SUPPORTED = process.platform !== 'win32'
@@ -106,34 +100,39 @@ export const test = base.extend<{ claudeStub: ClaudeStub }>({
   }
 })
 
-/** Creates a chat the way the CLI or a paired phone does: on the host, not in the window. */
-export async function createChatOnHost(
-  page: Page,
-  worktreeId: string,
-  agent: 'claude' | 'openclaude' = 'claude'
-): Promise<string> {
-  const sessionId = createOrcaSessionId(randomUUID)
-  const worktree = `id:${worktreeId}`
-  const params = {
-    envelope: {
-      sessionId,
-      clientOperationId: createStructuredAgentSessionOperationId(randomUUID),
-      expectedRuntimeFence: null,
-      payloadFingerprint: structuredAgentSessionCreateFingerprint({
-        sessionId,
-        worktree,
-        agent
+/** This build runs Claude only on an account added in Settings; adds and selects a stub one. */
+export async function addStubClaudeAccount(electronApp: ElectronApplication, page: Page) {
+  await waitForSessionReady(page)
+  const userData = await electronApp.evaluate(({ app }) => app.getPath('userData'))
+  const id = '33333333-3333-4333-8333-333333333333'
+  const home = path.join(userData, 'claude-profiles', id, 'home')
+  mkdirSync(home, { recursive: true })
+  const email = 'stub@example.test'
+  writeFileSync(path.join(home, '.claude.json'), JSON.stringify({ oauthAccount: { emailAddress: email } }))
+  // A placeholder login: the stub CLI never sends it anywhere.
+  writeFileSync(
+    path.join(home, '.credentials.json'),
+    JSON.stringify({ claudeAiOauth: { accessToken: 'stub-token', refreshToken: 'stub-refresh' } })
+  )
+  await page.evaluate(
+    async (account) => {
+      await window.__store?.getState().updateSettings({ claudeManagedAccounts: [account] })
+      await window.api.runtime.call({
+        method: 'accounts.selectClaude',
+        params: { accountId: account.id }
       })
     },
-    worktree,
-    agent
-  }
-  const reply = await page.evaluate(
-    (p) => window.api.runtime.call({ method: 'agentSession.create', params: p }),
-    params
+    {
+      id,
+      email,
+      managedAuthPath: home,
+      managedAuthRuntime: 'host' as const,
+      authMethod: 'subscription-oauth' as const,
+      createdAt: 1,
+      updatedAt: 1,
+      lastAuthenticatedAt: 1
+    }
   )
-  expect(reply, JSON.stringify(reply)).toMatchObject({ ok: true })
-  return sessionId
 }
 
 /** Open a chat tab driven by the stub CLI and focus its composer. */
@@ -154,22 +153,41 @@ export async function openStubChat(
     },
     { command: buildFakeAgentCommandOverride(claudeCommand), agent }
   )
-  const sessionId = await createChatOnHost(page, worktreeId, agent)
-  const readTabId = () =>
+  const chatSessionIds = () =>
     page.evaluate(
-      ({ worktreeId, sessionId }) =>
-        window.__store
-          ?.getState()
-          .unifiedTabsByWorktree[worktreeId]?.find((tab) => tab.entityId === sessionId)?.id,
-      { worktreeId, sessionId }
+      (worktreeId) =>
+        (window.__store?.getState().unifiedTabsByWorktree[worktreeId] ?? [])
+          .filter((tab) => tab.contentType === 'agent-session')
+          .map((tab) => tab.entityId),
+      worktreeId
     )
-  await expect.poll(readTabId, { timeout: 30_000 }).toBeTruthy()
-  const tab = page.locator(`[data-testid="sortable-tab"][data-tab-id="${await readTabId()}"]`)
+  const before = new Set(await chatSessionIds())
+  // As a person opens one: a chat created on the host without a person gets no tab.
+  await page.getByRole('button', { name: 'New tab', exact: true }).last().click({ force: true })
+  const item = page
+    .getByRole('menuitem', {
+      name: agent === 'openclaude' ? /^OpenClaude(?:\s|$)/i : /^Claude(?:\s|$)/i
+    })
+    .first()
+  await expect(item).toBeVisible({ timeout: 30_000 })
+  await item.click({ force: true })
+  const readSessionId = async () => (await chatSessionIds()).find((id) => !before.has(id))
+  await expect.poll(readSessionId, { timeout: 30_000 }).toBeTruthy()
+  const sessionId = (await readSessionId())!
+  const tabId = await page.evaluate(
+    ({ worktreeId, sessionId }) =>
+      window.__store
+        ?.getState()
+        .unifiedTabsByWorktree[worktreeId]?.find((tab) => tab.entityId === sessionId)?.id,
+    { worktreeId, sessionId }
+  )
+  const tab = page.locator(`[data-testid="sortable-tab"][data-tab-id="${tabId}"]`)
   await tab.click()
   const chat = page.locator('[data-native-chat-root="true"]')
   const composer = chat.getByRole('textbox')
   await composer.click()
   return {
+    sessionId,
     tab,
     composer,
     send: chat.getByRole('button', { name: 'Send', exact: true }),
