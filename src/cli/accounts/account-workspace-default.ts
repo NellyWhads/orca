@@ -48,7 +48,7 @@ ${formatClaudeProjectDefaults(defaults)}`
 
 function formatClaudeProjectDefaults(defaults: readonly ListedDefault[]): string {
   if (defaults.length === 0) {
-    return 'No project has a default Claude account.'
+    return 'No project has a project default.'
   }
   const lines = defaults.map(({ repoId, repoName, accountId, accountName, removed }) =>
     [
@@ -58,7 +58,7 @@ function formatClaudeProjectDefaults(defaults: readonly ListedDefault[]): string
       ...(removed ? ["(removed: new Claude sessions here won't start)"] : [])
     ].join('  ')
   )
-  return `Project default Claude accounts (${defaults.length}):\n${lines.join('\n')}`
+  return `Project defaults (${defaults.length}):\n${lines.join('\n')}`
 }
 
 /** Says what an older host lacks; its bare "Unknown method" names nothing to do. */
@@ -67,7 +67,7 @@ async function onHostWithProjectDefaults<T>(call: Promise<T>): Promise<T> {
     throw error instanceof RuntimeClientError && error.code === 'method_not_found'
       ? new RuntimeClientError(
           'incompatible_runtime',
-          'This Orca host does not support project default accounts. Nothing was changed; update or restart Orca and try again.'
+          'This Orca host does not support project defaults. Nothing was changed; update or restart Orca and try again.'
         )
       : error
   })
@@ -80,7 +80,7 @@ export async function setClaudeWorkspaceDefault({ flags, client, json }: Handler
   if (agent !== 'claude') {
     throw new RuntimeClientError(
       'invalid_argument',
-      'Project default accounts are Claude-only for now. Use --agent claude.'
+      'Project defaults are Claude-only for now. Use --agent claude.'
     )
   }
   const repo = getOptionalStringFlag(flags, 'repo')
@@ -96,7 +96,7 @@ export async function setClaudeWorkspaceDefault({ flags, client, json }: Handler
     const defaults = listed.result.defaults.filter((entry) => !repoId || entry.repoId === repoId)
     printResult({ ...listed, result: { defaults } }, json, (result) =>
       repoId && result.defaults.length === 0
-        ? `No default Claude account for ${repo}; its new sessions follow the selected account.`
+        ? `${repo} has no project default; its new sessions follow the selected account.`
         : formatClaudeProjectDefaults(result.defaults)
     )
     return
