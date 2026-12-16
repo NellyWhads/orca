@@ -6,6 +6,7 @@ import type { HostUsageLimitCut } from './structured-agent-session-usage-limit-c
 import { isUsageLimitChatOpen } from './structured-agent-session-usage-limit-disposition'
 import { translateAutomaticSwitchText } from '../../../providers/accounts/automatic-switch-reason'
 import type { AutomaticSwitchProvider } from '../../../providers/accounts/automatic-switch-adapter'
+import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 
 export function pinnedChatAtLimitText(account: string): string {
   return translateAutomaticSwitchText(
@@ -42,6 +43,8 @@ export function notePinnedChatAtLimit(
   ) {
     return
   }
-  const label = deps.usageLimitAutoContinue?.accountLabel?.(record.provider, accountId)?.label
+  const label =
+    deps.usageLimitAutoContinue?.accountLabel?.(record.provider, accountId)?.label ||
+    (record.provider === 'claude' ? getClaudeProfileRouter()?.savedAccount(accountId)?.email : '')
   void notes.write(id, cut, pinnedChatAtLimitText(label || accountId))
 }
