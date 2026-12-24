@@ -1,5 +1,9 @@
 import { access, readdir, readFile } from 'node:fs/promises'
 import { basename, dirname, join, posix, win32 } from 'node:path'
+import {
+  isForkIdentityActive,
+  linuxDebPackageName
+} from '../../shared/fork-identity/f-orca-identity'
 import type { OrcaUninstallInstallKind } from '../../shared/uninstall/orca-uninstall-types'
 
 export type OrcaInstallIdentity = {
@@ -28,7 +32,6 @@ const ORCA_BUNDLE_ID = 'com.stablyai.orca'
 // Cask tokens from Casks/orca.rb and Casks/orca@rc.rb.
 const ORCA_CASKS = ['orca', 'orca@rc']
 const CASKROOMS = ['/opt/homebrew/Caskroom', '/usr/local/Caskroom']
-const LINUX_PACKAGE_NAME = 'orca-ide'
 const LINUX_PACKAGE_EXECUTABLE = '/opt/Orca/orca-ide'
 
 function pathExists(path: string): Promise<boolean> {
@@ -94,6 +97,10 @@ async function otherWindowsBuild(
 }
 
 async function homebrewCask(input: Required<OrcaInstallIdentityInput>): Promise<string | null> {
+  // F-Orca has no cask; one found here is the official Orca beside it.
+  if (isForkIdentityActive()) {
+    return null
+  }
   for (const cask of ORCA_CASKS) {
     for (const root of CASKROOMS) {
       if (await input.exists(posix.join(root, cask))) {
@@ -159,7 +166,7 @@ export async function resolveOrcaInstallIdentity(
       return {
         installKind: 'linux-package',
         appPath: dirname(input.exePath),
-        removeAppCommand: `sudo ${manager} remove ${LINUX_PACKAGE_NAME}`,
+        removeAppCommand: `sudo ${manager} remove ${linuxDebPackageName()}`,
         otherOrcaBuildName: null
       }
     }

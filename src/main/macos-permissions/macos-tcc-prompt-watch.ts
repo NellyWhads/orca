@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessByStdio } from 'node:child_process'
 import { createInterface, type Interface } from 'node:readline'
 import type { Readable, Writable } from 'node:stream'
+import { isForkIdentityActive, macAppBundleId } from '../../shared/fork-identity/f-orca-identity'
 
 /** Stdin EOF tells the wrapper that Orca died. */
 export type LogStreamChild = ChildProcessByStdio<Writable, Readable, Readable>
@@ -56,11 +57,16 @@ export function parseTccPromptEvent(line: string): TccPromptEvent | null {
   }
 }
 
+function isOwnIdentifier(identifier: string): boolean {
+  if (!isForkIdentityActive()) {
+    return ORCA_RESPONSIBLE_IDENTIFIERS.has(identifier)
+  }
+  const own = macAppBundleId('com.stablyai.orca')
+  return identifier === own || identifier === `${own}.helper`
+}
+
 export function isOrcaAttributedPrompt(event: TccPromptEvent): boolean {
-  return (
-    ORCA_RESPONSIBLE_IDENTIFIERS.has(event.responsibleIdentifier) &&
-    WATCHED_SERVICES.has(event.service)
-  )
+  return isOwnIdentifier(event.responsibleIdentifier) && WATCHED_SERVICES.has(event.service)
 }
 
 export type TccPromptWatchOptions = {

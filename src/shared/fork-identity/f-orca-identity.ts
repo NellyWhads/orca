@@ -10,6 +10,14 @@ const FORK_HOME_STATE_DIR_NAME = '.orca-nellywhads'
 /** Preferred mobile-pairing port, clear of Orca's 6768 and the local flavor apps' 6850 and 6890. */
 export const FORK_WS_PORT = 6930
 
+/** Bundle id of the app itself. Keep in sync with FORK_APP_ID in config/fork-identity/f-orca-identity.cjs. */
+const FORK_APP_BUNDLE_ID = 'local.nellywhads.orca'
+
+/** The app's own id, so macOS settings and prompts are never read from the official Orca's. */
+export function macAppBundleId(upstreamId: string): string {
+  return isForkIdentityActive() ? FORK_APP_BUNDLE_ID : upstreamId
+}
+
 /** Bundle id of this build's computer-use helper, so macOS privacy grants never merge with Orca's. */
 export const FORK_COMPUTER_USE_BUNDLE_ID = 'local.nellywhads.orca.computer-use'
 
