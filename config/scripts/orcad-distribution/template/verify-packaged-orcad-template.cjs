@@ -29,6 +29,8 @@ const {
   pinnedNodeRuntimeAsset
 } = require('../../../../src/shared/node-runtime/node-runtime-pin.ts')
 
+const { packagedServerTemplateTargets } = require('../../../fork-identity/f-orca-identity.cjs')
+
 const SHA256_PATTERN = /^[a-f0-9]{64}$/
 const BROWSER_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 const TEMPLATE_SCHEMA_VERSION = 3
@@ -268,8 +270,8 @@ function verifyTarget(resourcesDir, templateDir, target, value, schemaVersion, s
   requireExactNames(listFiles(targetDir), inventory, `${target} file inventory`)
 }
 
-/** `targets` narrows the inventory for a CI-only partial template; packaging checks them all. */
-function verifyPackagedOrcadTemplate(resourcesDir, targets = ORCAD_TEMPLATE_TARGETS) {
+/** `targets` narrows the inventory for a CI-only partial template; packaging uses the fork's rule. */
+function verifyPackagedOrcadTemplate(resourcesDir, targets) {
   const templateDir = join(resourcesDir, 'orcad-template')
   const manifest = requireRecord(readManifest(templateDir), 'manifest')
   if (![TEMPLATE_SCHEMA_VERSION, 4, 5, 6].includes(manifest.schemaVersion)) {
@@ -335,7 +337,9 @@ function verifyPackagedOrcadTemplate(resourcesDir, targets = ORCAD_TEMPLATE_TARG
   const compatTargets = COMPAT_SERVER_TARGETS.filter((target) =>
     Object.hasOwn(manifestTargets, target)
   )
-  const expectedTargets = [...targets, ...compatTargets]
+  const requiredTargets =
+    targets ?? packagedServerTemplateTargets(ORCAD_TEMPLATE_TARGETS, Object.keys(manifestTargets))
+  const expectedTargets = [...requiredTargets, ...compatTargets]
   requireExactNames(Object.keys(manifestTargets), expectedTargets, 'target manifest inventory')
   requireExactNames(
     readdirSync(join(templateDir, ORCAD_TEMPLATE_TARGETS_DIR)),

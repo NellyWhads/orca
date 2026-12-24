@@ -71,6 +71,8 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     {
       env: {
         ...process.env,
+        // F-Orca without the server template cannot set up any SSH host; 0 builds one anyway.
+        ORCA_REQUIRE_ORCAD_TEMPLATE: process.env.ORCA_REQUIRE_ORCAD_TEMPLATE ?? '1',
         ORCA_BUILD_COMMIT: process.env.ORCA_BUILD_COMMIT?.trim() || identity.commit,
         ORCA_LOCAL_BUILD_VERSION: version
       },

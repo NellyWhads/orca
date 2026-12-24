@@ -65,7 +65,7 @@ function assertOrcadTemplateBuilt(
   if (isOrcadTemplateRequired(env) && !existsSync(manifest)) {
     throw new Error(
       `ORCA_REQUIRE_ORCAD_TEMPLATE=1 but ${manifest} is missing; download the merged template ` +
-        'from the release template job, or build it with `pnpm build:orcad-template`.'
+        'from the release template job, or build it with config/fork-identity/build-linux-server-template.sh.'
     )
   }
 }
