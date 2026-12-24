@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { observePiCommandOutput, piCommandOutput } from './rpc-command-output-feed'
+import type { PiRpcToolEvent } from './rpc-protocol'
 
-const update = (toolName: string, text: string) => ({
+const update = (toolName: string, text: string): PiRpcToolEvent => ({
   type: 'tool_execution_update',
   toolCallId: 'call_1|fc_1',
   toolName,

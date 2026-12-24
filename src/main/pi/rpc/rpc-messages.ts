@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { observePiCommandOutput } from './rpc-command-output-feed'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import type {
   AgentJournalDiffItem,
@@ -229,6 +230,7 @@ export class PiRpcMessages {
     if (!parsed.success) {
       throw new Error('Invalid Pi tool event')
     }
+    observePiCommandOutput(this, parsed.data)
     const event = parsed.data
     const previous = this.tools.get(event.toolCallId)
     const held = this.whole.get(event.toolCallId)

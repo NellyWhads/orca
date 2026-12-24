@@ -6,7 +6,6 @@ import { readCodexSessionAccountUsage } from './codex-session-account-usage'
 import { manageCodexSessionMcp } from './codex-session-mcp'
 import * as permission from '../turns/codex-structured-turn-permission'
 import { projectCodexSessionOptions } from '../catalog/codex-structured-service-tier'
-import type { AgentSessionBackgroundTaskState } from '../../../../shared/agent-session/background-tasks/agent-session-background-task-wire'
 import type { StructuredAgentSessionAdapter as SessionAdapter } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import type { CodexJournalTranslationAdmission } from '../journal/codex-structured-journal-contracts'
 import { dispatchCodexTurn } from '../turns/codex-structured-turn-start'
@@ -190,8 +189,7 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
   }
 
   /** Test-only compatibility roster; host decisions use durable child records. */
-  backgroundTaskState = (sessionId: string): AgentSessionBackgroundTaskState | null | undefined =>
-    this.sessions.get(sessionId)?.backgroundTasks.state
+  backgroundTaskState = (id: string) => this.sessions.get(id)?.backgroundTasks.state
 
   relayOpenWork = backgroundStops.codexRelayOpenWork(this.sessions)
   commandOutputs = codexCommandOutputs(this.sessions)

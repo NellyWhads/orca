@@ -1,30 +1,42 @@
 // Pi resends a running shell call's output as a rolling tail; the live views read it from the session's buffer.
 
-import { CommandOutputBuffer } from '../../native-chat/agent-session-wire/command-output/command-output-buffer'
-import type { JsonlRpcRecord } from '../../jsonl-rpc/peer'
+import {
+  bufferedCommandOutputs,
+  CommandOutputBuffer
+} from '../../native-chat/agent-session-wire/command-output/command-output-buffer'
+import type { StructuredAgentSessionCommandOutputs } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-stop'
 import { PI_LIVE_OUTPUT_TOOLS } from '../rpc-agent-definition'
 import { piToolResultText } from './rpc-messages'
-import { piRpcToolEventSchema } from './rpc-protocol'
+import type { PiRpcToolEvent } from './rpc-protocol'
 
 const buffers = new WeakMap<object, CommandOutputBuffer>()
 
-/** A session's live command output, keyed by its turns, which see every frame. */
-export function piCommandOutput(turns: object): CommandOutputBuffer {
-  let buffer = buffers.get(turns)
+/** A session's live command output, keyed by its message translator, which sees every tool frame. */
+export function piCommandOutput(owner: object): CommandOutputBuffer {
+  let buffer = buffers.get(owner)
   if (!buffer) {
     buffer = new CommandOutputBuffer()
-    buffers.set(turns, buffer)
+    buffers.set(owner, buffer)
   }
   return buffer
 }
 
-export function observePiCommandOutput(turns: object, frame: JsonlRpcRecord): void {
-  const buffer = piCommandOutput(turns)
-  const parsed = piRpcToolEventSchema.safeParse(frame)
-  if (!parsed.success || !PI_LIVE_OUTPUT_TOOLS.includes(parsed.data.toolName)) {
+/** Each live session's command output, read through its turns. */
+export function piCommandOutputs(
+  ownerOf: (sessionId: string) => object | undefined
+): StructuredAgentSessionCommandOutputs {
+  return bufferedCommandOutputs((id) => {
+    const owner = ownerOf(id)
+    return owner && piCommandOutput(owner)
+  })
+}
+
+export function observePiCommandOutput(owner: object, event: PiRpcToolEvent): void {
+  if (!PI_LIVE_OUTPUT_TOOLS.includes(event.toolName)) {
     return
   }
-  const { type, toolCallId, partialResult } = parsed.data
+  const buffer = piCommandOutput(owner)
+  const { type, toolCallId, partialResult } = event
   if (type === 'tool_execution_start') {
     buffer.start(toolCallId)
   } else if (type === 'tool_execution_end') {
