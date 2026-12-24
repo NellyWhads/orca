@@ -201,13 +201,14 @@ test.describe('live command output', () => {
     await shot(page, '21-scrolled-away')
     await scroller.evaluate((element) => element.scrollTo({ top: element.scrollHeight }))
     await expect(tail).toBeVisible()
+    // Earlier output is still shown, not restarted from an empty terminal; xterm repaints after mount.
+    await expect.poll(() => terminalText(tail), { timeout: 10_000 }).toContain('shard 1 step 1')
     const after = {
       height: await tail.evaluate((element) => element.getBoundingClientRect().height),
       text: await terminalText(tail)
     }
     await shot(page, '22-scrolled-back')
     expect(after.height).toBe(before.height)
-    // Earlier output is still shown, not restarted from an empty terminal.
     expect(after.text).toContain('shard 1 step 1')
   })
 
