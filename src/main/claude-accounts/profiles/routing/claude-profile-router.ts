@@ -218,10 +218,7 @@ export class ClaudeProfileRouter {
     }
     // Login changes since publication can change the route.
     this.writePointer()
-    let profile = this.routedProfile()
-    if (!profile) {
-      assertRoutedClaudeLaunch()
-    }
+    let profile = assertRoutedClaudeLaunch(this.routedProfile())
     while (profile) {
       const id = profile.accountId
       const error = await this.prepareManagedLaunch(profile).catch((error: unknown) => error)

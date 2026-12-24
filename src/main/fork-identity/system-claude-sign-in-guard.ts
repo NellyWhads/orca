@@ -52,10 +52,11 @@ export function refusingSystemClaudeHome(
 }
 
 /** A launch with no added account to route to runs on this Mac's own sign-in, so the fork refuses it. */
-export function assertRoutedClaudeLaunch(): void {
-  if (isForkIdentityActive()) {
+export function assertRoutedClaudeLaunch<Profile>(profile: Profile | null): Profile | null {
+  if (!profile && isForkIdentityActive()) {
     throw new Error(SYSTEM_CLAUDE_REFUSAL)
   }
+  return profile
 }
 
 const CLAUDE_PROGRAM = /^claude(?:\.exe|\.cmd)?$/i
