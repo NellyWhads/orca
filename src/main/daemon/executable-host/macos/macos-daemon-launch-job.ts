@@ -1,3 +1,4 @@
+import { macAppBundleId } from '../../../../shared/fork-identity/f-orca-identity'
 import { LOCAL_BUILD_COMPATIBILITY_CONTRACT } from '../../../../shared/remote-runtime/orcad-distribution/local-build-compatibility-contract'
 import {
   buildDaemonScriptArgs,
@@ -49,7 +50,7 @@ export function buildMacDaemonLaunchJob(
     KeepAlive: false,
     AbandonProcessGroup: true,
     // Associate plist-launched jobs with Orca for Local Network access.
-    AssociatedBundleIdentifiers: [LOCAL_BUILD_COMPATIBILITY_CONTRACT.appId],
+    AssociatedBundleIdentifiers: [macAppBundleId(LOCAL_BUILD_COMPATIBILITY_CONTRACT.appId)],
     ProcessType: 'Interactive',
     // launchd disables cloud-file downloads for jobs unless asked; shells need them like Terminal.app.
     MaterializeDatalessFiles: true,

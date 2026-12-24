@@ -54,6 +54,18 @@ describe('F-Orca helper identity', () => {
     expect(config.rpm.packageName).toBe('f-orca')
   })
 
+  it('packages a server template only when it can set up Linux x64 and arm64 SSH hosts', () => {
+    vi.stubEnv('ORCA_FORK_IDENTITY_IN_TESTS', '1')
+    const all = ['darwin-arm64', 'linux-arm64-glibc', 'linux-x64-glibc', 'win32-x64']
+    const linux = ['linux-arm64-glibc', 'linux-x64-glibc']
+    expect(packaging.packagedServerTemplateTargets(all, linux)).toEqual(linux)
+    expect(packaging.packagedServerTemplateTargets(all, ['linux-x64-glibc'])).toEqual(linux)
+    expect(packaging.packagedServerTemplateTargets(all, ['darwin-arm64'])).toEqual([
+      'darwin-arm64',
+      ...linux
+    ])
+  })
+
   it('keeps upstream names under upstream unit tests', () => {
     expect(macHelperAppName('Orca Agents')).toBe('Orca Agents')
     expect(macCliCommandName()).toBe('orca')

@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { runProcessSync } from '@orca/process-host'
 import type { ProcessResult } from '@orca/process-host/process-spec'
+import { macAppBundleId } from '../../../shared/fork-identity/f-orca-identity'
 import { writeFileAtomically } from '../../filesystem/atomic-file-publication'
 
 // Opt out of the accent picker once so terminal keys repeat (#14746); later user choices win.
@@ -51,7 +52,8 @@ export type PressAndHoldHost = {
 
 // Unpackaged Electron apps share com.github.Electron; do not change that domain.
 export function isOrcaPreferencesDomain(domain: string): boolean {
-  return domain === ORCA_BUNDLE_ID || domain.startsWith(`${ORCA_BUNDLE_ID}.`)
+  const own = macAppBundleId(ORCA_BUNDLE_ID)
+  return domain === own || domain.startsWith(`${own}.`)
 }
 
 export function readBundleIdentifierFromExecutablePath(execPath: string): string | null {

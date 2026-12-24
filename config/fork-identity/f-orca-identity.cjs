@@ -7,6 +7,7 @@
 // - bundle ids stay local.nellywhads.orca*, so macOS privacy grants and launchd items carry over;
 // - the package name stays nellywhads-orca, which names userData and the safeStorage keychain item.
 
+// Keep in sync with FORK_APP_BUNDLE_ID in the runtime module.
 const FORK_APP_ID = 'local.nellywhads.orca'
 const FORK_PRODUCT_NAME = 'F-Orca'
 // Electron names userData ("~/Library/Application Support/nellywhads-orca") and the safeStorage keychain
@@ -19,6 +20,19 @@ const FORK_MENU_BAR_BUNDLE_ID = 'local.nellywhads.orca.menu-bar'
 const FORK_LINUX_PACKAGE_NAME = 'f-orca'
 // electron-builder installs deb/rpm under /opt/<sanitized productName>.
 const FORK_LINUX_INSTALL_DIR = `/opt/${FORK_PRODUCT_NAME}`
+
+// SSH hosts F-Orca can set up; build-linux-server-template.sh builds these. A template may carry more.
+const FORK_SERVER_TEMPLATE_TARGETS = ['linux-x64-glibc', 'linux-arm64-glibc']
+
+/** The targets a packaged template must hold: the fork's plus any other it carries; all under upstream's tests. */
+function packagedServerTemplateTargets(allTargets, carriedTargets, env = process.env) {
+  if (env.VITEST === 'true' && env.ORCA_FORK_IDENTITY_IN_TESTS !== '1') {
+    return allTargets
+  }
+  return allTargets.filter(
+    (target) => FORK_SERVER_TEMPLATE_TARGETS.includes(target) || carriedTargets.includes(target)
+  )
+}
 
 /**
  * "Orca Agents" -> "F-Orca Agents". macOS names a nested app by its folder in the Accessibility and
@@ -69,5 +83,6 @@ module.exports = {
   FORK_LINUX_INSTALL_DIR,
   FORK_LINUX_PACKAGE_NAME,
   FORK_MENU_BAR_BUNDLE_ID,
-  FORK_PRODUCT_NAME
+  FORK_PRODUCT_NAME,
+  packagedServerTemplateTargets
 }
