@@ -15,6 +15,7 @@ import {
 } from '../../sign-in/claude-account-folder'
 import type { ClaudeProfileDescriptor } from '../claude-profile-paths'
 import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
+import { claudeLaunchPointer } from './claude-profile-account-choice'
 
 /** Non-blocking mismatch check for active rate-limit fetches. */
 export async function isClaudeAccountFolderMismatchedAsync(
@@ -110,4 +111,16 @@ export function claudeHostLaunchPreparation(
       wslDistro: null
     }
   }
+}
+
+/** A launch's env: its own account's pointer and home when it chose one, else the selection's. */
+export function claudeChoiceLaunchEnv(
+  router: {
+    pointerPath: string
+    routedHome(availability: 'checked', choice?: AgentAccountChoice): string | null
+  },
+  choice?: AgentAccountChoice
+): ClaudeEnvPatch {
+  const pointer = claudeLaunchPointer(router.pointerPath, choice)
+  return claudeHostLaunchEnv(pointer, router.routedHome('checked', choice))
 }

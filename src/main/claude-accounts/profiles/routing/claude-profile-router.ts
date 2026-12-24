@@ -1,6 +1,7 @@
 import { checkSavedAccounts, checkCopiedAddress } from '../setup/claude-profile-copied-address'
 import {
   claudeAccountUsagePreparation,
+  claudeChoiceLaunchEnv,
   claudeHostLaunchPreparation
 } from './claude-account-usage-preparation'
 import { claudeSystemDefaultRunsAnotherAccount } from './claude-profile-routed-home'
@@ -16,7 +17,7 @@ import {
 } from '../../../../shared/agent-accounts/claude/claude-profile-routing'
 import { claudeProfileMissing } from './claude-profile-launch-errors'
 // oxfmt-ignore
-import { claudeChoiceLaunchEnv, claudeLaunchPointer, claudeLaunchProfile, noteClaudeLaunchAccount, refusePinnedClaudePointer, type AgentAccountChoice } from './claude-profile-account-choice'
+import { claudeLaunchPointer, claudeLaunchProfile, noteClaudeLaunchAccount, refusePinnedClaudePointer, type AgentAccountChoice } from './claude-profile-account-choice'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { ClaudeManagedAccount } from '../../../../shared/agent-accounts/managed-account-types'
 import { writeFileAtomically } from '../../../filesystem/atomic-file-publication'
