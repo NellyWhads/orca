@@ -61,6 +61,8 @@ export class SelectedAccountChats {
     if (
       !record ||
       record.provider !== provider ||
+      // A pinned chat waits for its own account; a manual switch never continues it.
+      record.accountChoice !== undefined ||
       !isOwnerFiled(record.location.workspaceId) ||
       read.switchOnly ||
       read.signedOut ||

@@ -23,12 +23,13 @@ it.each([100, 1000])('bounds pending cold restarts among %i chats', async (n) =>
   }
 })
 
-function chatBatch(ids: string[], defer = new Set<string>()) {
+function chatBatch(ids: string[], defer = new Set<string>(), pinned = new Set<string>()) {
   const sends: string[] = []
   const active = new Set<string>()
   const record = (id: string) => ({
     ...hostTestRestingOptionsRecord(id),
-    providerHandleChain: HOST_TEST_RESTING_OPTIONS_CREATED_LINKS
+    providerHandleChain: HOST_TEST_RESTING_OPTIONS_CREATED_LINKS,
+    ...(pinned.has(id) ? { accountChoice: { accountId: 'a', source: 'explicit' as const } } : {})
   })
   let reads = 0
   const controller = new StructuredAgentSessionUsageLimitContinue({
@@ -111,6 +112,20 @@ it('drains untouched selections first and retries busy chats when room returns',
     await controller.tick()
     expect(selected['pending'].has('max')).toBe(false)
     expect(sends.sort()).toEqual(ids.sort())
+  } finally {
+    controller.dispose()
+  }
+})
+
+it('never lists or continues a chat pinned to its account after a manual switch', async () => {
+  const { controller, sends } = chatBatch(['free', 'pinned'], new Set(), new Set(['pinned']))
+  try {
+    expect((await controller.selected.list('codex', NOW, choice.current)).map((r) => r.id)).toEqual(
+      ['free']
+    )
+    await controller.selected.enqueue(choice)
+    await controller.tick()
+    expect(sends).toEqual(['free'])
   } finally {
     controller.dispose()
   }
