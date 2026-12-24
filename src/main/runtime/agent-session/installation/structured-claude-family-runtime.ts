@@ -1,6 +1,7 @@
 import type { ClaudeCliFlagSupport } from '../../../claude/cli-capabilities/claude-cli-flag-support'
 import {
   CLAUDE_FAMILY_PROFILE,
+  type ClaudeFamilyDeps,
   type ClaudeFamilyProfile
 } from '../../../claude/structured/claude-family-profile'
 import type { ClaudeStructuredLaunchPartDeps } from '../../../claude/structured/launch/claude-structured-launch-resolution'
@@ -12,6 +13,9 @@ type ClaudeFamilyHostDeps = Pick<
   StructuredAgentSessionRuntimeDeps,
   'resolveClaudeCommand' | 'resolveOpenClaudeCommand' | 'resolveClaudeAuthPolicy' | 'claudeCliFlags'
 >
+
+type ClaudeFamilyLaunchHostDeps = ClaudeFamilyHostDeps &
+  Pick<StructuredAgentSessionRuntimeDeps, 'nativeChatClaudeArtifactTool'>
 
 /** The host deps one Claude-family CLI runs with: its program, sign-in policy and flag support. */
 export type ClaudeFamilyAgentDeps = Pick<
@@ -46,4 +50,23 @@ export const OPENCLAUDE_FAMILY_RUNTIME: ClaudeFamilyRuntime = {
     resolveAuthPolicy: () => ({ account: 'system' }),
     cliFlags: OPENCLAUDE_CLI_FLAGS
   })
+}
+
+/** The launch inputs the CLI decides: its program, sign-in policy, flags and config writes. */
+export function claudeFamilyLaunchDeps(
+  family: ClaudeFamilyRuntime,
+  deps: ClaudeFamilyLaunchHostDeps
+): ClaudeFamilyDeps &
+  Pick<
+    ClaudeStructuredLaunchPartDeps,
+    'resolveCommand' | 'resolveAuthPolicy' | 'artifactTool' | 'cliFlags'
+  > {
+  return {
+    profile: family.profile,
+    ...family.agentDeps(deps),
+    // Orca's artifact tool writes Claude's own config; other CLIs skip it.
+    ...(family.profile.agent === 'claude' && deps.nativeChatClaudeArtifactTool
+      ? { artifactTool: deps.nativeChatClaudeArtifactTool }
+      : {})
+  }
 }

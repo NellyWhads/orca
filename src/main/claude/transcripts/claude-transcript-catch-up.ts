@@ -1,5 +1,4 @@
 import { copiedSessionId } from './claude-copied-session-id'
-import { isClaudeFamilyAgent } from '../../../shared/agent-session/lifecycle/claude-family-agents'
 import {
   nativeCopyIds,
   usableJournalHistoryOrigin,
@@ -129,7 +128,6 @@ export async function catchUpClaudeTranscript(input: {
           const covered =
             copy?.kind === 'native_copy' &&
             copy.unit === 'claude-entry' &&
-            isClaudeFamilyAgent(copy.agent) &&
             copiedSessionId(copy.providerHandle, copy.agent) === input.providerSessionId
               ? nativeCopyIds(copy)
               : undefined

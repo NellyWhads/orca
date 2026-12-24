@@ -1,4 +1,3 @@
-import type { ClaudeFamilyProfile } from './claude-family-profile'
 import type { ClaudeStatusLineRateLimits } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import type { StructuredAgentSessionChildWorkProducer } from '../../native-chat/agent-session-wire/observations/structured-agent-session-subagent-rows'
 import type { ClaudeStartupOutcome } from './startup/claude-structured-startup-outcome'
@@ -22,7 +21,7 @@ import { cancelProcessAcquisition } from '@orca/process-host/cancel-process-acqu
 import type { AgentSessionFastModeState } from '../../../shared/agent-session/agent-session-wire'
 import type { AgentChildWorkEvidence } from '../../../shared/agent-status/child-work/agent-status-child-work-evidence'
 import type { ClaudeBackgroundTaskTracker } from '../background-tasks/claude-background-task-tracker'
-import type * as CommandOutput from './claude-structured-command-output'
+import type * as Family from './claude-family-session-fields'
 import type { ClaudeChildWorkDecoder } from '../child-work/claude-child-work-decoder'
 import type { ClaudeSlashCommandCatalog } from '../command-catalog/claude-slash-command-catalog'
 import type { ClaudeAtRestCommandCatalog } from '../command-catalog/claude-at-rest-commands'
@@ -52,9 +51,7 @@ export type ClaudeAutoUnsettled =
   | { kind: 'time'; retryAt: number }
   | { kind: 'model'; model: string | undefined }
   | { kind: 'fast-mode'; fastMode: string | undefined }
-export type ClaudeStructuredSessionAdapterDeps = CommandOutput.ClaudeCommandOutputDeps & {
-  /** The CLI this adapter drives; absent drives Claude. */
-  profile?: ClaudeFamilyProfile
+export type ClaudeStructuredSessionAdapterDeps = Family.ClaudeFamilyAdapterDeps & {
   namingInputs?: (record: AgentSessionRecord) => Promise<ClaudeNamingInputs>
   namingRecord?: (sessionId: string) => AgentSessionRecord | null | undefined
   atRestCommands?: ClaudeAtRestCommandCatalog
@@ -99,7 +96,7 @@ export type ClaudeStructuredSessionAdapterDeps = CommandOutput.ClaudeCommandOutp
   }) => Promise<void>
 }
 
-export type ClaudeSession = CommandOutput.ClaudeCommandOutputSession & {
+export type ClaudeSession = Family.ClaudeFamilySessionFields & {
   historyCatchUp?: AbortController
   connection: ClaudeStreamJsonConnection
   providerSessionId: string
@@ -221,8 +218,6 @@ export type ClaudeSession = CommandOutput.ClaudeCommandOutputSession & {
   events: StructuredAgentSessionEventSink | undefined
   delivery: ClaudeJournalBoundDelivery
   unbindReadingControl?: () => void
-  /** The models initialize named, kept when the profile lists them instead of Claude's aliases. */
-  initializeModels?: readonly unknown[] | null
   /** Provider identity and initialize proof retained for the host-awaited open. */
   link: AgentSessionProviderHandleLink
   /** True when Claude routes through a custom endpoint, 3P provider, or external credential. */
