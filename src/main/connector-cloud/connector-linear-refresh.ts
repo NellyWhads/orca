@@ -1,6 +1,7 @@
 import { access } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { orcaHomeStateDirName } from '../../shared/fork-identity/nellywhads-orca-identity'
 
 const LINEAR_CREDENTIAL_FILES = ['linear-workspaces.json', 'linear-tokens', 'linear-token.enc']
 
@@ -13,7 +14,7 @@ export async function refreshLinearLoginsIfPresent(isActive: () => boolean): Pro
   if (!isActive()) {
     return
   }
-  const orcaDir = join(homedir(), '.orca')
+  const orcaDir = join(homedir(), orcaHomeStateDirName())
   const probes = await Promise.all(
     LINEAR_CREDENTIAL_FILES.map((name) =>
       access(join(orcaDir, name)).then(

@@ -14,7 +14,7 @@ import {
   type ClaudeAccountUsage
 } from './selection/claude-account-selection'
 import { runClaudeCommandProcess } from './sign-in/claude-command-process'
-import { systemClaudeCommandHomeRefusal } from '../fork-identity/system-claude-sign-in-guard'
+import { refusingSystemClaudeHome } from '../fork-identity/system-claude-sign-in-guard'
 import { runClaudeLoginSession } from './sign-in/claude-login-session'
 import { runClaudePastedCodeLogin } from './sign-in/claude-pasted-code-login'
 import type { HostAccountSignInChannel } from '../../shared/agent-accounts/host-account-sign-in-types'
@@ -63,7 +63,7 @@ export class ClaudeAccountService {
       Pick<ClaudeRuntimeAuthService, 'getRuntimeConfigDir'> & {
         router: Pick<ClaudeRuntimeAuthService['router'], 'userHome' | 'systemDefaultLoginAsync'>
       },
-    private readonly runLoginCommand = runClaudeCommandProcess
+    private readonly runLoginCommand = refusingSystemClaudeHome(runClaudeCommandProcess)
   ) {
     this.mutations = new HostAccountMutationQueue('claude', store, (id) =>
       runtimeAuth.router.coveredBySystemDefault(id)
@@ -85,10 +85,6 @@ export class ClaudeAccountService {
     timeoutMs,
     options
   ) => {
-    const refusal = systemClaudeCommandHomeRefusal(config)
-    if (refusal) {
-      return Promise.reject(refusal)
-    }
     const { httpProxyUrl, httpProxyBypassRules } = this.store.getSettings()
     return this.runLoginCommand(args, config, timeoutMs, {
       ...options,

@@ -4,6 +4,7 @@
 import { basename, resolve, sep } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { isForkIdentityActive } from '../../shared/fork-identity/nellywhads-orca-identity'
+import type { runClaudeCommandProcess } from '../claude-accounts/sign-in/claude-command-process'
 
 export const SYSTEM_CLAUDE_REFUSAL =
   'This build uses Claude only through a Claude account added in Settings › Accounts, never this ' +
@@ -38,6 +39,16 @@ export function systemClaudeCommandHomeRefusal(home: {
   wslDistro: string | null
 }): Error | null {
   return home.wslDistro === null ? systemClaudePathRefusal(home.windowsPath) : null
+}
+
+/** `run`, refusing first for a command home that is not an added account's. */
+export function refusingSystemClaudeHome(
+  run: typeof runClaudeCommandProcess
+): typeof runClaudeCommandProcess {
+  return (args, config, ...rest) => {
+    const refusal = systemClaudeCommandHomeRefusal(config)
+    return refusal ? Promise.reject(refusal) : run(args, config, ...rest)
+  }
 }
 
 /** A launch with no added account to route to runs on this Mac's own sign-in, so the fork refuses it. */
