@@ -2,10 +2,8 @@ import { isAgentSessionId } from '../identity/agent-session-id'
 import { isOptionalUsageLimitContinueCancel } from './stopping/agent-session-usage-limit-continue'
 import type { AgentAccountChoice } from '../../agent-accounts/agent-account-choice'
 import type { AgentSessionDeathEvidence } from './leases/agent-session-death-evidence'
-import {
-  isAgentSessionRewindRecord,
-  type AgentSessionRewindRecord
-} from './rewind/agent-session-rewind'
+// oxfmt-ignore
+import { isAgentSessionRewindRecord, type AgentSessionRewindRecord } from './rewind/agent-session-rewind'
 import { isAgentSessionLaunchArgs } from './records/agent-session-launch-args'
 import {
   hasValidOptionalConversationNamingFields,

@@ -1,7 +1,7 @@
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
 /** Create PTY worktrees agent-first; structured workers create sessions afterwards without startup agents. Setup/default tabs/lineage stay identical. */
 
-import { workerAccountStartupEnv, type AgentAccountChoice } from '../launch/worker-account-choice'
+import { workerStartupLaunch, type AgentAccountChoice } from '../launch/worker-account-choice'
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
 import { suggestCreatureNameForPaths } from '../../../../../../../../shared/worktree/naming/worktree-name-suggestion'
@@ -211,8 +211,7 @@ export async function createWorkerWorktree(args: {
           startupSuppressUpdatePrompt: true,
           ...(args.startupPrompt ? { startupPrompt: args.startupPrompt } : {}),
           ...(args.onStartupPromptCarry ? { onStartupPromptCarry: args.onStartupPromptCarry } : {}),
-          ...(args.launchPreferences ? { startupLaunchPreferences: args.launchPreferences } : {}),
-          ...workerAccountStartupEnv(args.accountChoice)
+          ...workerStartupLaunch(args)
         }
       : {}),
     activate: false,

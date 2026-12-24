@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../../../../../shared/schema/lazy-zod-schema'
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
+import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import {
   claudeAccountRequestEnv,
   type AgentAccountChoice,
@@ -231,9 +232,17 @@ export function refuseLocalOnlyWorkerStartFlagsWithOn(params: {
   }
 }
 
-/** The startup env that runs a new worktree's agent terminal on the worker's account. */
-export function workerAccountStartupEnv(choice: AgentAccountChoice | undefined): {
+/** A new worktree's agent terminal launch: its preferences, run on the worker's account. */
+export function workerStartupLaunch(args: {
+  launchPreferences?: AgentLaunchPreferences
+  accountChoice?: AgentAccountChoice
+}): {
+  startupLaunchPreferences?: AgentLaunchPreferences
   startupAccountEnv?: Record<string, string>
 } {
-  return choice ? { startupAccountEnv: claudeAccountRequestEnv(choice) } : {}
+  const { launchPreferences, accountChoice } = args
+  return {
+    ...(launchPreferences ? { startupLaunchPreferences: launchPreferences } : {}),
+    ...(accountChoice ? { startupAccountEnv: claudeAccountRequestEnv(accountChoice) } : {})
+  }
 }

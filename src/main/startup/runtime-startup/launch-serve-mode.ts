@@ -58,7 +58,8 @@ export async function launchServeMode(
     runtime,
     prepareCodexRuntimeHomeForLaunch,
     () => state.store!.getSettings(),
-    (target, choice) => state.core.claudeRuntimeAuth!.prepareForClaudeLaunch(target, undefined, choice),
+    (target, choice) =>
+      state.core.claudeRuntimeAuth!.prepareForClaudeLaunch(target, undefined, choice),
     state.store!,
     prepareCodexSessionResumeForLaunch,
     { onCodexHomePtySpawned: handleCodexHomePtySpawned, onPtyExit: handlePtyExit }

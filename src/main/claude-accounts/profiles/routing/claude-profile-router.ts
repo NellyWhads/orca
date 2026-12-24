@@ -1,7 +1,6 @@
 import { checkSavedAccounts, checkCopiedAddress } from '../setup/claude-profile-copied-address'
 import {
   claudeAccountUsagePreparation,
-  claudeHostLaunchEnv,
   claudeHostLaunchPreparation
 } from './claude-account-usage-preparation'
 import { claudeSystemDefaultRunsAnotherAccount } from './claude-profile-routed-home'
@@ -16,9 +15,8 @@ import {
   CLAUDE_USER_CONFIG_DIR_ENV
 } from '../../../../shared/agent-accounts/claude/claude-profile-routing'
 import { claudeProfileMissing } from './claude-profile-launch-errors'
-import type { AgentAccountChoice } from '../../../../shared/agent-accounts/agent-account-choice'
 // oxfmt-ignore
-import { claudeLaunchPointer, claudeLaunchProfile, noteClaudeLaunchAccount, refusePinnedClaudePointer } from './claude-profile-account-choice'
+import { claudeChoiceLaunchEnv, claudeLaunchPointer, claudeLaunchProfile, noteClaudeLaunchAccount, refusePinnedClaudePointer, type AgentAccountChoice } from './claude-profile-account-choice'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { ClaudeManagedAccount } from '../../../../shared/agent-accounts/managed-account-types'
 import { writeFileAtomically } from '../../../filesystem/atomic-file-publication'
@@ -296,8 +294,7 @@ export class ClaudeProfileRouter {
   }
 
   launchEnv(choice?: AgentAccountChoice): ClaudeEnvPatch {
-    const pointer = claudeLaunchPointer(this.pointerPath, choice)
-    return claudeHostLaunchEnv(pointer, this.routedHome('checked', choice))
+    return claudeChoiceLaunchEnv(this, choice)
   }
 
   /** A broken account selection must not prevent opening a terminal. */

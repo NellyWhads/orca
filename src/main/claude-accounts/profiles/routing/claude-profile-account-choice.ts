@@ -10,6 +10,10 @@ import type { ClaudeProfileDescriptor } from '../claude-profile-paths'
 import { claudeAccountRemoved } from './claude-profile-launch-errors'
 import { isForkIdentityActive } from '../../../../shared/fork-identity/f-orca-identity'
 import { assertRoutedClaudeLaunch } from '../../../fork-identity/system-claude-sign-in-guard'
+import type { ClaudeEnvPatch } from '../../runtime-auth/environment'
+import { claudeHostLaunchEnv } from './claude-account-usage-preparation'
+
+export type { AgentAccountChoice }
 
 /** Never a path, so the shell function refuses to launch rather than run another account. */
 const REMOVED_ACCOUNT_POINTER = 'account-removed'
@@ -50,6 +54,18 @@ export function pinnedClaudePointerPath(selectedPointer: string, accountId: stri
 
 export function claudeLaunchPointer(selectedPointer: string, choice?: AgentAccountChoice): string {
   return choice ? pinnedClaudePointerPath(selectedPointer, choice.accountId) : selectedPointer
+}
+
+/** A launch's env: its own account's pointer and home when it chose one, else the selection's. */
+export function claudeChoiceLaunchEnv(
+  router: {
+    pointerPath: string
+    routedHome(availability: 'checked', choice?: AgentAccountChoice): string | null
+  },
+  choice?: AgentAccountChoice
+): ClaudeEnvPatch {
+  const pointer = claudeLaunchPointer(router.pointerPath, choice)
+  return claudeHostLaunchEnv(pointer, router.routedHome('checked', choice))
 }
 
 /** Resolves, logs and returns a launch's account, pointing a pinned terminal at it before it can

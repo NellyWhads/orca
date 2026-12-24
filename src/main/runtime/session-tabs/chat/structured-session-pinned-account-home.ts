@@ -5,6 +5,31 @@ import {
 } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { CLAUDE_STRUCTURED_AGENT } from '../../../claude/structured/claude-structured-agent-definition'
+import { OrcaRuntimeWithStructuredSessionAccountHome as AccountHomeRuntime } from './structured-session-account-home'
+
+type Prepare = AccountHomeRuntime['prepareStructuredAgentLaunchAccountHome']
+
+/** A pinned Claude chat reads and starts on its own account; everything else stays upstream's. */
+export abstract class OrcaRuntimeWithPinnedAccountHome extends AccountHomeRuntime {
+  override async resolveStructuredAgentLaunchAccountHome(
+    record: AgentSessionRecord,
+    purpose: 'read' | 'identity' = 'read'
+  ): Promise<AgentSessionAccountHome | null> {
+    const pinned = await pinnedClaudeLaunchAccountHome(record, purpose)
+    return pinned !== undefined
+      ? pinned
+      : super.resolveStructuredAgentLaunchAccountHome(record, purpose)
+  }
+
+  /** A named target account decides over the pin. */
+  override async prepareStructuredAgentLaunchAccountHome(
+    ...args: Parameters<Prepare>
+  ): Promise<Awaited<ReturnType<Prepare>>> {
+    const [record, , , targetAccount] = args
+    const pinned = targetAccount ? undefined : await pinnedClaudeLaunchAccountHome(record, 'launch')
+    return pinned !== undefined ? pinned : super.prepareStructuredAgentLaunchAccountHome(...args)
+  }
+}
 
 /**
  * The home a pinned Claude chat launches under, whatever is selected: its kept agent, usage-limit
