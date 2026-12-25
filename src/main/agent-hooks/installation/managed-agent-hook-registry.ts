@@ -1,4 +1,3 @@
-import { ownsUserWideAgentHooks } from '../../../shared/fork-identity/f-orca-identity'
 import { errorStatus } from './managed-agent-hook-status-report'
 import { codebuddyHookService } from '../../codebuddy/hook-service'
 import { qwenCodeHookService } from '../../qwen-code/hook-service'
@@ -66,11 +65,7 @@ export type ManagedAgentHookStatusReader = readonly [
   () => AgentHookInstallStatus | Promise<AgentHookInstallStatus>
 ]
 
-// Empty in F-Orca, which leaves user-wide agent files to the official Orca.
-const userWide = <T>(entries: readonly T[]): readonly T[] =>
-  ownsUserWideAgentHooks() ? entries : []
-
-export const MANAGED_AGENT_HOOK_INSTALLERS: readonly ManagedAgentHookInstaller[] = userWide([
+export const MANAGED_AGENT_HOOK_INSTALLERS: readonly ManagedAgentHookInstaller[] = [
   ['claude', (options) => claudeHookService.install({ claudeVersion: options?.cliVersion })],
   ['openclaude', () => openClaudeHookService.install()],
   ['codex', () => codexHookService.reconcileHooks()],
@@ -94,35 +89,34 @@ export const MANAGED_AGENT_HOOK_INSTALLERS: readonly ManagedAgentHookInstaller[]
   ['dsh', () => dshHookService.install()],
   ['jcode', () => jcodeHookService.install()],
   ['kiro', () => kiroHookService.install()]
-])
+]
 
 // Refresh shared launchers even after CLI removal; Amp/Hermes manage provider-native plugins separately.
-export const MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS: readonly ManagedAgentHookScriptRefresher[] =
-  userWide([
-    ['claude', () => claudeHookService.refreshManagedScripts()],
-    ['openclaude', () => openClaudeHookService.refreshManagedScripts()],
-    ['codex', () => codexHookService.refreshManagedScripts()],
-    ['gemini', () => geminiHookService.refreshManagedScripts()],
-    ['qoder', () => qoderHookService.refreshManagedScripts()],
-    ['qoder-cn', () => qoderCnHookService.refreshManagedScripts()],
-    ['qwen-code', () => qwenCodeHookService.refreshManagedScripts()],
-    ['codebuddy', () => codebuddyHookService.refreshManagedScripts()],
-    ['antigravity', (options) => antigravityHookService.refreshManagedScripts(options)],
-    ['cursor', () => cursorHookService.refreshManagedScripts()],
-    ['droid', () => droidHookService.refreshManagedScripts()],
-    ['command-code', () => commandCodeHookService.refreshManagedScripts()],
-    ['grok', () => grokHookService.refreshManagedScripts()],
-    ['copilot', () => copilotHookService.refreshManagedScripts()],
-    ['devin', () => devinHookService.refreshManagedScripts()],
-    ['kimi', () => kimiHookService.refreshManagedScripts()],
-    ['muse', () => museHookService.refreshManagedScripts()],
-    ['zcode', () => zcodeHookService.refreshManagedScripts()],
-    ['dsh', () => dshHookService.refreshManagedScripts()],
-    ['jcode', () => jcodeHookService.refreshManagedScripts()],
-    ['kiro', () => kiroHookService.refreshManagedScripts()]
-  ])
+export const MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS: readonly ManagedAgentHookScriptRefresher[] = [
+  ['claude', () => claudeHookService.refreshManagedScripts()],
+  ['openclaude', () => openClaudeHookService.refreshManagedScripts()],
+  ['codex', () => codexHookService.refreshManagedScripts()],
+  ['gemini', () => geminiHookService.refreshManagedScripts()],
+  ['qoder', () => qoderHookService.refreshManagedScripts()],
+  ['qoder-cn', () => qoderCnHookService.refreshManagedScripts()],
+  ['qwen-code', () => qwenCodeHookService.refreshManagedScripts()],
+  ['codebuddy', () => codebuddyHookService.refreshManagedScripts()],
+  ['antigravity', (options) => antigravityHookService.refreshManagedScripts(options)],
+  ['cursor', () => cursorHookService.refreshManagedScripts()],
+  ['droid', () => droidHookService.refreshManagedScripts()],
+  ['command-code', () => commandCodeHookService.refreshManagedScripts()],
+  ['grok', () => grokHookService.refreshManagedScripts()],
+  ['copilot', () => copilotHookService.refreshManagedScripts()],
+  ['devin', () => devinHookService.refreshManagedScripts()],
+  ['kimi', () => kimiHookService.refreshManagedScripts()],
+  ['muse', () => museHookService.refreshManagedScripts()],
+  ['zcode', () => zcodeHookService.refreshManagedScripts()],
+  ['dsh', () => dshHookService.refreshManagedScripts()],
+  ['jcode', () => jcodeHookService.refreshManagedScripts()],
+  ['kiro', () => kiroHookService.refreshManagedScripts()]
+]
 
-export const MANAGED_AGENT_HOOK_REMOVERS: readonly ManagedAgentHookRemover[] = userWide([
+export const MANAGED_AGENT_HOOK_REMOVERS: readonly ManagedAgentHookRemover[] = [
   ['claude', () => claudeHookService.remove()],
   ['openclaude', () => openClaudeHookService.remove()],
   ['codex', () => codexHookService.remove()],
@@ -146,11 +140,11 @@ export const MANAGED_AGENT_HOOK_REMOVERS: readonly ManagedAgentHookRemover[] = u
   ['dsh', () => dshHookService.remove()],
   ['jcode', () => jcodeHookService.remove()],
   ['kiro', () => kiroHookService.remove()]
-])
+]
 
-export const MANAGED_AGENT_HOOK_ASYNC_REMOVERS: readonly ManagedAgentHookAsyncRemover[] = userWide([
+export const MANAGED_AGENT_HOOK_ASYNC_REMOVERS: readonly ManagedAgentHookAsyncRemover[] = [
   ['grok', () => grokHookService.removeAsync()]
-])
+]
 
 export const MANAGED_AGENT_HOOK_STATUS_READERS: readonly ManagedAgentHookStatusReader[] = [
   ['claude', () => claudeHookService.getStatus()],

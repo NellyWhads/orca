@@ -1,3 +1,4 @@
+import { leavesUserAgentFile } from '../../fork-identity/shared-agent-file'
 import { serializeClaudeAgentViewConfig } from './agent-view-config-lock'
 import {
   ownership,
@@ -62,6 +63,9 @@ export function installClaudeAgentView(configPath: string): boolean {
 }
 
 export function removeClaudeAgentView(configPath: string): void {
+  if (leavesUserAgentFile(configPath)) {
+    return
+  }
   const configDir = dirname(configPath)
   const root = join(configDir, 'skills', CLAUDE_AGENT_VIEW_PLUGIN)
   const legacy = readHooksJson(join(root, '.claude-plugin', 'orca-managed.json'))
@@ -99,6 +103,9 @@ function retirementMarker(
 }
 
 export function refreshClaudeAgentView(configPath: string): Promise<void> {
+  if (leavesUserAgentFile(configPath)) {
+    return Promise.resolve()
+  }
   return serializeClaudeAgentViewConfig(configPath, () => retireLegacyClaudeAgentView(configPath))
 }
 

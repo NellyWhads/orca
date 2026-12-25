@@ -42,9 +42,8 @@ const INSIDE_USER_CONTENT = [
   'src/shared/file-import/drop-staging-ignore.ts'
 ]
 
-// User-wide hook files, which F-Orca never writes (ownsUserWideAgentHooks) or which are Windows only.
-const HOOK_FILES_F_ORCA_NEVER_WRITES = [
-  'src/main/agent-hooks/installation/commands/runtime-home-hook-command.ts',
+// Hook scripts for WSL guests and Windows, which F-Orca has no build for.
+const WINDOWS_ONLY_HOOK_FILES = [
   'src/main/antigravity/remote-hook-install.ts',
   'src/main/antigravity/tui-state-settings.ts',
   'src/main/claude/hook-service.ts',
@@ -73,7 +72,7 @@ const HOOK_FILES_F_ORCA_NEVER_WRITES = [
 
 const REVIEWED = new Set([
   ...INSIDE_USER_CONTENT,
-  ...HOOK_FILES_F_ORCA_NEVER_WRITES,
+  ...WINDOWS_ONLY_HOOK_FILES,
   // The names themselves.
   'src/shared/fork-identity/f-orca-identity.ts',
   // Passed through separateOrcaName, or behind isForkIdentityActive.
@@ -81,6 +80,9 @@ const REVIEWED = new Set([
   'src/main/cli/launchers/linux-bare-orca-dispatcher.ts',
   'src/main/orcad/browser-providers/orcad-browser-provider.ts',
   'src/shared/remote-runtime/serve-supervisor/serve-bundle-coordination.ts',
+  // Looks for the official Orca's hooks, and never changes them.
+  'src/main/fork-identity/official-agent-hooks.ts',
+  'src/main/fork-identity/shared-agent-file.ts',
   // Recognizes only: the official default profile, whose settings live in ~/.orca; F-Orca's never match.
   'src/main/settings-file/settings-file-path.ts',
   'src/main/uninstall/orca-install-identity.ts',

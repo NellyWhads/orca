@@ -1,4 +1,3 @@
-import { isForkIdentityActive } from '../fork-identity/f-orca-identity'
 import type { GlobalSettings } from './global-settings-types'
 import { DEFAULT_EXPERIMENTAL_SETTINGS } from './default-experimental-settings'
 import { DEFAULT_LINK_OPENING_SETTINGS } from './default-link-opening-settings'
@@ -262,8 +261,7 @@ export function buildDefaultSettings(args: {
     agentYoloDefaultsMigrated: true,
     agentPermissionDefault: 'full-access',
     agentPermissionOverrides: {},
-    // Fork identity: never write hooks into agent homes the installed Orca manages.
-    agentStatusHooksEnabled: !isForkIdentityActive(),
+    agentStatusHooksEnabled: true,
     claudeSubagentNavigationEnabled: true,
     agentWorkspaceTrustEnabled: true,
     agentWorkspaceTrustExistingReposMigrated: true,

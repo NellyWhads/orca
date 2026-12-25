@@ -1,4 +1,7 @@
-import { orcaHomeStateDirName } from '../../../../shared/fork-identity/f-orca-identity'
+import {
+  hookEntryStateDirs,
+  mayChangeHookScriptEntry
+} from '../../../fork-identity/official-agent-hooks'
 import { COPILOT_EVENTS } from '../../../copilot/copilot-managed-hook-definitions'
 import { WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME } from './windows-native-hook-executable'
 import { isOrcaPosixCondition, unquoteSinglePosixToken } from './posix-condition-clauses'
@@ -55,7 +58,7 @@ export function isManagedScriptPathValue(
 ): boolean {
   const normalized = pathValue.replaceAll('\\', '/')
   const match = normalized.match(/(?:^|\/)agent-hooks\/([^/]+)$/)
-  return match !== null && scriptNames.has(match[1])
+  return match !== null && scriptNames.has(match[1]) && mayChangeHookScriptEntry(normalized)
 }
 
 function isManagedScriptPath(rawPath: string, scriptNames: ReadonlySet<string>): boolean {
@@ -214,14 +217,19 @@ function isManagedPosixWrapperCommand(command: string, deps: PowerShellOwnership
   const runtimeHome = parseOrcaRuntimeHomeCommand(rest)
   if (runtimeHome) {
     const [missing, winScript, psInv, psFb, winFb, posix, scriptBase] = runtimeHome
-    const exactPosixOperand = `"\${HOME-}/${orcaHomeStateDirName()}/agent-hooks/${scriptBase}.sh"`
     return (
       isOrcaRuntimeHomeFallback(missing) &&
       isManagedScriptPath(winScript, deps.scriptNames) &&
       isManagedPowerShellEncodedCommand(psInv, deps) &&
       isOrcaPosixFallback(psFb) &&
       isOrcaPosixFallback(winFb) &&
-      isManagedPosixIfWrapper(posix, deps.scriptNames, exactPosixOperand)
+      hookEntryStateDirs().some((dir) =>
+        isManagedPosixIfWrapper(
+          posix,
+          deps.scriptNames,
+          `"\${HOME-}/${dir}/agent-hooks/${scriptBase}.sh"`
+        )
+      )
     )
   }
   return isManagedPosixIfWrapper(rest, deps.scriptNames)

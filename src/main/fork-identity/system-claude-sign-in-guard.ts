@@ -1,7 +1,7 @@
 // FORK-ONLY (NellyWhads/orca fork-main), never upstream: this build runs Claude, and asks Anthropic
 // anything, only on a Claude account added in Settings. It never starts a `claude` process on, sends a
 // request for, or writes the config of this Mac's own Claude sign-in (~/.claude, ~/.claude.json).
-import { basename, resolve, sep } from 'node:path'
+import { basename, join, resolve, sep } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { isForkIdentityActive } from '../../shared/fork-identity/f-orca-identity'
 import type { runClaudeCommandProcess } from '../claude-accounts/sign-in/claude-command-process'
@@ -77,6 +77,14 @@ export function refusesSystemClaudeProcess(
   env: Record<string, string | undefined>
 ): boolean {
   return isClaudeCodeProgram(command, args) && refusesSystemClaudePath(env.CLAUDE_CONFIG_DIR)
+}
+
+/** Points `claude --version` at an empty folder of ours, so it can't read this machine's own sign-in. */
+export function withoutSystemClaudeSignIn(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const root = managedClaudeHomesRoot()
+  return root && refusesSystemClaudePath(env.CLAUDE_CONFIG_DIR)
+    ? { ...env, CLAUDE_CONFIG_DIR: join(root, '.version-check') }
+    : env
 }
 
 export function assertNoSystemClaudeProcess(

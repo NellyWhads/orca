@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type * as Os from 'node:os'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 // @orca-isolated-worker: names are module constants, so the identity must be on before anything loads.
@@ -71,28 +71,76 @@ it('lists only its own systemd services, so an uninstall never stops the officia
   ])
 })
 
-it('leaves the official Orca hook entries in user-wide agent files alone', async () => {
-  const settings = join(home.path, '.claude', 'settings.json')
-  const official = `${JSON.stringify({
-    hooks: {
-      Stop: [
-        {
-          hooks: [
-            { type: 'command', command: `/bin/sh ${home.path}/.orca/agent-hooks/claude-hook.sh` }
-          ]
-        }
-      ]
-    }
-  })}\n`
-  mkdirSync(join(home.path, '.claude'))
-  writeFileSync(settings, official)
-  await installManagedAgentHooks(null, { agents: ['claude'], skipCliCheck: true })
-  await removeManagedAgentHooks({ agents: ['claude'] })
-  expect(readFileSync(settings, 'utf8')).toBe(official)
-  expect(readdirSync(join(home.path, '.claude'))).toEqual(['settings.json'])
+const HOOKED = [
+  { agent: 'claude', file: '.claude/settings.json', script: 'claude-hook.sh', event: 'Stop' },
+  { agent: 'cursor', file: '.cursor/hooks.json', script: 'cursor-hook.sh', event: 'stop' }
+] as const
+
+function writeOfficialEntry({ file, script, event }: (typeof HOOKED)[number]): string {
+  const command = `/bin/sh ${home.path}/.orca/agent-hooks/${script}`
+  const entry = file.startsWith('.claude') ? { hooks: [{ type: 'command', command }] } : { command }
+  const text = `${JSON.stringify({ hooks: { [event]: [entry] } })}\n`
+  mkdirSync(dirname(join(home.path, file)), { recursive: true })
+  writeFileSync(join(home.path, file), text)
+  return text
+}
+
+it.each(HOOKED)('hooks $agent only where the official Orca does not', async (target) => {
+  const path = join(home.path, target.file)
+  const read = (): string => readFileSync(path, 'utf8')
+  const officialScript = join(home.path, '.orca', 'agent-hooks', target.script)
+  const install = () =>
+    installManagedAgentHooks(null, { agents: [target.agent], skipCliCheck: true })
+  const ownEntries = () => read().split(`/.orca-nellywhads/agent-hooks/${target.script}`).length - 1
+
+  mkdirSync(dirname(officialScript), { recursive: true })
+  writeFileSync(officialScript, '')
+  const official = writeOfficialEntry(target)
+  await install()
+  await removeManagedAgentHooks({ agents: [target.agent] })
+  expect(read()).toBe(official)
+
+  // Its script is gone, so the entry does nothing: F-Orca adds its own beside it, once.
+  rmSync(officialScript)
+  await install()
+  const installed = ownEntries()
+  expect(installed).toBeGreaterThan(0)
+  await install()
+  expect(ownEntries()).toBe(installed)
+  expect(read()).toContain(`${home.path}/.orca/agent-hooks/${target.script}`)
+
+  await removeManagedAgentHooks({ agents: [target.agent] })
+  expect(ownEntries()).toBe(0)
+  expect(JSON.parse(read()).hooks).toEqual(JSON.parse(official).hooks)
+
+  // The official Orca arrives later: its entry works again, so F-Orca takes its own away.
+  await install()
+  writeFileSync(officialScript, '')
+  await install()
+  expect(read()).not.toContain('.orca-nellywhads')
+  expect(JSON.parse(read()).hooks).toEqual(JSON.parse(official).hooks)
+})
+
+it('adds its Kimi hooks beside a dead official block and takes only its own away', async () => {
+  const path = join(home.path, '.kimi-code', 'config.toml')
+  const script = join(home.path, '.orca', 'agent-hooks', 'kimi-hook.sh')
+  const block = [
+    '# >>> orca-managed-kimi-hooks (managed by Orca; do not edit) >>>',
+    `[[hooks]]\nevent = "Stop"\ncommand = "/bin/sh '${script}'"\ntimeout = 10`,
+    '# <<< orca-managed-kimi-hooks <<<\n'
+  ].join('\n')
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, block)
+  await installManagedAgentHooks(null, { agents: ['kimi'], skipCliCheck: true })
+  expect(readFileSync(path, 'utf8')).toContain('.orca-nellywhads/agent-hooks/kimi-hook.sh')
+  expect(readFileSync(path, 'utf8').startsWith(block.trimEnd())).toBe(true)
+  await removeManagedAgentHooks({ agents: ['kimi'] })
+  expect(readFileSync(path, 'utf8')).toBe(block)
 })
 
 it('leaves the official Orca Claude shortcut in place when its own is off', async () => {
+  mkdirSync(join(home.path, '.orca', 'agent-hooks'), { recursive: true })
+  mkdirSync(join(home.path, '.claude'), { recursive: true })
   const shortcut = join(home.path, '.claude', 'keybindings.json')
   const marker = join(home.path, '.claude', 'orca-agent-view.json')
   const binding = { context: 'Chat', bindings: { 'ctrl+alt+g': 'command:orca-agent-view' } }

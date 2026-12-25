@@ -82,15 +82,6 @@ export function separateOrcaName(upstreamName: string): string {
   return upstreamName.startsWith('.') ? `.f-${upstreamName.slice(1)}` : `f-${upstreamName}`
 }
 
-/**
- * User-wide agent hook files (~/.claude/settings.json and the like) hold one set of Orca entries, and
- * the official Orca drops any other app's on sight. Those entries report to whichever app started the
- * agent, so F-Orca leaves them alone: writing its own would remove the official app's.
- */
-export function ownsUserWideAgentHooks(): boolean {
-  return !isForkIdentityActive()
-}
-
 /** Releases are published only for the official Orca; updating from them would replace F-Orca. */
 export function hasOrcaReleaseFeed(): boolean {
   return !isForkIdentityActive()

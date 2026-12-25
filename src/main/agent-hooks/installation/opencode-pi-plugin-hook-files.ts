@@ -1,4 +1,4 @@
-import { ownsUserWideAgentHooks } from '../../../shared/fork-identity/f-orca-identity'
+import { officialOrcaHasHooks } from '../../fork-identity/official-agent-hooks'
 import { randomUUID } from 'node:crypto'
 import {
   chmod,
@@ -211,7 +211,7 @@ async function removeFile(path: string): Promise<void> {
 export async function removePluginHookFiles(
   options: PluginHookLocations & { agents?: readonly string[] } = {}
 ): Promise<PluginHookRemoval[]> {
-  if (!ownsUserWideAgentHooks()) {
+  if (await officialOrcaHasHooks()) {
     return []
   }
   const allowed = options.agents ? new Set(options.agents) : null

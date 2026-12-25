@@ -1,4 +1,4 @@
-import { ownsUserWideAgentHooks } from '../../../../shared/fork-identity/f-orca-identity'
+import { editingOwnEntries, officialHooksServe } from '../../../fork-identity/official-agent-hooks'
 import type { AgentHookInstallStatus } from '../../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { errorStatus } from '../../../agent-hooks/installation/managed-agent-hook-status-report'
 import { createManagedCommandMatcher } from '../../../agent-hooks/installation/commands/managed-hook-command-matching'
@@ -77,10 +77,13 @@ const MAX_PASSES = 4
 export async function reconcileRealHomeCodexHookEntries(
   args: ReconcileArgs
 ): Promise<AgentHookInstallStatus | void> {
-  if (!ownsUserWideAgentHooks()) {
+  const home = getRealHomeCodexHookHome()
+  if (await officialHooksServe(home.hooksJsonPath)) {
     return
   }
-  return reconcileCodexHookEntriesInHome(getRealHomeCodexHookHome(), args, { pristineBackup: true })
+  return editingOwnEntries(() =>
+    reconcileCodexHookEntriesInHome(home, args, { pristineBackup: true })
+  )
 }
 
 export async function reconcileCodexHookEntriesInHome(
