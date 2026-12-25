@@ -1,5 +1,8 @@
 // Return real Node-host paths or throw: plausible catch-all directories can be forked as executables.
-import { orcaHomeStateDirName } from '../../../shared/fork-identity/f-orca-identity'
+import {
+  orcaHomeStateDirName,
+  orcaXdgDataDirName
+} from '../../../shared/fork-identity/f-orca-identity'
 import { realpathSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -21,7 +24,7 @@ export function resolveUserDataPath(): string {
     return explicit
   }
   const xdg = env('XDG_DATA_HOME')
-  return xdg ? join(xdg, 'Orca') : join(homedir(), orcaHomeStateDirName())
+  return xdg ? join(xdg, orcaXdgDataDirName()) : join(homedir(), orcaHomeStateDirName())
 }
 
 function resolveAppDataPath(): string {

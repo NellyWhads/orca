@@ -1,3 +1,4 @@
+import { leavesUserAgentFile } from '../../fork-identity/shared-agent-file'
 import { rememberPlugin } from '../../agent-hooks/installation/managed-agent-hook-status-report'
 import { materializeOmpFreshConfig } from '../../../shared/agent-launch/startup/omp-fresh-config'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -112,6 +113,9 @@ export class PiTitlebarExtensionService {
     if (installed !== undefined && !installed.includes(ORCA_MANAGED_EXTENSION_MARKER)) {
       report?.(Object.assign(new Error('Extension already exists'), { code: 'EEXIST', path }))
       return 'skipped-user-owned'
+    }
+    if (installed !== undefined && leavesUserAgentFile(path)) {
+      return 'written'
     }
 
     try {

@@ -1,3 +1,4 @@
+import { withOwnStatePaths } from '../fork-identity/f-orca-identity'
 import i18next, {
   type BackendModule,
   type i18n as I18nInstance,
@@ -73,7 +74,9 @@ export function createOrcaI18n(options: {
   return {
     i18n,
     translate: (key, fallback, translateOptions) => {
-      const value = i18n.t(key, withEnglishPluralDefault(fallback, translateOptions))
+      const value = withOwnStatePaths(
+        i18n.t(key, withEnglishPluralDefault(fallback, translateOptions))
+      )
       return isPseudoLocalizationLocale(i18n.language) ? pseudoLocalizeString(value) : value
     },
     setPluginLanguagePacks: (packs) => {

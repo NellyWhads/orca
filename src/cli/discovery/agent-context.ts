@@ -1,3 +1,4 @@
+import { withOwnStatePaths } from '../../shared/fork-identity/f-orca-identity'
 import type { CommandSpec } from './command-spec'
 import { effectiveAllowedFlags } from '../arguments/args'
 import { withInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
@@ -42,7 +43,7 @@ export function buildAgentContext(specs: CommandSpec[]): AgentContextSchema {
       ...(spec.variadicPositional ? { variadicPositional: true } : {}),
       ...(spec.repeatableFlags ? { repeatableFlags: spec.repeatableFlags } : {}),
       examples: (spec.examples ?? []).map(withInvokedCliCommand),
-      notes: (spec.notes ?? []).map(withInvokedCliCommand)
+      notes: (spec.notes ?? []).map((note) => withOwnStatePaths(withInvokedCliCommand(note)))
     }))
     .sort((a, b) => a.command.localeCompare(b.command))
   return {

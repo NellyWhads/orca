@@ -1,3 +1,7 @@
+import {
+  FORK_WS_PORT,
+  isForkIdentityActive
+} from '../../../../shared/fork-identity/f-orca-identity'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import type { RpcAnyMethodDeclaration } from '../core'
 import type { DeviceRegistry } from './pairing/device-registry'
@@ -21,7 +25,8 @@ import type {
 } from '../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { PairingOfferUnavailableReason } from '../../../../shared/remote-runtime/orcad-distribution/orcad-health-types'
 
-export const DEFAULT_WS_PORT = 6768
+// FORK-ONLY: F-Orca servers never take the port devices paired with the official Orca call.
+export const DEFAULT_WS_PORT = isForkIdentityActive() ? FORK_WS_PORT : 6768
 
 // Unpaired desktop starts on loopback; explicit network pairing or serve may expose interfaces (STA-2370).
 export const WS_BIND_HOST_LOOPBACK = '127.0.0.1'

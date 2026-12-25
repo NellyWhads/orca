@@ -1,3 +1,4 @@
+import { orcaHomeStateDirName } from '../../../shared/fork-identity/f-orca-identity'
 import type { NodeRuntimeTarget } from '../../../shared/node-runtime/node-runtime-pin'
 import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
 import type { OrcadActivationRecord } from '../activation/orcad-activation-record'
@@ -148,7 +149,7 @@ export async function resolveOrcadMachineHome(
     return {
       loginHome,
       orcadHome: loginHome,
-      userDataDir: joinRemotePath(host, loginHome, '.orca')
+      userDataDir: joinRemotePath(host, loginHome, orcaHomeStateDirName())
     }
   }
   const probe = parseOrcadMachineHomeProbe(
@@ -182,7 +183,7 @@ export async function resolveOrcadMachineHome(
     return {
       loginHome,
       orcadHome: loginHome,
-      userDataDir: joinRemotePath(host, loginHome, '.orca')
+      userDataDir: joinRemotePath(host, loginHome, orcaHomeStateDirName())
     }
   }
   const orcadHome = orcadMachineHomeDir(host, loginHome, decision.machineKey)

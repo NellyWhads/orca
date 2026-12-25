@@ -21,6 +21,12 @@ const FORK_LINUX_PACKAGE_NAME = 'f-orca'
 // electron-builder installs deb/rpm under /opt/<sanitized productName>.
 const FORK_LINUX_INSTALL_DIR = `/opt/${FORK_PRODUCT_NAME}`
 
+// They touch only /opt/F-Orca and /usr/bin/f-orca, never the official package's.
+const FORK_LINUX_INSTALL_SCRIPTS = {
+  afterInstall: 'config/fork-identity/linux-after-install.sh',
+  afterRemove: 'config/fork-identity/linux-after-remove.sh'
+}
+
 // SSH hosts F-Orca can set up; build-linux-server-template.sh builds these. A template may carry more.
 const FORK_SERVER_TEMPLATE_TARGETS = ['linux-x64-glibc', 'linux-arm64-glibc']
 
@@ -63,13 +69,17 @@ function applyFOrcaIdentity(base) {
       hardenedRuntime: false,
       notarize: false
     },
+    // Own binary, desktop file and icon names, so both packages install side by side.
+    linux: { ...base.linux, executableName: FORK_LINUX_PACKAGE_NAME },
     deb: {
       ...base.deb,
+      ...FORK_LINUX_INSTALL_SCRIPTS,
       packageName: FORK_LINUX_PACKAGE_NAME,
       artifactName: `${FORK_LINUX_PACKAGE_NAME}_\${version}_\${arch}.\${ext}`
     },
     rpm: {
       ...base.rpm,
+      ...FORK_LINUX_INSTALL_SCRIPTS,
       packageName: FORK_LINUX_PACKAGE_NAME,
       artifactName: `${FORK_LINUX_PACKAGE_NAME}-\${version}.\${arch}.\${ext}`
     }

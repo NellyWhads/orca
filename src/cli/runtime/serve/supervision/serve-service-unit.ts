@@ -1,6 +1,10 @@
+import { isForkIdentityActive } from '../../../../shared/fork-identity/f-orca-identity'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
-import { SERVE_LAUNCHD_LABEL_PREFIX } from '../../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
+import {
+  SERVE_LAUNCHD_LABEL_PREFIX,
+  SERVE_SYSTEMD_UNIT_STEM
+} from '../../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 
 export type ServeServiceManager = 'launchd' | 'systemd'
 
@@ -70,7 +74,13 @@ export function renderServeService(input: ServeServiceInput): ServeServiceSpec {
   const argv = [input.command, ...serveServiceArgs(input)]
   if (manager === 'launchd') {
     const name = suffix ? `${SERVE_LAUNCHD_LABEL_PREFIX}.${suffix}` : SERVE_LAUNCHD_LABEL_PREFIX
-    const logPath = join(input.homeDir, 'Library', 'Logs', 'Orca', `${name}.log`)
+    const logPath = join(
+      input.homeDir,
+      'Library',
+      'Logs',
+      isForkIdentityActive() ? 'F-Orca' : 'Orca',
+      `${name}.log`
+    )
     return {
       manager,
       name,
@@ -79,7 +89,9 @@ export function renderServeService(input: ServeServiceInput): ServeServiceSpec {
       content: renderLaunchAgent(name, argv, env, logPath)
     }
   }
-  const name = suffix ? `orca-serve-${suffix}.service` : 'orca-serve.service'
+  const name = suffix
+    ? `${SERVE_SYSTEMD_UNIT_STEM}-${suffix}.service`
+    : `${SERVE_SYSTEMD_UNIT_STEM}.service`
   return {
     manager,
     name,

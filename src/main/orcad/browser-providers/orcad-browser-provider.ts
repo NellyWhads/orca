@@ -1,3 +1,5 @@
+import { installedForkElectronCandidates } from '../../fork-identity/installed-electron-candidates'
+import { isForkIdentityActive } from '../../../shared/fork-identity/f-orca-identity'
 import { access, mkdir, open, realpath } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { homedir } from 'node:os'
@@ -105,6 +107,9 @@ export function installedElectronCandidates(
   environment: NodeJS.ProcessEnv
 ): string[] {
   const joinPath = platform === 'win32' ? win32.join : posix.join
+  if (isForkIdentityActive()) {
+    return installedForkElectronCandidates(platform, homePath)
+  }
   if (platform === 'darwin') {
     return [
       '/Applications/Orca.app/Contents/MacOS/Orca',

@@ -1,3 +1,7 @@
+import {
+  FORK_WS_PORT,
+  isForkIdentityActive
+} from '../../../../../../shared/fork-identity/f-orca-identity'
 import { useSubmitAttempt, useFieldError } from '@/components/ui/field-error'
 import { Loader2 } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -13,7 +17,7 @@ import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import { HostCombobox } from '../../../host-picker/HostCombobox'
 
-const DEFAULT_REMOTE_PORT = '6768'
+const DEFAULT_REMOTE_PORT = isForkIdentityActive() ? String(FORK_WS_PORT) : '6768'
 
 type RuntimeSshAccessControlProps = {
   api: Pick<ManagedOrcadPreloadApi, 'linkSshAccess' | 'unlinkSshAccess'>

@@ -1,3 +1,4 @@
+import { ownsUserWideAgentHooks } from '../../../shared/fork-identity/f-orca-identity'
 import {
   AGENT_HOOK_BIRTH_ADMISSION,
   readAgentHookAdmissionPhase,
@@ -211,6 +212,7 @@ export function startAgentHookBirthProof(
     return advanceAgentHookAdmission(store)
   }
   if (
+    !ownsUserWideAgentHooks() ||
     options.active === false ||
     (options.isServeMode ?? process.argv.includes('--serve')) ||
     !store.profileBornThisLoad ||

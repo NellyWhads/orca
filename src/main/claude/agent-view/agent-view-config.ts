@@ -1,3 +1,4 @@
+import { leavesUserAgentFile } from '../../fork-identity/shared-agent-file'
 import { dirname, join } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { parseHooksJsonText } from '../../agent-hooks/installation/configuration/hooks-json-read'
@@ -31,6 +32,10 @@ export async function reconcileClaudeAgentViewConfig(
   configPath: string,
   enabled: boolean
 ): Promise<void> {
+  // The shortcut's one entry is the official app's too: turning it off here would remove it there.
+  if (leavesUserAgentFile(configPath)) {
+    return
+  }
   await refreshClaudeAgentView(configPath)
   await serializeClaudeAgentViewConfig(configPath, async () => {
     const configDir = dirname(configPath)

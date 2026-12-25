@@ -1,3 +1,4 @@
+import { ownsUserWideAgentHooks } from '../../../../shared/fork-identity/f-orca-identity'
 import type { AgentHookInstallStatus } from '../../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { errorStatus } from '../../../agent-hooks/installation/managed-agent-hook-status-report'
 import { createManagedCommandMatcher } from '../../../agent-hooks/installation/commands/managed-hook-command-matching'
@@ -73,7 +74,12 @@ type SettlePlan = Extract<RealHomeCodexHookEntryPlan, { kind: 'settle' }>
 const MAX_PASSES = 4
 
 /** Approve before writing entries; roll back approvals if the entry write fails. */
-export function reconcileRealHomeCodexHookEntries(args: ReconcileArgs) {
+export async function reconcileRealHomeCodexHookEntries(
+  args: ReconcileArgs
+): Promise<AgentHookInstallStatus | void> {
+  if (!ownsUserWideAgentHooks()) {
+    return
+  }
   return reconcileCodexHookEntriesInHome(getRealHomeCodexHookHome(), args, { pristineBackup: true })
 }
 

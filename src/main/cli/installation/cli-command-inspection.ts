@@ -1,3 +1,4 @@
+import { isForkIdentityActive } from '../../../shared/fork-identity/f-orca-identity'
 import { existsSync } from 'node:fs'
 import { lstat, readFile, readlink } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
@@ -16,12 +17,9 @@ import { extractLegacyAppImageCliWrapperTarget } from '../appimage/legacy-appima
 
 // Match after-install.sh's electron-builder name variants when reclaiming packaged launchers.
 // FORK-ONLY: /opt/F-Orca is where F-Orca's deb and rpm install (config/fork-identity).
-const PACKAGED_LINUX_LAUNCHER_DIRECTORIES = [
-  '/opt/Orca',
-  '/opt/orca-ide',
-  '/opt/orca',
-  '/opt/F-Orca'
-]
+const PACKAGED_LINUX_LAUNCHER_DIRECTORIES = isForkIdentityActive()
+  ? ['/opt/F-Orca']
+  : ['/opt/Orca', '/opt/orca-ide', '/opt/orca']
 
 export class CliCommandInspection extends CliInstallLocation {
   protected async inspectSymlink(

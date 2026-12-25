@@ -1,3 +1,4 @@
+import { hasOrcaReleaseFeed } from '../../shared/fork-identity/f-orca-identity'
 import { rm } from 'node:fs/promises'
 import {
   getInstalledBunAotRuntimePath,
@@ -239,6 +240,13 @@ export class BunAotRuntimeManager {
           binaryPath: available.path,
           bundled: available.bundled,
           error: null
+        })
+      }
+      if (!hasOrcaReleaseFeed()) {
+        return this.publish({
+          state: 'error',
+          error: 'F-Orca has no downloadable runtime; it uses the one it ships with.',
+          stalledSeconds: 0
         })
       }
       await runManagedBunAotDownload({

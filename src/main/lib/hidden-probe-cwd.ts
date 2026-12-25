@@ -1,3 +1,4 @@
+import { separateOrcaName } from '../../shared/fork-identity/f-orca-identity'
 import { mkdirSync, realpathSync, statSync } from 'node:fs'
 import { mkdir, realpath, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -31,7 +32,7 @@ function resolveUserDataRoot(userDataPath?: string | null): string {
   if (root && !isRootLikePath(root)) {
     return root
   }
-  return join(tmpdir(), 'orca-rate-limit-pty')
+  return join(tmpdir(), separateOrcaName('orca-rate-limit-pty'))
 }
 
 function targetHiddenProbeCwd(options?: { userDataPath?: string | null }): string {

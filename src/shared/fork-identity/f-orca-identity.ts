@@ -41,12 +41,72 @@ export function orcaHomeStateDirName(): string {
   return isForkIdentityActive() ? FORK_HOME_STATE_DIR_NAME : '.orca'
 }
 
+/** Where the SSH server is installed on a host, in place of the official Orca's `~/.orca-remote`. */
+export function orcaRemoteInstallDirName(): string {
+  return `${orcaHomeStateDirName()}-remote`
+}
+
+/** A shared-home host's per-machine data folder, in place of the official `~/.orca-<8 hex>`. */
+export function orcaMachineDataDirName(machineKeyPrefix: string): string {
+  return `${orcaHomeStateDirName()}-${machineKeyPrefix}`
+}
+
+/** Interface text that names `~/.orca` or `~/.orca-remote`, pointed at this build's folder instead. */
+export function withOwnStatePaths(text: string): string {
+  return isForkIdentityActive() && text.includes('~/.orca')
+    ? text.replace(
+        /~\/\.orca(?!-nellywhads)(?=-remote|(?![\w-]))/g,
+        `~/${FORK_HOME_STATE_DIR_NAME}`
+      )
+    : text
+}
+
+/** The server's data folder under XDG_DATA_HOME. */
+export function orcaXdgDataDirName(): string {
+  return isForkIdentityActive() ? 'F-Orca' : 'Orca'
+}
+
+/** The app's userData folder name. Keep in sync with FORK_PACKAGE_NAME in config/fork-identity. */
+export function orcaUserDataDirName(): string {
+  return isForkIdentityActive() ? 'nellywhads-orca' : 'orca'
+}
+
+/**
+ * "orca-serve" -> "f-orca-serve", for anything named in a place both apps can see: systemd units,
+ * /tmp and runtime folders, PATH commands. A leading dot stays first.
+ */
+export function separateOrcaName(upstreamName: string): string {
+  if (!isForkIdentityActive()) {
+    return upstreamName
+  }
+  return upstreamName.startsWith('.') ? `.f-${upstreamName.slice(1)}` : `f-${upstreamName}`
+}
+
+/**
+ * User-wide agent hook files (~/.claude/settings.json and the like) hold one set of Orca entries, and
+ * the official Orca drops any other app's on sight. Those entries report to whichever app started the
+ * agent, so F-Orca leaves them alone: writing its own would remove the official app's.
+ */
+export function ownsUserWideAgentHooks(): boolean {
+  return !isForkIdentityActive()
+}
+
+/** Releases are published only for the official Orca; updating from them would replace F-Orca. */
+export function hasOrcaReleaseFeed(): boolean {
+  return !isForkIdentityActive()
+}
+
 /** launchd label prefix for `orca serve` login items, clear of Orca's `com.stablyai.orca.serve`. */
 export const FORK_SERVE_LAUNCHD_LABEL_PREFIX = 'local.nellywhads.orca.serve'
 
 /** On-PATH name of the CLI shim, so installing it never replaces the official Orca's `orca`. */
 export function macCliCommandName(): string {
   return isForkIdentityActive() ? 'f-orca' : 'orca'
+}
+
+/** On-PATH name on Linux; the launcher inside the package stays `orca-ide`. */
+export function linuxCliCommandName(upstreamName: string): string {
+  return isForkIdentityActive() ? 'f-orca' : upstreamName
 }
 
 /**
