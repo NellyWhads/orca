@@ -1,3 +1,4 @@
+import { FORK_WS_PORT, isForkIdentityActive } from '../../fork-identity/f-orca-identity'
 import type { PublicKnownRuntimeEnvironment } from '../host-catalog/runtime-environments'
 import type { OrcadTerminalCensus } from './orcad-terminal-census'
 import type { OrcadMigrationBlocker } from '../../orcad-migration/orcad-migration-preflight'
@@ -6,7 +7,8 @@ import type { OrcadDaemonRetirementVerdict } from './orcad-stop-request'
 import type { SshManagedServerLinkedProject } from '../ssh/ssh-types'
 import type { OrcadStaleLockEvidence } from './orcad-stale-lock-reclaim'
 
-export const ORCAD_MANAGED_REMOTE_PORT = 6_768
+// FORK-ONLY: an SSH-managed F-Orca server must not hold the port devices paired with the official Orca call.
+export const ORCAD_MANAGED_REMOTE_PORT = isForkIdentityActive() ? FORK_WS_PORT : 6_768
 
 /** Refused because terminals are, or may be, still running on the host. */
 export type OrcadManagedRefusal = {

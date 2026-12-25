@@ -11,7 +11,9 @@ const OFFICIAL_NAMES = [
   /tmpdir\(\), ['"`]\.?orca-[\w-]*\w['"`]/,
   /(?:Application Support|\.config|AppData)[^\n]{0,30}['"/][Oo]rca['"/`]/,
   /\/usr\/(?:local\/)?bin\/orca/,
-  /\/opt\/[Oo]rca/
+  /\/opt\/[Oo]rca/,
+  // The port devices paired with the official Orca call.
+  /^(?!.*isForkIdentityActive).*\b6_?768\b/
 ]
 
 // Folders inside a repository, bot home, plugin or task folder. They belong to the user's content.

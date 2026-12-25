@@ -54,7 +54,7 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
       'orca serve',
       'orca serve --json',
       'orca serve --project-root /workspace/repo --pairing-address wss://sandbox.example.com --recipe-json',
-      'orca serve --port 6768 --bind 100.64.1.20 --pairing-address 100.64.1.20',
+      `orca serve --port ${defaultServePort} --bind 100.64.1.20 --pairing-address 100.64.1.20`,
       'orca serve --pairing-address 100.64.1.20 --mobile-pairing',
       'orca serve --reclaim-stale-lock'
     ]
@@ -108,7 +108,7 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
     ],
     examples: [
       'orca serve service install',
-      'orca serve service install --port 6768 --bind 127.0.0.1 --dry-run'
+      `orca serve service install --port ${defaultServePort} --bind 127.0.0.1 --dry-run`
     ]
   },
   {
