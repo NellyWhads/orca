@@ -1,7 +1,7 @@
 import { access, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
-import { SERVE_LAUNCHD_LABEL_PREFIX } from './serve-bundle-coordination'
+import { SERVE_LAUNCHD_LABEL_PREFIX, SERVE_SYSTEMD_UNIT_STEM } from './serve-bundle-coordination'
 import { resolveSystemdServeUnitDirectory } from './systemd-serve-unit-directory'
 
 /** One `orca serve service install` unit; profiles other than the default carry a hash suffix. */
@@ -56,12 +56,13 @@ export async function listInstalledServeServiceUnits(
     )
   }
   if (platform === 'linux') {
+    const unit = new RegExp(`^${SERVE_SYSTEMD_UNIT_STEM}(-[0-9a-f]{8})?\\.service$`)
     const dir = await resolveSystemdServeUnitDirectory(
       homeDir,
       options.runtimeDir ?? process.env.XDG_RUNTIME_DIR,
       options.run ?? runServeServiceManager
     )
-    return (await listNames(dir, (file) => /^orca-serve(-[0-9a-f]{8})?\.service$/.test(file))).map(
+    return (await listNames(dir, (file) => unit.test(file))).map(
       (file): InstalledServeServiceUnit => ({
         manager: 'systemd',
         name: file,

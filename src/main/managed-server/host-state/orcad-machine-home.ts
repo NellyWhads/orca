@@ -1,4 +1,8 @@
 // Shared-home hosts need per-machine state and runtime GC: a PID can prove ownership only on the machine that issued it (#29059).
+import {
+  orcaHomeStateDirName,
+  orcaMachineDataDirName
+} from '../../../shared/fork-identity/f-orca-identity'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
 import { RELAY_REMOTE_DIR } from '../install/remote-install-root'
@@ -25,7 +29,7 @@ const SECTION = '__ORCA_MACHINE_HOME_SECTION__'
 const CLAIM_ABSENT = 'ABSENT'
 const CLAIM_PRESENT = 'PRESENT'
 const RECORD_MAX_BYTES = 4096
-const ACCESS_ROOT = '.orca/.profile-state-access'
+const ACCESS_ROOT = `${orcaHomeStateDirName()}/.profile-state-access`
 const INSTALLED = 'INSTALLED'
 // Unknown filesystem types may be shared; recognize only proven local disk types.
 const LOCAL_FILESYSTEM_TYPES = new Set([
@@ -324,5 +328,5 @@ export function orcadMachineDataRoot(
   loginHome: string,
   machineKey: string
 ): string {
-  return joinRemotePath(host, loginHome, `.orca-${machineKey.slice(0, 8)}`)
+  return joinRemotePath(host, loginHome, orcaMachineDataDirName(machineKey.slice(0, 8)))
 }

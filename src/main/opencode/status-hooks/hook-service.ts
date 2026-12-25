@@ -1,3 +1,4 @@
+import { leavesUserAgentFile } from '../../fork-identity/shared-agent-file'
 import * as hooks from '../../agent-hooks/installation/managed-agent-hook-status-report'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { join } from 'node:path'
@@ -170,9 +171,7 @@ export class OpenCodeHookService {
     }
   }
 
-  private hasPlugin(dir: string) {
-    return existsSync(join(dir, 'plugins', this.pluginFileName))
-  }
+  private hasPlugin = (dir: string) => existsSync(join(dir, 'plugins', this.pluginFileName))
 
   // Refresh pre-1.4.209 server-only plugins for future loads; running services may retain cached modules.
   refreshLegacySharedPlugin(managed = false): void {
@@ -228,13 +227,11 @@ export class OpenCodeHookService {
     }
   }
 
-  private getOverlayRoot(): string {
-    return join(getAppEnvironment().getPath('userData'), this.config.overlayDir)
-  }
+  private getOverlayRoot = () =>
+    join(getAppEnvironment().getPath('userData'), this.config.overlayDir)
 
-  private getSourceOverlayDir(sourceConfigDir: string): string {
-    return join(this.getOverlayRoot(), sourceOverlayDirName(sourceConfigDir))
-  }
+  private getSourceOverlayDir = (sourceConfigDir: string) =>
+    join(this.getOverlayRoot(), sourceOverlayDirName(sourceConfigDir))
 
   private getSharedConfigDir(): string {
     const data = getAppEnvironment().getPath('userData')
@@ -314,6 +311,9 @@ export class OpenCodeHookService {
   private readPlugin = (path: string) => readFileSync(path, 'utf8')
 
   private writePlugin(configDir: string, ownership: Ownership, managed = false): void {
+    if (leavesUserAgentFile(configDir) && this.hasPlugin(configDir)) {
+      return
+    }
     if (managed) {
       return this.writeTui(join(configDir, 'plugins'), this.config.pluginSource(), ownership, true)
     }

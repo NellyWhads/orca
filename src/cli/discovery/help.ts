@@ -1,3 +1,4 @@
+import { withOwnStatePaths } from '../../shared/fork-identity/f-orca-identity'
 import { withInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
 import type { CommandSpec } from './command-spec'
 import {
@@ -57,7 +58,7 @@ export function formatCommandHelp(spec: CommandSpec): string {
   if (spec.notes && spec.notes.length > 0) {
     lines.push('', 'Notes:')
     for (const note of spec.notes) {
-      lines.push(`  ${note}`)
+      lines.push(`  ${withOwnStatePaths(note)}`)
     }
   }
 

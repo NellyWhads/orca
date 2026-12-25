@@ -1,5 +1,6 @@
 // Preserve user TOML while managing marker blocks and positively recognized Orca hook tables.
 
+import { mayChangeHookScriptEntry } from '../fork-identity/official-agent-hooks'
 import { parseTomlSingleLineStringValue } from '../codex/configuration/toml/config-toml-line-scan'
 import { MANAGED_HOOK_TIMEOUT_SECONDS } from '../agent-hooks/installation/configuration/hook-config-schema'
 import { isLoadableToml } from '../agent-hooks/installation/configuration/loadable-toml'
@@ -103,7 +104,9 @@ export function inspectManagedKimiHooks(
   const { tables, complete } = findRecognizedManagedTables(configText, (lines, index) =>
     matchManagedHookTable(lines, index, isManagedCommand)
   )
-  const blocks = findManagedTomlBlocks(configText, MARKERS)
+  const blocks = findManagedTomlBlocks(configText, MARKERS).filter((block) =>
+    mayChangeHookScriptEntry(configText.slice(block.startOffset, block.endOffset))
+  )
   const regions: ManagedTomlRegion[] = [...blocks]
   const events = new Set<string>()
   let unsafe = false

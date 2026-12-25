@@ -1,3 +1,4 @@
+import { isForkIdentityActive } from '../../../shared/fork-identity/f-orca-identity'
 import { codebuddyHookService } from '../../codebuddy/hook-service'
 import { qwenCodeHookService } from '../../qwen-code/hook-service'
 import { qoderCnHookService, qoderHookService } from '../../qoder/hook-service'
@@ -110,7 +111,7 @@ export async function installRemoteManagedAgentHooks(
 ): Promise<AgentHookInstallStatus[]> {
   // An empty allowlist must not create config homes for uninstalled CLIs.
   const allowedAgents = new Set(options?.agents ?? [])
-  if (allowedAgents.size === 0) {
+  if (allowedAgents.size === 0 || isForkIdentityActive()) {
     return []
   }
   const results: AgentHookInstallStatus[] = []

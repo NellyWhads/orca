@@ -1,3 +1,4 @@
+import { isForkIdentityActive } from '../../../shared/fork-identity/f-orca-identity'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -15,6 +16,10 @@ export function captureOrcaRootTraceAtEntry(
   roots: readonly string[],
   savedProfileMarkers: readonly string[]
 ): void {
+  // Only the hook opt-in reads this, and it would look inside the official app's folders.
+  if (isForkIdentityActive()) {
+    return
+  }
   traceAtEntry = readOrcaRootTrace(roots, savedProfileMarkers)
 }
 

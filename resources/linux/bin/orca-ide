@@ -33,10 +33,13 @@ RESOURCES_DIR="$(cd "$SCRIPT_DIR/.." >/dev/null 2>&1 && pwd)"
 APP_DIR="$(cd "$RESOURCES_DIR/.." >/dev/null 2>&1 && pwd)"
 
 # orca-ide avoids the GNOME Orca name; -f excludes executable directories.
+# FORK-ONLY: F-Orca's executable and profile carry its own names (config/fork-identity).
 ELECTRON=""
-for candidate in orca-ide orca Orca; do
+FORK_BUILD=""
+for candidate in f-orca orca-ide orca Orca; do
 	if [ -f "$APP_DIR/$candidate" ] && [ -x "$APP_DIR/$candidate" ]; then
 		ELECTRON="$APP_DIR/$candidate"
+		[ "$candidate" != f-orca ] || FORK_BUILD=1
 		break
 	fi
 done
@@ -110,7 +113,11 @@ esac
 if [ "$USE_ELECTRON_ONLY" -eq 0 ] && [ "${ORCA_DISABLE_BUN_AOT_RUNTIME:-}" != "1" ]; then
 	AOT_CANDIDATES=("${ORCA_USER_DATA_PATH:-}")
 	if [ -n "${XDG_CONFIG_HOME:-}${HOME:-}" ]; then
-		AOT_CANDIDATES+=("${XDG_CONFIG_HOME:-$HOME/.config}/orca" "${XDG_CONFIG_HOME:-$HOME/.config}/Orca")
+		if [ -n "$FORK_BUILD" ]; then
+			AOT_CANDIDATES+=("${XDG_CONFIG_HOME:-$HOME/.config}/nellywhads-orca")
+		else
+			AOT_CANDIDATES+=("${XDG_CONFIG_HOME:-$HOME/.config}/orca" "${XDG_CONFIG_HOME:-$HOME/.config}/Orca")
+		fi
 	fi
 	AOT_ROOTS=()
 	for AOT_USER_DATA in "${AOT_CANDIDATES[@]}"; do

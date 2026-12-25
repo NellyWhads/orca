@@ -1,4 +1,7 @@
-import { refusesSystemClaudeProcess } from '../../fork-identity/system-claude-sign-in-guard'
+import {
+  refusesSystemClaudeProcess,
+  withoutSystemClaudeSignIn
+} from '../../fork-identity/system-claude-sign-in-guard'
 import {
   hasReachedAppVersion,
   isValidAppVersion
@@ -125,10 +128,9 @@ export async function probeClaudeCliVersion(
     prefixArgs?: readonly string[]
   }
 ): Promise<string | null> {
-  // Fork identity: no `claude --version` on this Mac's own Claude sign-in.
-  if (
-    refusesSystemClaudeProcess(executablePath, launch?.prefixArgs ?? [], launch?.env ?? process.env)
-  ) {
+  // Fork identity: a version check, too, stays off this machine's own Claude sign-in.
+  const env = withoutSystemClaudeSignIn(launch?.env ?? process.env)
+  if (refusesSystemClaudeProcess(executablePath, launch?.prefixArgs ?? [], env)) {
     return null
   }
   try {
@@ -136,9 +138,9 @@ export async function probeClaudeCliVersion(
     const executableDir = path.dirname(executablePath)
     const inheritedPath = process.env[pathKey]
     const probeEnv: NodeJS.ProcessEnv = launch?.env
-      ? { ...launch.env, ...BACKGROUND_PROBE_NO_INSTALL_ENV }
+      ? { ...env, ...BACKGROUND_PROBE_NO_INSTALL_ENV }
       : {
-          ...process.env,
+          ...env,
           [pathKey]: inheritedPath
             ? `${executableDir}${path.delimiter}${inheritedPath}`
             : executableDir,

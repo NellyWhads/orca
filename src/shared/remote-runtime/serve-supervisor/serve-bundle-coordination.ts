@@ -1,7 +1,9 @@
 /** Keep bundle-keyed coordination outside the macOS app being replaced so desktop installs can park supervised serve processes. */
 import {
   FORK_SERVE_LAUNCHD_LABEL_PREFIX,
-  isForkIdentityActive
+  isForkIdentityActive,
+  orcaUserDataDirName,
+  separateOrcaName
 } from '../../fork-identity/f-orca-identity'
 import { createHash } from 'node:crypto'
 import { dirname, join, win32 } from 'node:path'
@@ -10,6 +12,8 @@ import { dirname, join, win32 } from 'node:path'
 export const SERVE_LAUNCHD_LABEL_PREFIX = isForkIdentityActive()
   ? FORK_SERVE_LAUNCHD_LABEL_PREFIX
   : 'com.stablyai.orca.serve'
+/** systemd unit stem, so neither app's install, uninstall or status touches the other's service. */
+export const SERVE_SYSTEMD_UNIT_STEM = separateOrcaName('orca-serve')
 export const SERVE_COORDINATION_PROTOCOL = 1
 /** orcad restarts its own browser helper; under the serve prefix so older installers park it too. */
 export const ORCAD_BROWSER_PARK_LABEL = `${SERVE_LAUNCHD_LABEL_PREFIX}.orcad-browser`
@@ -52,7 +56,7 @@ export function macAppBundleOf(executable: string): string | null {
 
 /** Electron's default macOS userData base, shared by every profile of one user. */
 export function macCoordinationRoot(homeDir: string): string {
-  return join(homeDir, 'Library', 'Application Support', 'orca')
+  return join(homeDir, 'Library', 'Application Support', orcaUserDataDirName())
 }
 
 export function bundleCoordinationDir(realBundlePath: string, macUserDataRoot: string): string {

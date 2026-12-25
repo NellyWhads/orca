@@ -1,4 +1,10 @@
 // Shared profile state root: standard setups share `~/.orca`, isolated profiles stay under `<userData>`.
+import {
+  isForkIdentityActive,
+  orcaHomeStateDirName,
+  orcaMachineDataDirName,
+  orcaXdgDataDirName
+} from '../../shared/fork-identity/f-orca-identity'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
@@ -13,7 +19,8 @@ export type ProfileStatePaths = {
 }
 
 // A shared-home SSH server's per-machine data root, `~/.orca-<machine key prefix>`.
-const MACHINE_DATA_ROOT = /^\.orca-[a-f0-9]{8}$/u
+const isMachineDataRoot = (name: string): boolean =>
+  name === orcaMachineDataDirName(/[a-f0-9]{8}$/u.exec(name)?.[0] ?? '')
 
 function defaultAppDataPath(home: string): string {
   if (process.platform === 'darwin') {
@@ -28,7 +35,8 @@ function defaultAppDataPath(home: string): string {
 function resolveProfileStatePaths(userDataPath?: string): ProfileStatePaths {
   const home = homedir()
   const hasEnv = hasAppEnvironment()
-  const userData = userDataPath ?? (hasEnv ? getCanonicalUserDataPath() : join(home, '.orca'))
+  const userData =
+    userDataPath ?? (hasEnv ? getCanonicalUserDataPath() : join(home, orcaHomeStateDirName()))
   const appData = hasEnv ? getAppEnvironment().getPath('appData') : defaultAppDataPath(home)
   return {
     userData,
@@ -45,16 +53,18 @@ export function profileStateRoot(paths: ProfileStatePaths = resolveProfileStateP
   const comparable = (path: string) => normalizeRuntimePathForComparison(path).toLowerCase()
   const userData = comparable(paths.userData)
   const standardProfiles = [
-    join(paths.appData, 'orca'),
-    join(paths.appData, 'orca-dev'),
-    join(paths.home, '.orca'),
-    ...(paths.xdgDataHome ? [join(paths.xdgDataHome, 'Orca')] : [])
+    // FORK-ONLY: the official app's profiles are not ours; the F-Orca app keeps its state in userData.
+    ...(isForkIdentityActive()
+      ? []
+      : ['orca', 'orca-dev'].map((name) => join(paths.appData, name))),
+    join(paths.home, orcaHomeStateDirName()),
+    ...(paths.xdgDataHome ? [join(paths.xdgDataHome, orcaXdgDataDirName())] : [])
   ].map(comparable)
   const machineDataRoot =
     comparable(dirname(paths.userData)) === comparable(paths.home) &&
-    MACHINE_DATA_ROOT.test(basename(userData))
+    isMachineDataRoot(basename(userData))
   return standardProfiles.includes(userData) || machineDataRoot
-    ? join(paths.home, '.orca')
+    ? join(paths.home, orcaHomeStateDirName())
     : paths.userData
 }
 
@@ -65,7 +75,7 @@ export function connectorStateFolder(
   paths?: Omit<ProfileStatePaths, 'userData'>
 ): string {
   const resolved = paths
-    ? { ...paths, userData: userDataPath ?? join(paths.home, '.orca') }
+    ? { ...paths, userData: userDataPath ?? join(paths.home, orcaHomeStateDirName()) }
     : resolveProfileStatePaths(userDataPath)
   return join(profileStateRoot(resolved), connector)
 }

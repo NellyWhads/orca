@@ -1,4 +1,5 @@
 /** Relocate overlong Unix socket paths; token, PID record and history stay under userData (#17840). */
+import { separateOrcaName } from '../../../../shared/fork-identity/f-orca-identity'
 import { createHash } from 'node:crypto'
 import { lstatSync, mkdirSync } from 'node:fs'
 import { lstat, mkdir } from 'node:fs/promises'
@@ -8,7 +9,7 @@ import { errnoCodeOrUnknown } from '../../../../shared/errors/errno-code'
 import { PRIVATE_DIR_MODE } from './daemon-private-file-modes'
 
 // Keep the fallback path independent of user-directory length.
-export const SHORT_DAEMON_SOCKET_DIR_PREFIX = '/tmp/.orca-daemon-'
+export const SHORT_DAEMON_SOCKET_DIR_PREFIX = `/tmp/${separateOrcaName('.orca-daemon-')}`
 
 export function shortDaemonSocketDir(runtimeDir: string, uid: number): string {
   const runtimeHash = createHash('sha256').update(runtimeDir).digest('hex').slice(0, 12)

@@ -10,6 +10,7 @@ import {
   getManagedAgentHookTarget,
   isManagedAgentHookTarget
 } from '../../../shared/agent-hook-listener/configuration/managed-agent-hook-targets'
+import * as ownHooks from '../../fork-identity/own-managed-agent-hooks'
 import { normalizeDisabledTuiAgents } from '../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { AgentLaunchProfileSettings } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
@@ -22,7 +23,6 @@ import { detectLocalManagedAgentCliPresence } from './local-agent-cli-presence'
 import {
   MANAGED_AGENT_HOOK_ASYNC_REMOVERS,
   selectedInstallers,
-  runInstaller,
   MANAGED_AGENT_HOOK_REMOVERS,
   MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS,
   MANAGED_AGENT_HOOK_STATUS_READERS,
@@ -118,7 +118,7 @@ async function refreshScripts(
       continue
     }
     try {
-      await refresh(options)
+      await ownHooks.editingOwnEntries(() => refresh(options))
     } catch (error) {
       console.error(`[agent-hooks] Failed to refresh ${agent} managed script:`, error)
     }
@@ -212,7 +212,7 @@ async function installHooks(
       continue
     }
     results.push(
-      await runInstaller(entry, options.onInstallError, {
+      await ownHooks.installWhereNotOfficial(entry, options.onInstallError, {
         ...(options.userInitiated !== undefined ? { userInitiated: options.userInitiated } : {}),
         ...(cliVersion ? { cliVersion } : {}),
         ...(shouldContinue ? { shouldContinue: () => shouldContinue(agent) } : {}),
@@ -241,7 +241,9 @@ async function removeHooks(options: RemoveOptions): Promise<AgentHookInstallStat
       continue
     }
     try {
-      results.push(await remove({ launchSettings: options.launchSettings }))
+      results.push(
+        await ownHooks.remove(agent, () => remove({ launchSettings: options.launchSettings }))
+      )
     } catch (error) {
       results.push(errorStatus(agent, error))
     }
@@ -258,7 +260,7 @@ export async function removeManagedAgentHooksAsync(
       ([agent]) => allowed === null || allowed.has(agent)
     ).map(async ([agent, remove]) => {
       try {
-        return await remove()
+        return await ownHooks.editingOwnEntries(remove)
       } catch (error) {
         return errorStatus(agent, error)
       }
@@ -273,13 +275,9 @@ export async function getManagedAgentHookStatuses(
     ? MANAGED_AGENT_HOOK_STATUS_READERS.filter(([agent]) => agents.includes(agent))
     : MANAGED_AGENT_HOOK_STATUS_READERS
   return await Promise.all(
-    readers.map(async ([agent, getStatus]) => {
-      try {
-        return await getStatus()
-      } catch (error) {
-        return errorStatus(agent, error)
-      }
-    })
+    readers.map(([agent]) =>
+      ownHooks.readStatus(agent).catch((error: unknown) => errorStatus(agent, error))
+    )
   )
 }
 

@@ -1,3 +1,4 @@
+import { editingOwnEntries, officialHooksServe } from '../../../fork-identity/official-agent-hooks'
 import type { AgentHookInstallStatus } from '../../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { errorStatus } from '../../../agent-hooks/installation/managed-agent-hook-status-report'
 import { createManagedCommandMatcher } from '../../../agent-hooks/installation/commands/managed-hook-command-matching'
@@ -73,8 +74,16 @@ type SettlePlan = Extract<RealHomeCodexHookEntryPlan, { kind: 'settle' }>
 const MAX_PASSES = 4
 
 /** Approve before writing entries; roll back approvals if the entry write fails. */
-export function reconcileRealHomeCodexHookEntries(args: ReconcileArgs) {
-  return reconcileCodexHookEntriesInHome(getRealHomeCodexHookHome(), args, { pristineBackup: true })
+export async function reconcileRealHomeCodexHookEntries(
+  args: ReconcileArgs
+): Promise<AgentHookInstallStatus | void> {
+  const home = getRealHomeCodexHookHome()
+  if (await officialHooksServe(home.hooksJsonPath)) {
+    return
+  }
+  return editingOwnEntries(() =>
+    reconcileCodexHookEntriesInHome(home, args, { pristineBackup: true })
+  )
 }
 
 export async function reconcileCodexHookEntriesInHome(

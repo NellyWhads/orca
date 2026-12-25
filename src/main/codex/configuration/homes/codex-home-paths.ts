@@ -1,3 +1,4 @@
+import { orcaUserDataDirName } from '../../../../shared/fork-identity/f-orca-identity'
 import {
   cpSync,
   lstatSync,
@@ -81,13 +82,13 @@ export function getOrcaUserDataPath(): string {
   }
   // Offline CLI hooks run outside Electron and must resolve the same userData path.
   if (process.platform === 'darwin') {
-    return join(homedir(), 'Library', 'Application Support', 'orca')
+    return join(homedir(), 'Library', 'Application Support', orcaUserDataDirName())
   }
+  const { APPDATA, XDG_CONFIG_HOME: xdg } = process.env
   if (process.platform === 'win32') {
-    return join(process.env.APPDATA?.trim() || join(homedir(), 'AppData', 'Roaming'), 'orca')
+    return join(APPDATA?.trim() || join(homedir(), 'AppData', 'Roaming'), orcaUserDataDirName())
   }
-  const xdgConfigHome = process.env.XDG_CONFIG_HOME
-  return join(xdgConfigHome?.trim() ? xdgConfigHome : join(homedir(), '.config'), 'orca')
+  return join(xdg?.trim() ? xdg : join(homedir(), '.config'), orcaUserDataDirName())
 }
 
 export function syncSystemCodexResourcesIntoManagedHome(managedHomePath?: string): void {

@@ -1,3 +1,4 @@
+import { hasOrcaReleaseFeed } from '../../shared/fork-identity/f-orca-identity'
 import process from 'node:process'
 import { isValidAppVersion } from '../../shared/app-lifecycle/identity/app-version'
 import { ORCA_DISABLE_BUN_AOT_RUNTIME_ENV } from '../../shared/runtime/desktop-bun-aot-runtime'
@@ -103,6 +104,7 @@ export function createBunAotRuntimeLifecycleController(options: {
   const scheduleSelfHealIfNeeded = (): void => {
     if (
       disposed ||
+      !hasOrcaReleaseFeed() ||
       breaker.isTripped() ||
       options.bundled ||
       selfHealAttempted ||
@@ -147,6 +149,7 @@ export function createBunAotRuntimeLifecycleController(options: {
     const target = resolveBunAotTarget()
     if (
       disposed ||
+      !hasOrcaReleaseFeed() ||
       options.bundled ||
       !nextVersion ||
       !isValidAppVersion(nextVersion) ||

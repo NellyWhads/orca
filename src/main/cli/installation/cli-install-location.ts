@@ -1,4 +1,7 @@
-import { macCliCommandName } from '../../../shared/fork-identity/f-orca-identity'
+import {
+  linuxCliCommandName,
+  macCliCommandName
+} from '../../../shared/fork-identity/f-orca-identity'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -72,7 +75,7 @@ export abstract class CliInstallLocation {
       // Why: development builds must not claim the production shell command.
       return DEV_COMMAND_NAME
     }
-    return this.platform === 'linux' ? LINUX_CLI_COMMAND_NAME : 'orca'
+    return this.platform === 'linux' ? linuxCliCommandName(LINUX_CLI_COMMAND_NAME) : 'orca'
   }
 
   constructor(options: CliInstallerOptions = {}) {
@@ -235,7 +238,7 @@ export abstract class CliInstallLocation {
 
     if (this.platform === 'linux') {
       // Linux registration stays user-scoped; it has no privileged global install flow.
-      return join(this.homePath, '.local', 'bin', LINUX_CLI_COMMAND_NAME)
+      return join(this.homePath, '.local', 'bin', linuxCliCommandName(LINUX_CLI_COMMAND_NAME))
     }
 
     if (this.platform === 'win32') {

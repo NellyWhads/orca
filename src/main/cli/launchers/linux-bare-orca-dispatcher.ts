@@ -1,3 +1,4 @@
+import { separateOrcaName } from '../../../shared/fork-identity/f-orca-identity'
 import { randomUUID } from 'node:crypto'
 import { constants, existsSync } from 'node:fs'
 import { copyFile, link, lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
@@ -19,7 +20,7 @@ import { getBundledLauncherPath } from '../packaged-assets/bundled-cli-launcher-
 import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
 
 // Only marked dispatchers may be replaced; user-owned commands must survive repeat starts.
-const DISPATCHER_MARKER = '# orca-serve-bare-orca-dispatcher'
+const DISPATCHER_MARKER = `# ${separateOrcaName('orca-serve-bare-orca-dispatcher')}`
 
 export type LinuxBareOrcaDispatcherOptions = {
   /** Packaged app resources root; the bundled `orca-ide` launcher lives under it. */
@@ -51,7 +52,12 @@ export type LinuxBareOrcaDispatcherResult = {
 export async function installLinuxBareOrcaDispatcher(
   options: LinuxBareOrcaDispatcherOptions
 ): Promise<LinuxBareOrcaDispatcherResult> {
-  const dispatcherPath = join(options.homePath ?? homedir(), '.local', 'bin', 'orca')
+  const dispatcherPath = join(
+    options.homePath ?? homedir(),
+    '.local',
+    'bin',
+    separateOrcaName('orca')
+  )
   if (existsSync(dispatcherPath) && !(await isOwnedDispatcher(dispatcherPath))) {
     return { state: 'skipped-foreign', dispatcherPath, target: null }
   }
@@ -114,7 +120,7 @@ export function buildBareOrcaDispatcherScript(launcherPath: string): string {
 
 /** Removes only Orca's own dispatcher; a user's `orca` at that path is left alone. */
 export async function removeLinuxBareOrcaDispatcher(homePath = homedir()): Promise<boolean> {
-  const dispatcherPath = join(homePath, '.local', 'bin', 'orca')
+  const dispatcherPath = join(homePath, '.local', 'bin', separateOrcaName('orca'))
   if (!(await isOwnedDispatcher(dispatcherPath))) {
     return false
   }
